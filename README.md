@@ -1,0 +1,129 @@
+# Claude Themes
+
+Living animated backdrops for the Claude Code desktop app. Ten illustrated scenes sit behind the conversation and react to your session: how full the context window is, how much of your 5-hour limit you have used, whether Claude is working, and three events (end of turn, git commit, tool error). Every scene has its own metaphor for each signal and a small themed readout in the bottom-left corner.
+
+<table>
+<tr><td align="center"><a href="docs/screenshots/cordillera.jpg"><img src="docs/screenshots/cordillera.jpg" width="420" alt="Mountains"></a><br><b>Mountains</b> (<code>cordillera</code>)</td><td align="center"><a href="docs/screenshots/atacama.jpg"><img src="docs/screenshots/atacama.jpg" width="420" alt="Atacama"></a><br><b>Atacama</b> (<code>atacama</code>)</td></tr>
+<tr><td align="center"><a href="docs/screenshots/aurora.jpg"><img src="docs/screenshots/aurora.jpg" width="420" alt="Aurora"></a><br><b>Aurora</b> (<code>aurora</code>)</td><td align="center"><a href="docs/screenshots/galaxia.jpg"><img src="docs/screenshots/galaxia.jpg" width="420" alt="Galaxy"></a><br><b>Galaxy</b> (<code>galaxia</code>)</td></tr>
+<tr><td align="center"><a href="docs/screenshots/oceano.jpg"><img src="docs/screenshots/oceano.jpg" width="420" alt="Ocean"></a><br><b>Ocean</b> (<code>oceano</code>)</td><td align="center"><a href="docs/screenshots/neon.jpg"><img src="docs/screenshots/neon.jpg" width="420" alt="Neon"></a><br><b>Neon</b> (<code>neon</code>)</td></tr>
+<tr><td align="center"><a href="docs/screenshots/volcan.jpg"><img src="docs/screenshots/volcan.jpg" width="420" alt="Volcano"></a><br><b>Volcano</b> (<code>volcan</code>)</td><td align="center"><a href="docs/screenshots/tormenta.jpg"><img src="docs/screenshots/tormenta.jpg" width="420" alt="Storm"></a><br><b>Storm</b> (<code>tormenta</code>)</td></tr>
+<tr><td align="center"><a href="docs/screenshots/nevada.jpg"><img src="docs/screenshots/nevada.jpg" width="420" alt="Snowfall"></a><br><b>Snowfall</b> (<code>nevada</code>)</td><td align="center"><a href="docs/screenshots/bosque.jpg"><img src="docs/screenshots/bosque.jpg" width="420" alt="Forest"></a><br><b>Forest</b> (<code>bosque</code>)</td></tr>
+</table>
+
+## What reacts to what
+
+Each scene answers the same signals in its own way. Events last under three seconds: the end of a turn is subtle, a commit is a celebration, a tool error is an alert.
+
+| Theme | Context | 5-hour limit | Claude is working | End of turn | Commit | Tool error |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Mountains** (`cordillera`) | The snow line drops | The moon wanes | Motion speeds up | A shooting star | Three shooting stars | A lightning flash |
+| **Atacama** (`atacama`) | The dunes grow | The Milky Way fades | The observatory fires its laser | A satellite flares as it crosses | A comet crosses the sky | A dust devil |
+| **Aurora** (`aurora`) | The curtains grow | The cabin loses its light and smoke | The curtains move faster | A pulse runs through the curtains | A corona bursts overhead | A red flare washes the sky |
+| **Galaxy** (`galaxia`) | The spiral arms sharpen | The nebulae fade | The core shoots jets | A star is born in a nebula | A supernova | A red shockwave |
+| **Ocean** (`oceano`) | The water rises | The plankton fades | Currents speed up, more fish and bubbles | A dolphin leaps | A whale tail breaks the surface | A shark passes under a red tint |
+| **Neon** (`neon`) | The windows light up | The signs lose power and flicker | More traffic and heavier rain | A train passes | Fireworks | Lightning and the signs black out |
+| **Volcano** (`volcan`) | The lava grows | Ash covers the sky | More embers, a brighter glow | Lava bombs | A lava fountain | Lightning in the ash cloud |
+| **Storm** (`tormenta`) | The clouds thicken | The moonlit gap closes | The rain slants | Heat lightning inside the clouds | The clouds part and moonbeams fall | A lightning bolt |
+| **Snowfall** (`nevada`) | Snow piles on pines and ground | The campfire dies | The wind picks up | An owl flies by | A fox runs through the snow | A block of snow slides down |
+| **Forest** (`bosque`) | The fog thickens | The fireflies fade | The fireflies glow brighter | A bat flies by | A swarm of fireflies rises | Red eyes open in the dark |
+
+The readout shows CONTEXT and 5H LIMIT as percentages (or a dash when there is no data) and cross-fades the numbers when they change. Values move with smooth transitions; nothing jumps.
+
+## Install
+
+In a terminal session of Claude Code:
+
+```
+/plugin install themes --marketplace Ktumsh/claude-themes
+```
+
+From a shell:
+
+```sh
+claude plugin install themes --marketplace Ktumsh/claude-themes
+```
+
+Answer `y` to add the marketplace, then pick a scope. In the desktop app, where `/plugin` does not run: click + next to the prompt box, then Plugins, Add marketplace with `Ktumsh/claude-themes`, then Add plugin.
+
+## Use
+
+- Click the 🎨 button at the bottom of the app to open the theme gallery.
+- Or type `/theme <name>` (`/tema <name>` also works), for example `/theme ocean`. Spanish ids and English names both work.
+- Each new session starts with a random theme. Your choice applies to the current session only.
+- The plugin has a `language` option: `auto` (follows Claude Code's language, then your system), `en` or `es`. It changes the interface texts and the labels of the readout.
+- `Original` goes back to the app's own look.
+
+## Requirements
+
+The Claude Code desktop app. The backdrops are drawn by the desktop app; other surfaces do not show them.
+
+## Contributing
+
+Ideas, bug reports and new themes are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) for how to run the mod, the rules a theme must follow and the tools that check them.
+
+## License
+
+[MIT](LICENSE)
+
+---
+
+# Claude Themes (español)
+
+Fondos animados vivos para la app de escritorio de Claude Code. Diez escenas ilustradas quedan detrás de la conversación y reaccionan a tu sesión: cuánto se ha llenado la ventana de contexto, cuánto de tu límite de 5 horas llevas usado, si Claude está trabajando y tres eventos (fin de turno, commit de git y error de una herramienta). Cada escena tiene su propia metáfora para cada señal y un pequeño indicador con el estilo del tema en la esquina inferior izquierda.
+
+La galería, con una captura por tema, está arriba, en la versión en inglés.
+
+## Qué reacciona a qué
+
+Cada escena responde a las mismas señales a su manera. Los eventos duran menos de tres segundos: el fin de turno es sutil, el commit es una celebración y el error es una alerta.
+
+| Tema | Contexto | Límite de 5 h | Claude trabaja | Fin de turno | Commit | Error |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Cordillera** (`cordillera`) | La nieve baja | La luna mengua | El movimiento se acelera | Una estrella fugaz | Tres estrellas fugaces | Un relámpago |
+| **Atacama** (`atacama`) | Las dunas crecen | La Vía Láctea se apaga | El observatorio enciende su láser | Un satélite destella al cruzar | Un cometa cruza el cielo | Un remolino de polvo |
+| **Aurora** (`aurora`) | Las cortinas crecen | La cabaña pierde luz y humo | Las cortinas se mueven más rápido | Un pulso recorre las cortinas | Una corona estalla en lo alto | Un destello rojo baña el cielo |
+| **Galaxia** (`galaxia`) | Los brazos espirales se afilan | Las nebulosas se apagan | El núcleo lanza chorros | Nace una estrella en una nebulosa | Una supernova | Una onda de choque roja |
+| **Océano** (`oceano`) | El agua sube | El plancton se apaga | Corrientes más rápidas, más peces y burbujas | Un delfín salta | Una cola de ballena rompe la superficie | Un tiburón pasa bajo un tinte rojo |
+| **Neón** (`neon`) | Las ventanas se encienden | Los carteles pierden potencia y parpadean | Más tráfico y lluvia más intensa | Pasa un tren | Fuegos artificiales | Un rayo y los carteles se apagan |
+| **Volcán** (`volcan`) | La lava crece | La ceniza cubre el cielo | Más brasas y más resplandor | Bombas de lava | Una fuente de lava | Un rayo en la nube de ceniza |
+| **Tormenta** (`tormenta`) | Las nubes se espesan | El claro de luna se cierra | La lluvia se inclina | Relámpagos dentro de las nubes | Las nubes se abren y caen haces de luna | Un rayo |
+| **Nevada** (`nevada`) | La nieve se acumula en pinos y suelo | La fogata se apaga | El viento arrecia | Pasa un búho | Un zorro corre por la nieve | Un bloque de nieve se desliza |
+| **Bosque** (`bosque`) | La niebla se espesa | Las luciérnagas se apagan | Las luciérnagas brillan más | Pasa un murciélago | Un enjambre de luciérnagas se eleva | Se abren unos ojos rojos en la oscuridad |
+
+El indicador muestra CONTEXTO y LÍMITE 5 H en porcentaje (o un guion si no hay datos) y hace un fundido cruzado de los números al cambiar. Los valores se mueven con transiciones suaves; nada da saltos.
+
+## Instalación
+
+En una sesión de terminal de Claude Code:
+
+```
+/plugin install themes --marketplace Ktumsh/claude-themes
+```
+
+Desde una shell:
+
+```sh
+claude plugin install themes --marketplace Ktumsh/claude-themes
+```
+
+Responde `y` para agregar el marketplace y elige un alcance. En la app de escritorio, donde `/plugin` no funciona: haz clic en + junto al cuadro de texto, luego Plugins, Add marketplace con `Ktumsh/claude-themes` y después Add plugin.
+
+## Uso
+
+- Haz clic en el botón 🎨 al pie de la app para abrir la galería de temas.
+- O escribe `/tema <nombre>` (también funciona `/theme <nombre>`), por ejemplo `/tema oceano`. Sirven tanto los ids en español como los nombres en inglés.
+- Cada sesión nueva empieza con un tema al azar. Tu elección vale solo para la sesión actual.
+- El plugin tiene la opción `language`: `auto` (sigue el idioma de Claude Code y luego el del sistema), `en` o `es`. Cambia los textos de la interfaz y las etiquetas del indicador.
+- `Original` vuelve al aspecto propio de la app.
+
+## Requisitos
+
+La app de escritorio de Claude Code. Los fondos los dibuja la app de escritorio; otras superficies no los muestran.
+
+## Contribuir
+
+Ideas, reportes de errores y temas nuevos son bienvenidos. Lee [CONTRIBUTING.md](CONTRIBUTING.md) (con un resumen en español al final) para ver cómo correr el mod, las reglas que debe cumplir un tema y las herramientas que las verifican.
+
+## Licencia
+
+[MIT](LICENSE)

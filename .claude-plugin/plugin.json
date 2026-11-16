@@ -1,0 +1,20 @@
+{
+  "name": "themes",
+  "version": "1.0.0",
+  "description": "Living animated backdrops for the Claude Code desktop app: ten scenes that react to your context, 5-hour limit and activity",
+  "author": { "name": "Ktumsh" },
+  "homepage": "https://github.com/Ktumsh/claude-themes",
+  "repository": "https://github.com/Ktumsh/claude-themes",
+  "license": "MIT",
+  "icon": "./.claude-plugin/icon.png",
+  "types": "./types/index.d.ts",
+  "userConfig": {
+    "language": {
+      "type": "string",
+      "title": "Language",
+      "description": "Interface language: auto follows Claude Code's language setting, then the system locale",
+      "options": ["auto", "en", "es"],
+      "default": "auto"
+    }
+  }
+}

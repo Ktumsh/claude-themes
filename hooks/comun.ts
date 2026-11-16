@@ -1,0 +1,166 @@
+import type { Estado, Evento, Idioma } from '../types/index.d.ts'
+export type { Estado, Evento, Idioma }
+export type Escena = (s: Estado, ahoraMs: number) => string
+
+export const ESTADO_INICIAL: Estado = {
+  contexto: null,
+  limite: null,
+  trabajando: false,
+  evento: null,
+  contextoAntes: null,
+  limiteAntes: null,
+  contextoMs: 0,
+  limiteMs: 0,
+  contextoTxt: null,
+  limiteTxt: null,
+  trabajadoMs: 0,
+  desdeMs: null,
+  trabajoMs: 0,
+  trabajoAntes: 0,
+  eventoMs: 0,
+  idioma: 'en',
+}
+
+export const normalizar = (leido: Partial<Estado> | undefined): Estado => ({ ...ESTADO_INICIAL, ...leido })
+
+export const etiquetas = (s: Estado) => (s.idioma === 'es' ? { contexto: 'CONTEXTO', limite: 'LÍMITE 5 H' } : { contexto: 'CONTEXT', limite: '5H LIMIT' })
+
+export const pct = (v: number | null) => (v === null ? '—' : `${Math.round(v)}%`)
+export const unidad = (v: number | null, siNulo: number) => Math.min(1, Math.max(0, (v ?? siNulo) / 100))
+
+export const TRANS_MS = 3500
+export const TEXTO_MS = 600
+export const EVENTO_MS = 3000
+const CURVA = [0.4, 0, 0.2, 1] as const
+export const CSS_CURVA = `cubic-bezier(${CURVA.join(',')})`
+
+const bez = (t: number, a: number, b: number) => 3 * a * (1 - t) ** 2 * t + 3 * b * (1 - t) * t ** 2 + t ** 3
+
+// Misma cubic-bezier que CSS: se resuelve x(t) = x por bisección.
+export function ease(x: number) {
+  if (x <= 0) return 0
+  if (x >= 1) return 1
+  let lo = 0
+  let hi = 1
+  for (let i = 0; i < 48; i++) {
+    const t = (lo + hi) / 2
+    if (bez(t, CURVA[0], CURVA[2]) < x) lo = t
+    else hi = t
+  }
+  return bez((lo + hi) / 2, CURVA[1], CURVA[3])
+}
+
+export const mezcla = (a: number, b: number, p: number) => a + (b - a) * p
+export const progreso = (desdeMs: number, ahoraMs: number) => ease((ahoraMs - desdeMs) / TRANS_MS)
+export const transcurrido = (desdeMs: number, ahoraMs: number) => Math.max(0, ahoraMs - desdeMs)
+export const enCurso = (desdeMs: number, ahoraMs: number, dur = TRANS_MS) => ahoraMs - desdeMs < dur
+
+const SI_NULO = { contexto: 3, limite: 0 }
+
+export function mostrado(s: Estado, ahoraMs: number, clave: keyof typeof SI_NULO): number | null {
+  const destino = s[clave]
+  if (destino === null) return null
+  const origen = (clave === 'contexto' ? s.contextoAntes : s.limiteAntes) ?? SI_NULO[clave]
+  return mezcla(origen, destino, progreso(clave === 'contexto' ? s.contextoMs : s.limiteMs, ahoraMs))
+}
+
+// Unión entre el conjunto anterior y el nuevo de n elementos: [desde, total) cambian; si `sale`, se apagan en vez de encenderse.
+export function unionItems(n: number, v: number, antes: number, anima: boolean) {
+  const fin = Math.round(v * n)
+  const ini = anima ? Math.round(antes * n) : fin
+  return { desde: Math.min(fin, ini), total: Math.max(fin, ini), sale: ini > fin }
+}
+
+export const msTrabajados = (s: Estado, ahoraMs: number) => s.trabajadoMs + (s.desdeMs === null ? 0 : Math.max(0, ahoraMs - s.desdeMs))
+export const intensidad = (s: Estado, ahoraMs: number) => mezcla(s.trabajoAntes, s.trabajando ? 1 : 0, progreso(s.trabajoMs, ahoraMs))
+
+export type Cambios = { contexto?: number | null; limite?: number | null; trabajando?: boolean; evento?: Evento | null; idioma?: Idioma }
+
+// Etiqueta dominante en pantalla al interrumpir: el fundido del texto dura TEXTO_MS y a la mitad domina el valor nuevo.
+const etiqueta = (s: Estado, ahoraMs: number, clave: 'contexto' | 'limite') =>
+  ahoraMs - (clave === 'contexto' ? s.contextoMs : s.limiteMs) >= TEXTO_MS / 2 ? s[clave] : clave === 'contexto' ? s.contextoTxt : s.limiteTxt
+
+export function siguiente(s: Estado, ahoraMs: number, c: Cambios): Estado {
+  const n = { ...s }
+  if (c.contexto !== undefined && c.contexto !== s.contexto) {
+    n.contextoAntes = mostrado(s, ahoraMs, 'contexto')
+    n.contextoTxt = etiqueta(s, ahoraMs, 'contexto')
+    n.contextoMs = ahoraMs
+    n.contexto = c.contexto
+  }
+  if (c.limite !== undefined && c.limite !== s.limite) {
+    n.limiteAntes = mostrado(s, ahoraMs, 'limite')
+    n.limiteTxt = etiqueta(s, ahoraMs, 'limite')
+    n.limiteMs = ahoraMs
+    n.limite = c.limite
+  }
+  if (c.trabajando !== undefined && c.trabajando !== s.trabajando) {
+    n.trabajoAntes = intensidad(s, ahoraMs)
+    n.trabajoMs = ahoraMs
+    n.trabajadoMs = msTrabajados(s, ahoraMs)
+    n.desdeMs = c.trabajando ? ahoraMs : null
+    n.trabajando = c.trabajando
+  }
+  if (c.evento !== undefined) {
+    n.evento = c.evento
+    if (c.evento !== null) n.eventoMs = ahoraMs
+  }
+  if (c.idioma !== undefined) n.idioma = c.idioma
+  return n
+}
+
+// Regla de una sola pasada: el retraso negativo ya descuenta lo transcurrido y `both` fija el estado final.
+export function pasada(desdeMs: number, ahoraMs: number, dur = TRANS_MS, curva = CSS_CURVA) {
+  const t = transcurrido(desdeMs, ahoraMs)
+  return (nombre: string, desde: string, hasta = '') =>
+    t >= dur ? '' : `.${nombre}{animation:${nombre} ${dur}ms ${curva} -${Math.round(t)}ms 1 both}@keyframes ${nombre}{from{${desde}}${hasta === '' ? '' : `to{${hasta}}`}}`
+}
+
+// Varias propiedades animadas en un mismo elemento (cada una con su reloj): [desdeMs, declaración inicial].
+export function pasadas(ahoraMs: number, clase: string, items: [number, string][]) {
+  const vivos = items.filter(([d]) => transcurrido(d, ahoraMs) < TRANS_MS)
+  if (vivos.length === 0) return ''
+  const anim = vivos.map(([d], i) => `${clase}${i} ${TRANS_MS}ms ${CSS_CURVA} -${Math.round(transcurrido(d, ahoraMs))}ms 1 both`).join(',')
+  return `.${clase}{animation:${anim}}` + vivos.map(([, desde], i) => `@keyframes ${clase}${i}{from{${desde}}}`).join('')
+}
+
+// Para valores no lineales: la curva se muestrea en JS y CSS interpola en línea recta entre muestras.
+export function muestreada(desdeMs: number, ahoraMs: number) {
+  const t = transcurrido(desdeMs, ahoraMs)
+  return (nombre: string, valor: (p: number) => string, n = 10) =>
+    t >= TRANS_MS
+      ? ''
+      : `.${nombre}{animation:${nombre} ${TRANS_MS}ms linear -${Math.round(t)}ms 1 both}@keyframes ${nombre}{${Array.from({ length: n + 1 }, (_, i) => `${(i * 100) / n}%{${valor(ease(i / n))}}`).join('')}}`
+}
+
+// Bucle de duración D (ciclo completo, `ciclos` = 2 si alterna) que trabajando va k veces más rápido, sin saltos de fase.
+export function relojFase(s: Estado, ahoraMs: number) {
+  const ms = msTrabajados(s, ahoraMs)
+  return (D: number, k = 1, extra = 0, ciclos = 1) => {
+    const v = ahoraMs / 1000 + extra + ((k - 1) * ms) / 1000
+    const fr = (((v / D) % 1) + 1) % 1
+    const ciclo = D / (s.trabajando ? k : 1)
+    return `animation-duration:${(ciclo / ciclos).toFixed(4)}s;animation-delay:-${(fr * ciclo).toFixed(4)}s`
+  }
+}
+
+export const retrasoEvento = (s: Estado, ahoraMs: number) => (desfase = 0) => `${(desfase - (ahoraMs - s.eventoMs) / 1000).toFixed(3)}s`
+export const eventoVigente = (s: Estado, ahoraMs: number) => (s.evento !== null && ahoraMs - s.eventoMs < EVENTO_MS ? s.evento : null)
+
+export function azar(semilla: number) {
+  let s = semilla
+  const r = () => (s = (s * 16807) % 2147483647) / 2147483647
+  const n = (a: number, b: number) => +(a + r() * (b - a)).toFixed(1)
+  return { r, n }
+}
+
+// La app recorta la escena (xMidYMid slice): estas reglas dejan `clase` en la esquina inferior izquierda visible.
+export function esquina(clase: string, alto: number) {
+  const pos = (a: number) => {
+    const izq = a < 1.6 ? 800 - 500 * a : 0
+    const abajo = a > 1.6 ? 500 + 800 / a : 1000
+    return `transform:translate(${(izq + 28).toFixed(0)}px,${(abajo - alto).toFixed(0)}px)`
+  }
+  const cortes = [0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.8, 2, 2.2, 2.4, 2.7, 3, 3.5]
+  return `.${clase}{${pos(0.7)}}` + cortes.map((a, i) => `@media (min-aspect-ratio:${Math.round(a * 100)}/100){.${clase}{${pos(a > 1.6 ? (cortes[i + 1] ?? 4) : a)}}}`).join('')
+}

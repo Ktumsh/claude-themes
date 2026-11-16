@@ -1,0 +1,23 @@
+{
+  "name": "claude-themes",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Living animated backdrops for the Claude Code desktop app",
+  "license": "MIT",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "scan": "node tools/scan.mjs",
+    "render": "node tools/render.mjs",
+    "sheet": "node tools/contact-sheet.mjs",
+    "loops": "node tools/loops.mjs",
+    "perf": "node tools/perf.mjs",
+    "icon": "node tools/icon.mjs"
+  },
+  "devDependencies": {
+    "fast-xml-parser": "4.5.1",
+    "puppeteer-core": "23.11.1",
+    "typescript": "5.6.3"
+  }
+}

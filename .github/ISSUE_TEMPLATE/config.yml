@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Contributing guide
+    url: https://github.com/Ktumsh/claude-themes/blob/main/CONTRIBUTING.md
+    about: How to run the mod, verify a theme and open a pull request.

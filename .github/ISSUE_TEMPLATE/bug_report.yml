@@ -1,0 +1,52 @@
+name: Bug report
+description: A theme looks wrong, freezes, or does not react as it should
+labels: [bug]
+body:
+  - type: dropdown
+    id: theme
+    attributes:
+      label: Theme
+      options: [Mountains (cordillera), Atacama, Aurora, Galaxy (galaxia), Ocean (oceano), Neon, Volcano (volcan), Storm (tormenta), Snowfall (nevada), Forest (bosque), All of them / the mod itself]
+    validations:
+      required: true
+  - type: dropdown
+    id: state
+    attributes:
+      label: State when it happens
+      multiple: true
+      options: [No data, Low context, Mid context, High context, Working, End-of-turn event (fugaz), Commit event (cometa), Tool-error event (rayo), Transition between values, Idle for a long time, Switching themes]
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens
+      description: What you see, what you expected, and how to reproduce it.
+    validations:
+      required: true
+  - type: dropdown
+    id: system
+    attributes:
+      label: Operating system
+      options: [Windows, macOS, Linux]
+    validations:
+      required: true
+  - type: input
+    id: app
+    attributes:
+      label: Claude Code desktop app version
+      description: Shown in the app's About screen.
+    validations:
+      required: true
+  - type: input
+    id: window
+    attributes:
+      label: Window size and display scaling
+      placeholder: "1600x1000, 150%"
+  - type: textarea
+    id: screenshot
+    attributes:
+      label: Screenshot or recording
+      description: Drag the image or video here. A screenshot of the whole window helps most.
+    validations:
+      required: true

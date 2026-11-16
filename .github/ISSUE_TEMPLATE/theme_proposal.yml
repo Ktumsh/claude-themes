@@ -1,0 +1,55 @@
+name: Theme proposal
+description: Propose a new animated backdrop
+labels: [theme]
+body:
+  - type: markdown
+    attributes:
+      value: Read the "Rules a theme must follow" section of CONTRIBUTING.md first. Every signal needs its own metaphor inside the scene; shared generic layers are not accepted.
+  - type: input
+    id: name
+    attributes:
+      label: Name
+      description: English name and a short id (lowercase, Spanish or English, like `oceano`).
+    validations:
+      required: true
+  - type: textarea
+    id: scene
+    attributes:
+      label: The scene
+      description: One paragraph. What is it, what is in the foreground and background, what is the light.
+    validations:
+      required: true
+  - type: textarea
+    id: signals
+    attributes:
+      label: Metaphor for each signal
+      description: What changes in the scene for each one.
+      value: |
+        - Context 0-100 %:
+        - 5-hour limit 0-100 %:
+        - Claude is working:
+        - End of turn (fugaz, subtle, 2.8 s or less):
+        - Commit (cometa, celebration):
+        - Tool error (rayo, alert):
+    validations:
+      required: true
+  - type: textarea
+    id: indicator
+    attributes:
+      label: Indicator
+      description: How the CONTEXT and 5H LIMIT readout looks in the bottom-left corner, in the style of the scene.
+    validations:
+      required: true
+  - type: textarea
+    id: references
+    attributes:
+      label: Visual references
+      description: Links or images of the real subject (photos, not other apps). Say what you would take from each.
+    validations:
+      required: true
+  - type: checkboxes
+    id: who
+    attributes:
+      label: Who writes it
+      options:
+        - label: I plan to open the pull request myself

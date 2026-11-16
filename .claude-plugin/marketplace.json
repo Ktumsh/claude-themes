@@ -1,0 +1,6 @@
+{
+  "name": "claude-themes",
+  "owner": { "name": "Ktumsh" },
+  "description": "Living animated backdrops for the Claude Code desktop app",
+  "plugins": [{ "name": "themes", "source": "./" }]
+}

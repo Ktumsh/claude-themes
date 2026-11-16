@@ -1,0 +1,640 @@
+import { azar, enCurso, esquina, etiquetas, eventoVigente, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, unidad, unionItems, type Estado } from './comun.ts'
+
+const { r } = azar(101)
+const u = (a: number, b: number) => a + r() * (b - a)
+const ent = (a: number, b: number) => Math.floor(a + r() * (b - a + 1))
+const q = (v: number) => Math.round(v)
+const clamp = (v: number) => Math.min(1, Math.max(0, v))
+
+type P = [number, number]
+const med = (a: P, b: P): P => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
+const area = (p: P[]) => p.reduce((s, a, i) => s + a[0] * p[(i + 1) % p.length]![1] - p[(i + 1) % p.length]![0] * a[1], 0)
+const orienta = (p: P[], horario: boolean) => ((area(p) > 0) === horario ? p : [...p].reverse())
+const nn = (v: number[]) => v.map((n, i) => (i && n >= 0 ? ' ' : '') + n).join('')
+const ent2 = (a: P): P => [q(a[0]), q(a[1])]
+const rel = (o: P, p: P[]) => { let c = o; return nn(p.flatMap(a => { const d = [a[0] - c[0], a[1] - c[1]]; c = a; return d })) }
+const lisa = (p: P[]) => {
+  const m = p.map((a, i) => ent2(med(a, p[(i + 1) % p.length]!)))
+  let c = m[m.length - 1]!
+  const v = p.flatMap((a, i) => { const k = ent2(a), e = m[i]!, d = [k[0] - c[0], k[1] - c[1], e[0] - c[0], e[1] - c[1]]; c = e; return d })
+  return `M${nn(m[m.length - 1]!)}q${nn(v)}Z`
+}
+const poli = (p: P[]) => { const a = p.map(ent2); return `M${nn(a[0]!)}l${rel(a[0]!, a.slice(1))}Z` }
+
+const LUNA = { x: 470, y: 250 }
+
+function suelo(pts: P[]) {
+  const y = (x: number) => {
+    for (let i = 1; i < pts.length; i++) if (x <= pts[i]![0]) { const a = pts[i - 1]!, b = pts[i]!; return a[1] + ((b[1] - a[1]) * (x - a[0])) / (b[0] - a[0]) }
+    return pts[pts.length - 1]![1]
+  }
+  const m = pts.slice(1).map((p, i) => med(pts[i]!, p))
+  const cresta = `M${pts[0]!.join(' ')}L${m[0]!.join(' ')}` + pts.slice(1, -1).map((p, i) => `Q${p.join(' ')} ${m[i + 1]!.map(q).join(' ')}`).join('') + `L${pts[pts.length - 1]!.join(' ')}`
+  return { y, cresta, d: `${cresta}V1010H${pts[0]![0]}Z` }
+}
+const G0 = suelo([[-60, 612], [100, 596], [260, 618], [430, 600], [600, 622], [780, 604], [950, 620], [1120, 598], [1300, 616], [1460, 600], [1660, 614]])
+const G1 = suelo([[-60, 744], [120, 724], [270, 752], [420, 732], [580, 760], [740, 736], [900, 756], [1060, 730], [1220, 748], [1380, 728], [1520, 754], [1660, 736]])
+const G15 = suelo([[-60, 826], [180, 804], [440, 830], [700, 810], [980, 832], [1240, 806], [1480, 828], [1660, 812]])
+const G2 = suelo([[-60, 908], [150, 878], [360, 910], [600, 890], [860, 904], [1080, 886], [1250, 912], [1430, 876], [1660, 900]])
+
+const sendero = (y: number) => { const s = clamp((y - 752) / 278); return { x: 1235 + 180 * s ** 1.15 + 55 * Math.min(1, s * 2) * Math.sin(s * 5.5 + 0.4), h: 4 + 100 * s ** 1.2 } }
+const enSendero = (x: number, y: number, m: number) => { const s = sendero(y); return y > 740 && Math.abs(x - s.x) < s.h + m }
+const SENDERO = (() => {
+  const ys = [754, 766, 780, 796, 814, 836, 860, 888, 920, 956, 996, 1040]
+  const lado = (sg: number, f: number): P[] => ys.map(y => { const s = sendero(y); return [s.x + sg * f * s.h * u(0.82, 1.2) + u(-3, 3), y] })
+  return { d: lisa(orienta([...lado(-1, 1), ...lado(1, 1).reverse()], true)), centro: lisa(orienta([...lado(-1, 0.45), ...lado(1, 0.45).reverse()], true)) }
+})()
+
+const masa = (cx: number, cy: number, rx: number, ry: number, k: number): P[] => {
+  const [a0, p1, p2] = [r() * 6.28, r() * 6.28, r() * 6.28]
+  return Array.from({ length: k }, (_, i) => {
+    const a = a0 + (i / k) * Math.PI * 2 + u(-0.06, 0.06)
+    const f = (1 + 0.13 * Math.sin(2 * a + p1) + 0.09 * Math.sin(3 * a + p2)) * (r() < 0.16 ? u(0.6, 0.75) : u(0.86, 1.1))
+    return [cx + Math.cos(a) * rx * f, cy + Math.sin(a) * ry * f] as P
+  })
+}
+const hueco = (cx: number, cy: number, rad: number, k = ent(5, 6)): P[] =>
+  orienta(Array.from({ length: k }, (_, i) => { const t = (i / k) * 6.28 + u(-0.3, 0.3); const f = rad * u(0.5, 1.3); return [cx + Math.cos(t) * f, cy + Math.sin(t) * f * 0.8] as P }), false)
+
+type Masa = { pts: P[]; hueco?: P[]; rx: number; ry: number; cx: number; cy: number }
+function copa(x: number, base: number, h: number, lod: number) {
+  const W = h * u(0.6, 0.95)
+  const cH = h * u(0.36, 0.5)
+  const cx = x + u(-0.12, 0.12) * h
+  const cy = base - h + cH / 2
+  const m = lod ? ent(6, 9) : ent(5, 6)
+  const masas: Masa[] = Array.from({ length: m }, (_, j) => {
+    const t = (j / m) * 6.28 + u(-0.5, 0.5)
+    const grande = j < 2
+    const rx = grande ? W * u(0.2, 0.28) : W * u(0.08, 0.19)
+    const ry = rx * u(0.65, 0.95)
+    const d = grande ? u(0.05, 0.28) : u(0.3, 0.5)
+    const mx = cx + Math.cos(t) * W * d
+    const my = cy + Math.sin(t) * cH * d * 0.9
+    const o: Masa = { pts: orienta(masa(mx, my, rx, ry, lod ? ent(14, 17) : ent(6, 7)), true), rx, ry, cx: mx, cy: my }
+    if (lod ? r() < 0.55 : r() < 0.15) o.hueco = hueco(mx + u(-0.3, 0.3) * rx, my + u(-0.3, 0.3) * ry, Math.min(rx, ry) * u(0.16, 0.26))
+    return o
+  }).sort((a, b) => b.cy - a.cy)
+  const tx = (t: number) => x + (cx - x) * t * t * 0.9
+  const ty = (t: number) => base + (cy - base) * t
+  const wb = Math.max(2.5, h * 0.034) * u(0.85, 1.2)
+  const ww = (t: number) => wb * (1.7 - 1.2 * t)
+  const ts = lod ? [0, 0.15, 0.4, 0.7, 1] : [0, 0.5, 1]
+  const trunk = orienta([...ts.map(t => [tx(t) - ww(t) + u(-0.5, 0.5), ty(t)] as P), ...[...ts].reverse().map(t => [tx(t) + ww(t) + u(-0.5, 0.5), ty(t)] as P)], true)
+  const sat = masas.filter((_, i) => i > 1)
+  const ramas = Array.from({ length: lod ? ent(2, 3) : ent(1, 2) }, () => {
+    const t0 = u(0.4, 0.75)
+    const o: P = [tx(t0), ty(t0)]
+    const mm = sat[ent(0, sat.length - 1)]!
+    const e: P = [(mm.pts[0]![0] + mm.pts[Math.floor(mm.pts.length / 2)]![0]) / 2, (mm.pts[0]![1] + mm.pts[Math.floor(mm.pts.length / 2)]![1]) / 2 + mm.ry * 0.5]
+    const [dx, dy] = [e[0] - o[0], e[1] - o[1]], n = Math.hypot(dx, dy) || 1
+    const [nx, ny, w] = [-dy / n, dx / n, ww(t0) * 0.65]
+    const k = u(-0.1, 0.1) * n
+    const mid: P = [o[0] + dx * 0.5 + nx * k, o[1] + dy * 0.5 + ny * k]
+    return orienta([[o[0] + nx * w, o[1] + ny * w], [mid[0] + nx * w * 0.55, mid[1] + ny * w * 0.55], [e[0] + nx * 0.6, e[1] + ny * 0.6], [e[0] - nx * 0.6, e[1] - ny * 0.6], [mid[0] - nx * w * 0.55, mid[1] - ny * w * 0.55], [o[0] - nx * w, o[1] - ny * w]], true)
+  })
+  return { tronco: [trunk, ...ramas], masas, cx, cy }
+}
+
+function pino(x: number, base: number, h: number, lod: number): P[] {
+  const tiers = lod ? ent(5, 9) : ent(5, 7)
+  const crown = h * u(0.8, 0.9)
+  const top = base - h
+  const W = h * u(0.15, 0.25)
+  const lean = u(-0.06, 0.06) * h
+  const ax = (y: number) => x + lean * ((base - y) / h) ** 1.7
+  const step = crown / tiers
+  const tw = Math.max(1.6, h * 0.016)
+  const lado = (s: number): P[] => {
+    const out: P[] = []
+    let nPrev = 0
+    let yPrev = top
+    for (let i = 0; i < tiers; i++) {
+      const f = (i + 1) / tiers
+      const w = W * (0.22 + 0.78 * f ** 0.8) * u(0.78, 1.14) * (r() < 0.14 ? 0.72 : 1)
+      const yT = top + crown * f ** 0.95 + u(-0.3, 0.3) * step
+      const yN = yT - step * u(0.28, 0.6)
+      const nx = i === tiers - 1 ? tw * 1.3 : w * u(0.28, 0.55)
+      if (r() < 0.6) out.push([ax(yT) + s * (nPrev + (w - nPrev) * u(0.3, 0.55)), yPrev + (yT - yPrev) * u(0.35, 0.6)])
+      out.push([ax(yT) + s * w, yT])
+      if (lod) out.push([ax(yT) + s * w, yT])
+      if (r() < 0.45) out.push([ax(yT) + s * w * u(0.55, 0.8), yT - step * u(0.05, 0.22)])
+      out.push([ax(yN) + s * nx, yN])
+      nPrev = nx
+      yPrev = yN
+    }
+    return out
+  }
+  return orienta([[ax(top), top], ...lado(1), [ax(base) + tw, base + 5], [ax(base) - tw, base + 5], ...lado(-1).reverse()], true)
+}
+
+const DEFS: string[] = []
+let idc = 0
+const def = (d: string) => { const id = `a${idc++}`; DEFS.push(`<path id="${id}" d="${d}"/>`); return id }
+const rim = (d: string, dx: number, dy: number, luz: string, sombra: string) => {
+  const id = def(d)
+  return `<use href="#${id}" fill="${luz}"/><use href="#${id}" fill="${sombra}" transform="translate(${dx} ${dy})"/>`
+}
+const lado = (x: number) => (x < LUNA.x ? -1 : 1)
+
+const { r: r2 } = azar(707)
+const v = (a: number, b: number) => a + r2() * (b - a)
+const f2 = (n: number) => `${+n.toFixed(2)}`.replace(/^(-?)0\./, '$1.')
+const MR = 60
+const mata = (n: number, id: number) => {
+  const [p1, p2, p3] = [v(0, 6.28), v(0, 6.28), v(0, 6.28)]
+  const rad = (a: number) => MR * (1 + 0.16 * Math.sin(2 * a + p1) + 0.1 * Math.sin(3 * a + p2) + 0.06 * Math.sin(5 * a + p3)) * (1 - 0.3 * Math.max(0, Math.sin(a)))
+  const at = (a: number, k: number): P => ent2([Math.cos(a) * rad(a) * k * 1.12, Math.sin(a) * rad(a) * k * 0.9])
+  const ps: P[] = []
+  let a = 0
+  while (a < 6.2) {
+    const st = Math.min((6.2832 / n) * v(0.6, 1.5), 6.2832 - a)
+    if (r2() < 0.2) ps.push(at(a + st * 0.2, v(1.02, 1.08)), at(a + st * v(0.55, 0.8), v(1.07, 1.13)), at(a + st * 0.85, 1.0), at(a + st, v(0.9, 0.95)))
+    else { const k = v(1.08, 1.2); ps.push(at(a + st * v(0.35, 0.65), k), at(a + st, v(0.9, 0.96))) }
+    a += st
+  }
+  const o = ps[ps.length - 1]!
+  const ini = (i: number) => (i < 2 ? o : ps[i - (i % 2) - 1]!)
+  return `<path id="k${id}" d="M${nn(o)}q${nn(ps.flatMap((p, i) => [p[0] - ini(i)[0], p[1] - ini(i)[1]]))}Z"/>`
+}
+type Mata = { x: number; y: number; s: number }
+const TONOS = [['#030604', '#0e1812', '#21392a'], ['#15231a', '#22392b', '#365a42'], ['#0e1a12', '#1a2c1f', '#2e4c36']]
+const usa = (k: number, x: number, y: number, sx: number, sy: number, cl = '') => `<use href="#k${k}"${cl} transform="matrix(${f2(sx / MR)} 0 0 ${f2(sy / MR)} ${q(x)} ${q(y)})"/>`
+function copaHojas(ms0: Mata[], t: number, o: P, tronco: string, w: number, nh = 3) {
+  const [cx, cy] = [ms0.reduce((a, m) => a + m.x, 0) / ms0.length, ms0.reduce((a, m) => a + m.y, 0) / ms0.length]
+  const ms = ms0.map(m => ({ ...m, k: Math.floor(r2() * 3), f: r2() < 0.5 ? -1 : 1, e: v(0.86, 1.04), o: m.y + v(-0.4, 0.4) * m.s })).sort((a, b) => b.o - a.o)
+  let [lx, ly] = [LUNA.x - cx, LUNA.y - 150 - cy]
+  const n = Math.hypot(lx, ly)
+  ;[lx, ly] = [lx / n, ly / n]
+  const z = (j: number) => ` class="z${t * 3 + j}"`
+  const fuera = (m: Mata, k: number): P => { const [dx, dy] = [m.x - cx, m.y - cy - 0.35 * Math.hypot(m.x - cx, m.y - cy)], d = Math.hypot(dx, dy) || 1; return [m.x + (dx / d) * m.s * k, m.y + (dy / d) * m.s * k] }
+  const lejos = [...ms].sort((a, b) => Math.hypot(b.x - cx, b.y - cy) / b.s - Math.hypot(a.x - cx, a.y - cy) / a.s)
+  const oo = ent2(o)
+  const ramas = ms.filter((_, i) => i % 3 === 0).map(m => `M${nn(oo)}q${nn([q((m.x - oo[0]) / 2), q(Math.max(0, m.y - oo[1]) + m.s * 0.3), q(m.x - oo[0]), q(m.y - oo[1])])}`).join('') + lejos.slice(0, 6).map(m => { const a = ent2([m.x, m.y]), b = ent2(fuera(m, v(1.15, 1.45))), c = ent2([(a[0] + b[0]) / 2 + v(-0.2, 0.2) * m.s, (a[1] + b[1]) / 2 + v(-0.25, 0.1) * m.s]); return `M${nn(a)}l${rel(a, [c, b])}m${rel(b, [c])}l${rel(c, [ent2([c[0] + v(-0.3, 0.3) * m.s, c[1] - v(0.25, 0.45) * m.s])])}` }).join('')
+  const capa = ms.map(m => {
+    const lit = (m.x - cx) * lx + (m.y - cy) * ly > -m.s * 0.3 && r2() < 0.65
+    return usa(m.k, m.x, m.y, m.f * m.s, m.s * m.e, z(0)) + usa(m.k, m.x + lx * m.s * 0.22, m.y + ly * m.s * 0.22, m.f * m.s * 0.86, m.s * m.e * 0.84, z(1)) + (lit ? usa((m.k + 1) % 3, m.x + lx * m.s * 0.62, m.y + ly * m.s * 0.62, -m.f * m.s * 0.48, m.s * 0.4, z(2)) : '')
+  }).join('')
+  const xs = ms.flatMap(m => [m.x - m.s * 1.3, m.x + m.s * 1.3]), ys = ms.flatMap(m => [m.y - m.s * 1.3, m.y + m.s * 1.3])
+  const [x0, y0] = [q(Math.min(...xs)), q(Math.min(...ys))]
+  const id = `m${idc++}`
+  const huecos = [...ms].sort((a, b) => b.s - a.s).slice(0, nh).map(m => { const p = fuera(m, v(0.6, 0.85)); const k = m.s * v(0.1, 0.17); return usa(3, p[0] + v(-0.2, 0.2) * m.s, p[1] + v(-0.15, 0.15) * m.s, k * (r2() < 0.5 ? -1 : 1), k * 0.95) }).join('')
+  return `<mask id="${id}"><rect x="${x0}" y="${y0}" width="${q(Math.max(...xs)) - x0}" height="${q(Math.max(...ys)) - y0}" fill="#fff"/>${huecos}</mask><path d="${ramas}" fill="none" stroke="${tronco}" stroke-width="${w}" stroke-linecap="round"/><g mask="url(#${id})">${capa}</g>`
+}
+const MATAS = [34, 38, 30, 16].map(mata).join('')
+
+const FAR = (() => {
+  let d = '', copas = ''
+  let x = -40
+  while (x < 1660) {
+    x += u(95, 170)
+    const base = G0.y(x) + 12
+    const h = u(130, 300) * (0.75 + 0.25 * Math.sin(x / 230))
+    if (r() < 0.45) d += lisa(pino(x, base, h, 0))
+    else {
+      const g = copa(x, base, h, 0)
+      d += g.tronco.map(poli).join('')
+      copas += g.masas.map(m => usa(Math.floor(r2() * 3), m.cx, m.cy, m.rx * (r2() < 0.5 ? -1.15 : 1.15), m.ry * 1.25)).join('')
+    }
+  }
+  const id = def(d)
+  return `<use href="#${id}" fill="#3d5548"/><use href="#${id}" fill="#2a3d33" transform="translate(3 4)"/><g fill="#2f4539">${copas}</g>`
+})()
+
+type Tipo = { id: string; x: number; base: number; pino: boolean }
+const TIPOS: Tipo[] = []
+const MID = (() => {
+  const out: string[] = []
+  let x = -40
+  while (x < 1650) {
+    x += u(140, 250)
+    const base = G1.y(x) + 12
+    let h = u(300, 470)
+    if (Math.abs(x - LUNA.x) < 150) h = Math.min(h, 330)
+    if (enSendero(x, base, 80)) continue
+    const k = lado(x)
+    const giro = (u(0.5, 0.9) * (r() < 0.5 ? -1 : 1)).toFixed(2)
+    const sw = `<g class="sw" style="transform-origin:${q(x)}px ${q(base)}px;--g:${giro}deg;{F${out.length}}">`
+    let arbol: string
+    if (r() < 0.42) {
+      const id = def(lisa(pino(x, base + 75, h + 75, 1)))
+      TIPOS.push({ id, x, base, pino: true })
+      arbol = `<use href="#${id}" fill="url(#p${k < 0 ? 'r' : 'l'})"/>`
+    } else {
+      const g = copa(x, base, h, 1)
+      const id = `t${TIPOS.length}`
+      TIPOS.push({ id, x, base, pino: false })
+      arbol = `<g id="${id}">` + rim(g.tronco.map(poli).join(''), 3 * k, 0, '#274232', '#16241b') + copaHojas(g.masas.map(m => ({ x: m.cx, y: m.cy, s: m.rx * 1.05 })), 1, [g.cx, g.cy], '#1c2e23', 2.5) + '</g>'
+    }
+    out.push(sw + arbol + '</g>')
+  }
+  return out.map((t, i) => (i < out.length - 2 ? t.replace(/^<g class="sw"[^>]*>/, '<g>') : t))
+})()
+const matriz = (sx: number, sy: number, x0: number, y0: number, x: number, y: number) => `matrix(${f2(sx)} 0 0 ${f2(sy)} ${q(x - sx * x0)} ${q(y - sy * y0)})`
+const MID_EXTRA = (() => {
+  let g = ''
+  const xs: number[] = []
+  for (let i = 0, n = 0; n < 13 && i < 120; i++) {
+    const x = [v(-40, 420), v(1180, 1640), v(420, 1180)][n % 3]!
+    const base = G1.y(x) + v(10, 20)
+    if (enSendero(x, base, 50) || TIPOS.some(t => Math.abs(t.x - x) < 45) || xs.some(a => Math.abs(a - x) < 70)) continue
+    xs.push(x)
+    const t = TIPOS[Math.floor(r2() * TIPOS.length)]!
+    const sc = v(0.68, 0.95)
+    const f = t.pino ? (r2() < 0.5 ? -1 : 1) : lado(x) === lado(t.x) ? 1 : -1
+    g += `<use href="#${t.id}"${t.pino ? ` fill="url(#p${lado(x) * f < 0 ? 'r' : 'l'})"` : ''} transform="${matriz(f * sc, sc * v(0.92, 1.08), t.x, t.base, x, base)}"/>`
+    n++
+  }
+  return g
+})()
+const ruta = (o: P, cmds: P[][]) => { let c = ent2(o); return `M${nn(c)}` + cmds.map(k => { const a = k.map(ent2), r0 = c; c = a[a.length - 1]!; return (a.length > 1 ? 'q' : 'l') + nn(a.flatMap(p => [p[0] - r0[0], p[1] - r0[1]])) }).join('') + 'Z' }
+const linea = (base: number, alto: number) => {
+  const cmds: P[][] = []
+  let x = -80
+  const yS = (x: number) => base - alto * (0.45 + 0.12 * Math.sin(x / 170) + v(-0.05, 0.05))
+  cmds.push([[x, yS(x)]])
+  while (x < 1680) {
+    const y0 = yS(x)
+    if (r2() < 0.55) {
+      const [w, h] = [v(26, 48), alto * v(0.55, 1.05)]
+      const y1 = yS(x + w)
+      cmds.push([[x + w * 0.3, y0 - h * 0.42]], [[x + w * 0.24, y0 - h * 0.38]], [[x + w * 0.5, y0 - h]], [[x + w * 0.76, y0 - h * 0.38]], [[x + w * 0.7, y0 - h * 0.42]], [[x + w, y1]])
+      x += w
+    } else {
+      const w = v(55, 105), h = alto * v(0.14, 0.28)
+      cmds.push([[x + w * 0.1, y0 - h * 1.25], [x + w * 0.5, y0 - h]], [[x + w * 0.9, y0 - h * 1.15], [x + w, yS(x + w)]])
+      x += w
+    }
+  }
+  cmds.push([[1680, base + 140]])
+  return ruta([-80, base + 140], cmds)
+}
+const LINEAS = `<path d="${linea(540, 150)}" fill="#22382f"/><path d="${linea(600, 120)}" fill="#2c4339"/>`
+const pieza = (cx: number, cy: number, W: number, H: number, n: number) => copaHojas(Array.from({ length: n }, () => ({ x: cx + v(-0.5, 0.5) * W, y: cy + v(-0.5, 0.5) * H, s: v(42, 75) })), 0, [cx, cy - H], '#0a120c', 5, 4)
+DEFS.push(`<g id="dA">${pieza(1000, 60, 380, 120, 10)}</g><g id="dB">${pieza(1510, 330, 150, 360, 8)}</g>`)
+const DOSEL = ([['A', 1, 1, 1000, 40], ['A', 1, 1.1, 1360, 0], ['A', 1, 0.85, 720, -20], ['A', -1, 1.05, 150, -10], ['B', 1, 1, 1530, 330], ['B', -1, 0.95, 60, 360], ['B', 1, 0.75, 1590, 610]] as [string, number, number, number, number][])
+  .map(([k, f, sc, x, y]) => `<use href="#d${k}" transform="${matriz(f * sc, sc, k === 'A' ? 1000 : 1510, k === 'A' ? 60 : 330, x, y)}"/>`).join('')
+
+function bruma(cx: number, cy: number, len: number, th: number, relleno: string) {
+  const k = 8
+  const arriba: P[] = [], abajo: P[] = []
+  for (let j = 0; j <= k; j++) {
+    const e = Math.sin((Math.PI * j) / k) ** 0.7
+    const x = cx - len / 2 + (len * j) / k
+    arriba.push([x, cy - th * 0.5 * e * u(0.55, 1.2)])
+    abajo.push([x, cy + th * 0.5 * e * u(0.45, 1.1)])
+  }
+  const [y0, y1] = [Math.min(...arriba.map(p => p[1])), Math.max(...abajo.map(p => p[1]))]
+  return `<ellipse cx="${q(cx)}" cy="${q((y0 + y1) / 2)}" rx="${q(len * 0.55)}" ry="${q((y1 - y0) * 0.7 + 14)}" fill="${relleno}"/>`
+}
+const capaNiebla = (nb: number, y0: number, y1: number, t0: number, t1: number, l0: number, l1: number, relleno: string) =>
+  Array.from({ length: nb }, (_, i) => bruma(-200 + (2000 * (i + u(0.1, 0.9))) / nb, u(y0, y1), u(l0, l1), u(t0, t1), relleno)).join('')
+const NIEBLAS = [
+  { d: capaNiebla(4, 560, 650, 70, 120, 700, 1100, 'url(#fa)'), a: 70, D: 240 },
+  { d: capaNiebla(5, 420, 600, 150, 240, 800, 1200, 'url(#fa)'), a: 100, D: 300 },
+  { d: capaNiebla(6, 400, 680, 240, 360, 800, 1200, 'url(#fb)'), a: 110, D: 260 },
+  { d: capaNiebla(4, 770, 890, 80, 130, 700, 1000, 'url(#fa)'), a: 80, D: 200 },
+]
+const GRAD_NIEBLA = [['fa', '#5f8a78'], ['fb', '#587f6f']]
+  .map(([id, c]) => `<radialGradient id="${id}">${[[0, 0.95], [0.5, 0.75], [0.8, 0.25], [1, 0]].map(([o, a]) => `<stop offset="${o}" stop-color="${c}" stop-opacity="${a}"/>`).join('')}</radialGradient>`)
+  .join('')
+const opNiebla = [
+  (c: number) => 0.22 + 0.3 * c,
+  (c: number) => 0.9 * clamp((c - 0.08) / 0.4),
+  (c: number) => 0.8 * clamp((c - 0.22) / 0.68) ** 1.1,
+  (c: number) => 0.1 + 0.4 * c,
+]
+const opRayos = (c: number) => 0.16 + 0.7 * c
+
+const RAYOS = [[34, 70], [50, 90], [66, 60], [82, 100], [98, 80], [114, 70], [130, 60]]
+  .map(([deg, w]) => {
+    const a = (deg! * Math.PI) / 180
+    const dx = Math.cos(a), dy = Math.sin(a), nx = -dy, ny = dx
+    const [ox, oy] = [LUNA.x + dx * 40, LUNA.y + dy * 40]
+    const [ex, ey] = [LUNA.x + dx * 1100, LUNA.y + dy * 1100]
+    return `<path d="${poli([[ox + nx * 6, oy + ny * 6], [ex + nx * w!, ey + ny * w!], [ex - nx * w!, ey - ny * w!], [ox - nx * 6, oy - ny * 6]])}"/>`
+  })
+  .join('')
+
+const ESTRELLAS = Array.from({ length: 6 * 8 }, () => { const rr = u(0.5, 1.5); return { x: q(u(0, 1600)), y: q(u(0, 430)), r: rr.toFixed(1) } })
+const enCaja = (e: { x: number; y: number }) => e.x > 760 && e.x < 1260 && e.y > 20 && e.y < 220
+const circulos = (l: typeof ESTRELLAS) => l.map(e => `<circle cx="${e.x}" cy="${e.y}" r="${e.r}"/>`).join('')
+const ESTRELLAS_SVG = `<g fill="#fff" fill-opacity=".6">${circulos(ESTRELLAS.filter(e => !enCaja(e)))}</g><g class="e" style="__F__">${circulos(ESTRELLAS.filter(enCaja))}</g>`
+
+const fronda = (L: number, w: number, arco: number) => {
+  const k = 10
+  const izq: P[] = [], der: P[] = []
+  for (let i = 0; i <= k; i++) {
+    const t = i / k
+    const nn = Math.hypot(2 * arco * t, -1)
+    const [nx, ny] = [1 / nn, (2 * arco * t) / nn]
+    const [cx, cy] = [arco * L * t * t, -L * t]
+    const wv = w * Math.sin(Math.PI * Math.min(1, t * 1.04 + 0.02)) ** 0.7
+    izq.push([cx - nx * wv * (i % 2 ? 0.5 : 1), cy - ny * wv * (i % 2 ? 0.5 : 1)])
+    der.push([cx + nx * wv * (i % 2 ? 1 : 0.5), cy + ny * wv * (i % 2 ? 1 : 0.5)])
+  }
+  return poli(orienta([...izq, ...der.reverse()], true))
+}
+const FRONDAS = [fronda(100, 11, 0.35), fronda(110, 10, 0.55), fronda(90, 12, 0.2)].map((d, i) => `<path id="h${i}" d="${d}"/>`).join('')
+const helecho = (x: number, y: number, s: number, c1: string, c2: string, g = u) => {
+  const m = Math.floor(g(6, 9))
+  return `<g fill="${c1}">` + Array.from({ length: m }, (_, i) => {
+    const a = -78 + (156 * i) / (m - 1) + g(-6, 6)
+    const sc = s * g(0.7, 1.15)
+    return `<use href="#h${i % 3}"${i % 2 ? ` fill="${c2}"` : ''} transform="translate(${q(x)} ${q(y)}) rotate(${q(a)}) scale(${((a < 0 ? -1 : 1) * sc).toFixed(2)} ${(s * g(0.8, 1.1)).toFixed(2)})"/>`
+  }).join('') + '</g>'
+}
+const HELECHOS = [[90, 905, 0.9], [225, 884, 0.75], [345, 926, 0.7], [1215, 926, 0.8], [1250, 874, 0.65], [1490, 972, 0.95], [1580, 930, 0.8]]
+  .map(([x, y, s], i) => helecho(x!, y!, s!, '#0d1c12', i % 2 ? '#183223' : '#142a1b'))
+  .join('')
+
+for (let i = 0; i < 528; i++) r() // conserva la secuencia de azar(101) que consumía el arbusto anterior
+const ARB_B = G1.y(330)
+const ARBUSTO = copaHojas(([[-120, 4, 30], [-84, -16, 40], [-34, -38, 50], [20, -50, 48], [70, -30, 44], [112, -8, 34], [148, 8, 24], [-6, -6, 46], [46, 2, 40], [-150, 12, 20], [-60, 6, 38]] as number[][]).map(([dx, dy, k]) => ({ x: 330 + dx! + v(-6, 6), y: ARB_B + dy! + v(-4, 4), s: k! })), 2, [330, ARB_B + 20], '#0b150f', 3, 4)
+const ARB_PIE = ([[196, 0.5], [262, 0.62], [344, 0.55], [420, 0.6], [470, 0.42]] as number[][]).map(([x, k]) => helecho(x!, G1.y(x!) + 4, k!, '#0d1a12', '#1a2e21', v)).join('') + [176, 228, 300, 382, 446, 486].map(x => `<use href="#gr" transform="translate(${x} ${q(G1.y(x) + 6)}) scale(${f2(v(0.7, 1.2) * (r2() < 0.5 ? -1 : 1))} ${f2(v(0.8, 1.3))})"/>`).join('')
+const libre = (x: number, y: number) => !(x > 400 && x < 1200 && y > 850) && !(x < 340 && y > 800) && !enSendero(x, y, 30) && !(x > 1440 && y > 840)
+const SUELO = (() => {
+  let g = ''
+  for (let i = 0; g.split('<use').length < 14 && i < 200; i++) {
+    const [x, y] = [v(20, 1580), v(758, 990)]
+    const yy = Math.max(y, (y < 830 ? G1 : y < 900 ? G15 : G2).y(x) + 8)
+    if (!libre(x, yy)) continue
+    g += r2() < 0.7 ? `<use href="#lv${i % 2}" transform="translate(${q(x)} ${q(yy)}) scale(${f2((r2() < 0.5 ? -1 : 1) * v(0.7, 1.3))} ${f2(v(0.7, 1.2))})"/>` : `<use href="#mm${i % 2}" transform="translate(${q(x)} ${q(yy)}) scale(${f2(v(0.35, 0.7) * (r2() < 0.5 ? -1 : 1))} ${f2(v(0.3, 0.5))})"/>`
+  }
+  return g
+})()
+const HOJAS = [0, 1].map(k => `<g id="lv${k}">` + Array.from({ length: 6 }, () => `<use href="#hj" fill="${['#2a3b24', '#3b4428', '#22352a', '#4a4630'][Math.floor(r2() * 4)]}" transform="translate(${q(v(-34, 34))} ${q(v(-5, 5))}) scale(.42 .2) rotate(${q(v(0, 360))})"/>`).join('') + '</g>').join('')
+const CHARCOS = ([[82, 0, 120], [98, 0, 100], [66, 0, 110], [50, 0, 130], [114, 0, 90], [34, 1, 120], [114, 1, 110]] as number[][]).map(([deg, g, w]) => {
+  const a = (deg! * Math.PI) / 180
+  const G = g ? G2 : G1
+  let t = 300
+  while (LUNA.y + Math.sin(a) * t < G.y(LUNA.x + Math.cos(a) * t) + 14) t += 4
+  const x = LUNA.x + Math.cos(a) * t
+  return `<ellipse cx="${q(x)}" cy="${q(G.y(x) + 18)}" rx="${w}" ry="${q(w! * 0.16)}" fill="url(#po)"/>`
+}).join('')
+const MONTE = `<path id="gr" d="M0 0Q-4-12-10-20Q-2-11 0 0Q0-14 1-26Q4-12 3 0Q7-12 13-18Q7-8 6 0Z" fill="#1f3d25"/><path id="hj" d="M0 0Q-6-12 0-26Q6-12 0 0Z"/><g id="mm0"><path d="M-60 3Q-56-4-48-6Q-44-12-34-9Q-28-15-18-11Q-10-17 0-12Q8-16 16-11Q26-14 32-8Q42-8 46-3Q56-2 60 3Q0 8-60 3Z" fill="#16301b"/><path d="M-44-5Q-30-12-14-10Q0-14 14-9Q28-9 40-3Q10-8-44-5Z" fill="#2f5a2f" opacity=".6"/></g><g id="mm1"><path d="M-36 3Q-32-4-24-6Q-18-12-8-9Q0-14 8-8Q18-11 24-5Q32-4 36 3Q0 7-36 3Z" fill="#16301b"/><path d="M-24-4Q-10-10 4-8Q16-8 26-3Q4-6-24-4Z" fill="#2f5a2f" opacity=".6"/></g>`
+const MONTES = ([[560, 988, 0.8], [640, 994, 0.55], [1110, 960, 0.7], [1195, 968, 0.5], [430, 838, 0.6], [1450, 966, 1], [1545, 982, 0.8], [250, 950, 0.8], [190, 985, 0.6]] as number[][]).map(([x, y, k], i) => `<use href="#mm${i % 2}" transform="translate(${x} ${y}) scale(${((i % 3 ? 1 : -1) * k!).toFixed(2)} ${(k! * 0.8).toFixed(2)})"/>`).join('')
+
+const PLANT = [
+  [[-0.5, 0], [-0.56, -0.4], [-0.34, -0.86], [0.04, -1], [0.38, -0.82], [0.56, -0.34], [0.5, 0], [0.1, 0.05], [-0.25, 0.05]],
+  [[-0.5, 0], [-0.55, -0.25], [-0.3, -0.6], [0.1, -0.7], [0.45, -0.55], [0.56, -0.2], [0.5, 0], [0.1, 0.05], [-0.25, 0.05]],
+  [[-0.45, 0], [-0.5, -0.5], [-0.1, -1], [0.2, -0.9], [0.5, -0.4], [0.55, 0], [0.1, 0.06]],
+] as P[][]
+function piedra(x: number, y: number, w: number, h: number, musgo: number) {
+  const pl = PLANT[ent(0, 2)]!
+  const pts = pl.map(([a, b]) => [x + a * w * u(0.92, 1.08), y + b * h * u(0.9, 1.1)] as P)
+  const arriba = pl.filter(p => p[1] < -0.3)
+  const cap = [...arriba.map(([a, b]) => [x + a * w * 1.02, y + b * h * 1.02] as P), ...[...arriba].reverse().map(([a, b]) => [x + a * w * 0.9, y + (b * 0.5 + u(-0.08, 0.1)) * h] as P)]
+  const k = lado(x)
+  const sombra = poli([[x + 0.2 * w, y - 0.4 * h], [x + 0.5 * w, y - 0.3 * h], [x + 0.5 * w, y], [x + 0.1 * w, y + 0.05 * h], [x + 0.1 * w, y - 0.2 * h]])
+  return `<ellipse cx="${q(x)}" cy="${q(y + 2)}" rx="${q(w * 0.62)}" ry="${q(h * 0.14)}" fill="#000" opacity=".5"/>` + rim(lisa(pts), 3 * k, 4, '#5a6d66', '#2b3834') + `<path d="${sombra}" fill="#000" opacity=".22"/>` + (musgo ? rim(lisa(cap), 2 * k, 3, '#5f9a4a', '#2f5a2e') : '')
+}
+const PIEDRAS = ([[610, 968, 96, 52, 1], [690, 978, 44, 24, 0], [548, 982, 30, 16, 0], [1125, 946, 66, 38, 1], [1175, 958, 32, 18, 0], [420, 826, 58, 30, 1], [458, 836, 24, 12, 0], [1475, 942, 76, 42, 1]] as number[][]).map(([x, y, w, h, m]) => piedra(x!, y!, w!, h!, m!)).join('')
+const BORDE = (() => {
+  let g = ''
+  for (const y of [786, 812, 840, 872, 906, 944, 986]) {
+    const sd = sendero(y)
+    for (const sg of [-1, 1]) {
+      const x = sd.x + sg * (sd.h + u(2, 16))
+      const k = 0.4 + (y - 750) / 300
+      g += `<use href="#gr" transform="translate(${q(x)} ${q(y + 4)}) scale(${(k * u(0.8, 1.2) * (r() < 0.5 ? -1 : 1)).toFixed(2)} ${k.toFixed(2)})"/>`
+      if (r() < 0.35) g += piedra(x + sg * u(6, 18), y + 6, 10 + k * 22, 6 + k * 12, 0)
+    }
+  }
+  return g
+})()
+
+function tronco(x: number, base: number, w: number, sg: number) {
+  const top = -40
+  const fr = (y: number) => (base - y) / (base - top)
+  const ax = (y: number) => x + -sg * 42 * fr(y) ** 1.5 + sg * 7 * Math.sin((base - y) / 150)
+  const hw = (y: number) => (w / 2) * (1.15 - 0.5 * fr(y)) + w * 0.45 * clamp((y - (base - 150)) / 150) ** 2
+  const ys = [90, 175, 265, 360, 460, 560, 660, 760, 860].map(d => base - d).concat(top)
+  const nudo = () => u(0.9, 1.12) * (r() < 0.22 ? 1.25 : 1)
+  const [rl, rr] = sg > 0 ? [1, 1.5] : [1.5, 1]
+  const izq: P[] = [[x - w * u(1.8, 2.4) * rl, base + 8], [x - w * u(1.3, 1.6), base - 18], [x - w * u(1, 1.3) * rl, base + 32], [x - w * u(0.7, 0.85), base - 50], ...ys.map(y => [ax(y) - hw(y) * nudo(), y] as P)]
+  const der: P[] = [...ys.map(y => [ax(y) + hw(y) * nudo(), y] as P).reverse(), [x + w * u(0.7, 0.85), base - 50], [x + w * u(1, 1.3) * rr, base + 32], [x + w * u(1.3, 1.6), base - 18], [x + w * u(1.8, 2.4) * rr, base + 8], [x, base + 34]]
+  const dir = LUNA.x > x ? 1 : -1
+  const lineas = [0, 1, 2, 3, 4, 5, 6].map(i => {
+    const f = -0.85 + (1.7 * i) / 6
+    const [y0, y1] = [base - 60 - u(0, 40), base - u(250, 780)]
+    const pt = (y: number) => `${q(ax(y) + f * hw(y))} ${q(y)}`
+    return { luz: f * dir > 0, d: `M${pt(y0)}Q${pt((y0 + y1) / 2 + u(-30, 30))} ${pt(y1)}` }
+  })
+  const rama = (oy: number, ex: number, ey: number, w0: number) => {
+    const ox = ax(oy)
+    const [dx, dy] = [ex - ox, ey - oy], n = Math.hypot(dx, dy), [nx, ny] = [-dy / n, dx / n], k = u(-0.08, 0.08) * n
+    const mid: P = [ox + dx * 0.5 + nx * k, oy + dy * 0.5 + ny * k]
+    return poli(orienta([[ox + nx * w0, oy + ny * w0], [mid[0] + nx * w0 * 0.6, mid[1] + ny * w0 * 0.6], [ex + nx * 2, ey + ny * 2], [ex - nx * 2, ey - ny * 2], [mid[0] - nx * w0 * 0.6, mid[1] - ny * w0 * 0.6], [ox - nx * w0, oy - ny * w0]], true))
+  }
+  const puntas: P[] = [[x + sg * u(190, 240), 70], [x + sg * u(110, 150), 330]]
+  return {
+    d: lisa(orienta([...izq, ...der], true)) + rama(base - 600, puntas[0]![0], puntas[0]![1], 15) + rama(base - 380, puntas[1]![0], puntas[1]![1], 11),
+    luz: lineas.filter(l => l.luz).map(l => l.d).join(''),
+    osc: lineas.filter(l => !l.luz).map(l => l.d).join(''),
+    puntas,
+    musgo: ([[-0.3, -4, 0.9], [0.5, 4, 0.7]] as number[][]).map(([a, b, k]) => `<use href="#mm0" transform="translate(${q(x + a! * w)} ${q(base + b!)}) scale(${((w / 80) * k!).toFixed(2)})"/>`).join(''),
+  }
+}
+const cumbre = (cx: number, cy: number, W: number, H: number, n = 8): Mata[] =>
+  Array.from({ length: n }, () => { const rx = u(0.14, 0.26) * W; const [x, y] = [cx + u(-0.5, 0.5) * W, cy + u(-0.5, 0.5) * H]; masa(x, y, rx, rx * u(0.6, 0.85), 12); return { x, y, s: rx } })
+    .flatMap(m => [m, { x: m.x + v(-0.8, 0.8) * m.s, y: m.y + v(-0.6, 0.4) * m.s, s: m.s * v(0.5, 0.75) }])
+const TR_I = tronco(110, 935, 76, 1)
+const TR_D = tronco(1520, 940, 68, -1)
+const FX = `<g id="fx">${helecho(0, 0, 1, '#0d1a12', '#183223', v)}</g>`
+const SOTO = ([[25, 792, 0.9], [440, 784, 0.75], [1188, 774, 0.7], [1345, 760, 0.65], [1585, 800, 0.85], [1430, 862, 0.8]] as number[][]).map(([x, y, k]) => `<use href="#fx" transform="translate(${x} ${y}) scale(${f2(k! * (x! % 2 ? -1 : 1))} ${f2(k!)})"/>`).join('')
+  + `<path d="M1388 852l192 20q18 20 0 42l-192-20z" fill="#1c2018"/><path d="M1392 856l186 20q8 6 6 12l-190-20z" fill="#2c3326"/><ellipse cx="1392" cy="873" rx="11" ry="19" fill="#3b3a2c"/><ellipse cx="1392" cy="873" rx="6" ry="11" fill="none" stroke="#24241b" stroke-width="2"/><path d="M1460 866l-14-26 4-2 16 22" fill="#1c2018"/><path d="M1420 884l60 7M1500 893l50 6" stroke="#14170f" stroke-width="2" stroke-linecap="round"/><use href="#mm1" transform="translate(1470 866) scale(.9 .55) rotate(6)"/>`
+const NEAR = (() => {
+  const hoja = (t: typeof TR_I) => { const [a, b] = t.puntas as [P, P]; const ca = cumbre(a[0], a[1] - 10, 230, 120), cb = cumbre(b[0], b[1] - 16, 210, 100, 5); return copaHojas(ca, 0, a, '#0a120c', 4, 4) + copaHojas(cb, 0, b, '#0a120c', 3) }
+  const tr = (t: typeof TR_I, k: number) => rim(t.d, 5 * k, 3, '#1a2a20', '#070b08') + `<path d="${t.osc}" fill="none" stroke="#142218" stroke-opacity=".7" stroke-width="2" stroke-linecap="round"/><path d="${t.luz}" fill="none" stroke="#33503d" stroke-opacity=".6" stroke-width="2" stroke-linecap="round"/>` + t.musgo
+  const som = (x: number, y: number, w: number) => `<ellipse cx="${x}" cy="${y}" rx="${w}" ry="22" fill="#000" opacity=".4"/>`
+  DEFS.push(`<g id="nI">${hoja(TR_I)}${tr(TR_I, -1)}</g><g id="nD">${hoja(TR_D)}${tr(TR_D, 1)}</g>`)
+  return som(110, 950, 200) + som(1520, 952, 190) + '<use href="#nI"/><use href="#nD"/>'
+})()
+
+const LUCES = (n: number, lados: number) => Array.from({ length: n }, (_, i) => {
+  const y = u(470, 900)
+  return { x: q(i < lados ? (r() < 0.5 ? u(30, 420) : u(1180, 1580)) : u(30, 1570)), y: q(y), k: Math.min(2, Math.floor(((y - 470) / 431) * 3)), dx: q(u(-70, 70)), dy: q(u(-50, 40)), D: +u(7, 14).toFixed(1), Db: +u(2.5, 6).toFixed(1), e: +u(0, 20).toFixed(1) }
+})
+const LUC = LUCES(34, 22)
+const LUC_EXTRA = LUCES(6, 6)
+const ENJAMBRE = Array.from({ length: 18 }, (_, i) => ({ a: q(u(30, 70)), rise: q(u(380, 500)), dx: q(u(-210, 210)), dy: q(u(60, 200)), d: +(i * 0.03).toFixed(2), k: +u(0.9, 1.5).toFixed(2) }))
+
+const K_NIEBLA = 2
+const NREG = 5
+const K_LUZ = 2.4
+const K_COPA = 2
+
+const ESQUINA = esquina('ind', 180)
+
+function piedraInd(s: Estado, cr: { c: boolean; l: boolean }) {
+  const etq = etiquetas(s)
+  const roca = lisa([[10, 176], [0, 148], [8, 112], [24, 78], [46, 44], [80, 18], [118, 8], [150, 22], [186, 30], [226, 46], [262, 80], [284, 126], [290, 176], [200, 180], [120, 181], [56, 179]])
+  const musgoTapa = lisa([[-10, -10], [300, -10], [300, 76], [282, 78], [266, 70], [250, 62], [236, 70], [220, 52], [204, 58], [188, 36], [170, 46], [152, 30], [134, 40], [116, 20], [98, 40], [78, 30], [58, 58], [40, 52], [26, 84], [-10, 92]])
+  const faceta = poli([[262, 80], [284, 126], [290, 176], [258, 178], [268, 124]])
+  const cara = poli([[34, 96], [232, 78], [270, 124], [262, 168], [30, 168], [22, 128]])
+  const grietas = 'M236 40L222 62L228 76M40 150L66 144L84 152L112 146M196 156L222 150L248 158'
+  const dabs = Array.from({ length: 10 }, () => `<ellipse cx="${q(u(20, 280))}" cy="${q(u(6, 40))}" rx="${u(6, 14).toFixed(0)}" ry="${u(2, 4).toFixed(0)}" fill="#5a9a48" opacity=".55"/>`).join('')
+  const manchas = Array.from({ length: 18 }, (_, i) => `<ellipse cx="${q(u(14, 280))}" cy="${q(u(100, 168))}" rx="${u(1, 3.2).toFixed(1)}" ry="${u(0.7, 1.8).toFixed(1)}" fill="${i % 3 ? '#1d2824' : '#8da197'}" opacity="${i % 3 ? '.35' : '.22'}"/>`).join('')
+  const brinza = Array.from({ length: 9 }, (_, i) => { const x = i < 5 ? 14 + i * 14 : 220 + (i - 5) * 18; return `M${x} 176Q${q(x + u(-4, 4))} ${q(u(158, 166))} ${q(x + u(-6, 6))} ${q(u(148, 162))}` }).join('')
+  const valor = (cx: number, v: number | null, previo: number | null, i: number, cruce: boolean) => {
+    const par = (clase: string) => `<text x="${cx}" y="152" class="${clase}${cruce ? ` xi${i}` : ''}">${pct(v)}</text>${cruce ? `<text x="${cx}" y="152" class="${clase} xo${i}" opacity="0">${pct(previo)}</text>` : ''}`
+    return `<g filter="url(#bl)" opacity=".85">${par('nv ng')}</g>${par('nv')}`
+  }
+  return `<g class="ind">
+<ellipse cx="145" cy="178" rx="168" ry="8" fill="#000" opacity=".5"/>
+<path d="${roca}" fill="url(#roca)" stroke="#0a100e" stroke-width="2"/><path d="${faceta}" fill="#0a100e" opacity=".3"/>
+<clipPath id="rc"><path d="${roca}"/></clipPath><g clip-path="url(#rc)"><path d="${musgoTapa}" fill="#2f5a2e"/>${dabs}<path d="${cara}" fill="url(#cara)" stroke="#0a100e" stroke-opacity=".5" stroke-width="1.5"/><path d="M34 96L232 78" stroke="#8da197" stroke-opacity=".45" stroke-width="1.5"/>${manchas}</g>
+<path d="${grietas}" fill="none" stroke="#080d0b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity=".7"/>
+<path d="M0 172Q10 150 32 156Q48 150 58 166Q42 176 0 176Z" fill="#2b5a2d"/><path d="M232 172Q244 154 266 158Q286 154 290 172Z" fill="#2b5a2d"/>
+<path d="${brinza}" fill="none" stroke="#224d26" stroke-width="2" stroke-linecap="round"/>
+<ellipse cx="148" cy="128" rx="120" ry="36" fill="url(#bio)"/>
+<g transform="rotate(-3 148 128)"><text x="84" y="108" class="nl">${etq.contexto}</text><text x="214" y="108" class="nl">${etq.limite}</text>
+${valor(84, s.contexto, s.contextoTxt, 0, cr.c)}${valor(214, s.limite, s.limiteTxt, 1, cr.l)}</g>
+</g>`
+}
+
+const MURCIELAGO = `<path d="M0 -4C9-22 28-28 50-22C62-18 66-10 66-8C60-8 58-4 56 2C50-6 44-2 40 8C34 0 28 4 24 14C18 6 12 8 8 16Z"/>`
+
+export function bosque(s: Estado, ahoraMs: number): string {
+  const reloj = relojFase(s, ahoraMs)
+  const fase = (...a: Parameters<typeof reloj>) => reloj(...a).replace(/(\.\d*?)0+s/g, '$1s').replace(/\.s/g, 's')
+  const retraso = retrasoEvento(s, ahoraMs)
+  const ev = eventoVigente(s, ahoraMs)
+  const pasoC = pasada(s.contextoMs, ahoraMs)
+  const pasoL = pasada(s.limiteMs, ahoraMs)
+  const pasoT = pasada(s.trabajoMs, ahoraMs)
+  const textoC = pasada(s.contextoMs, ahoraMs, TEXTO_MS, 'linear')
+  const textoL = pasada(s.limiteMs, ahoraMs, TEXTO_MS, 'linear')
+
+  const hayC = enCurso(s.contextoMs, ahoraMs)
+  const hayL = enCurso(s.limiteMs, ahoraMs)
+  const antesC = hayC ? s.contextoAntes : s.contexto
+  const antesL = hayL ? s.limiteAntes : s.limite
+  const w0 = s.trabajoAntes
+  const w1 = s.trabajando ? 1 : 0
+  const hayTrabajo = enCurso(s.trabajoMs, ahoraMs) && w0 !== w1
+  const reglas: string[] = []
+
+  const c = unidad(s.contexto, 3)
+  const cA = unidad(antesC, 3)
+  const mueveC = c !== cA
+  const luz = (v: number | null) => (1 - unidad(v, 0)) ** 1.25
+  const L = luz(s.limite)
+  const LA = luz(antesL)
+  const mueveL = L !== LA
+
+  const niebla = NIEBLAS.map((f, i) => {
+    const op = opNiebla[i]!(c)
+    if (mueveC) reglas.push(pasoC(`xn${i}`, `opacity:${opNiebla[i]!(cA).toFixed(3)}`))
+    return `<g class="${mueveC ? `xn${i}` : ''}" opacity="${op.toFixed(3)}">${f.d}</g>`
+  })
+  const deriva = (i: number, contenido: string) => `<g class="fd" style="--a:${NIEBLAS[i]!.a}px;${fase(NIEBLAS[i]!.D, K_NIEBLA, i * 17, 2)}">${contenido}</g>`
+  const cb = (i: number) => (i === 0 ? niebla[0]! + niebla[1]! : i === 1 ? '' : i === 2 ? niebla[2]! : deriva(3, niebla[3]!))
+  if (mueveC) reglas.push(pasoC('xr', `opacity:${opRayos(cA).toFixed(3)}`))
+
+  const swaySt = (i: number) => fase(9 + (i % 4) * 2, K_COPA, i * 1.7, 2)
+  const medio = MID.map((t, i) => t.replace(`{F${i}}`, swaySt(i))).join('')
+
+  const NL = LUC.length
+  const lz = unionItems(NL, L, LA, mueveL)
+  if (lz.total > lz.desde) reglas.push(lz.sale ? pasoL('xfo', 'opacity:1') : pasoL('xfi', 'opacity:0'))
+  const brilla = s.trabajando || hayTrabajo
+  if (hayTrabajo) reglas.push(pasoT('xe', `opacity:${w0.toFixed(3)}`))
+  const unir = (a: string, b: string) => a.replace(/;/, `,${b.split(';')[0]!.split(':')[1]};`).replace(/$/, `,${b.split(';')[1]!.split(':')[1]}`)
+  const bandada = (p: (typeof LUC)[number], puntos: string) =>
+    puntos === '' ? '' : `<g class="lc" style="--dx:${p.dx}px;--dy:${p.dy}px;${unir(fase(p.D * 2, K_LUZ, p.e, 2), fase(p.Db * 2, K_LUZ, p.e))}">${puntos}</g>`
+  const region = (f: (typeof LUC)[number]) => Math.min(NREG - 1, Math.floor(f.x / (1600 / NREG)))
+  const luciernagas = Array.from({ length: NREG }, (_, k) =>
+    bandada(
+      LUC[k]!,
+      LUC.slice(0, lz.total)
+        .map((f, i) => {
+          if (region(f) !== k) return ''
+          const nodo = `<use href="#lu${f.k}" x="${f.x}" y="${f.y}"/>${brilla ? `<g class="xe" opacity="${w1}"><use href="#lh${f.k}" x="${f.x}" y="${f.y}"/></g>` : ''}`
+          return i < lz.desde ? nodo : lz.sale ? `<g class="xfo" opacity="0">${nodo}</g>` : `<g class="xfi">${nodo}</g>`
+        })
+        .join(''),
+    ),
+  ).join('')
+  const nEx = Math.round(LUC_EXTRA.length * L)
+  const extra = (lado: number) => LUC_EXTRA.slice(0, nEx).filter(f => (f.x < 800 ? 0 : 1) === lado).map(f => `<use href="#lu${f.k}" x="${f.x}" y="${f.y}"/><use href="#lh${f.k}" x="${f.x}" y="${f.y}"/>`).join('')
+  const extras = brilla && nEx > 0 ? `<g class="xe" opacity="${w1}">${bandada(LUC_EXTRA[0]!, extra(0))}${bandada(LUC_EXTRA[1]!, extra(1))}</g>` : ''
+
+  const fundeC = enCurso(s.contextoMs, ahoraMs, TEXTO_MS) && pct(s.contexto) !== pct(s.contextoTxt)
+  const fundeL = enCurso(s.limiteMs, ahoraMs, TEXTO_MS) && pct(s.limite) !== pct(s.limiteTxt)
+  if (fundeC) reglas.push(textoC('xi0', 'opacity:0'), textoC('xo0', 'opacity:1'))
+  if (fundeL) reglas.push(textoL('xi1', 'opacity:0'), textoL('xo1', 'opacity:1'))
+
+  const ret = `animation-delay:${retraso()}`
+  const evento =
+    ev === 'fugaz'
+      ? `<g transform="translate(0 292)"><g class="bx" style="${ret}"><g class="by" style="${ret}"><g class="br" style="${ret}"><g transform="scale(1.5)" fill="#030706" stroke="#c4e6cc" stroke-opacity=".4" stroke-width=".6"><g class="bw">${MURCIELAGO}</g><g transform="scale(-1 1)"><g class="bw">${MURCIELAGO}</g></g><ellipse cx="0" cy="3" rx="6" ry="10"/><circle cx="0" cy="-9" r="4.6"/><path d="M-4-11L-6-19L-1-13ZM4-11L6-19L1-13Z"/></g></g></g></g></g>`
+      : ev === 'cometa'
+        ? ENJAMBRE.map(f => `<g class="cx" style="--a:${f.a}px;animation-delay:${retraso(f.d)}"><g class="cy" style="--r:${f.rise}px;--dx:${f.dx}px;--dy:${f.dy}px;animation-delay:${retraso(f.d)}"><use href="#lu" transform="translate(1305 790) scale(${f.k})"/></g></g>`).join('')
+        : ev === 'rayo'
+          ? `<g class="ro" style="${ret}"><circle cx="318" cy="704" r="34" fill="url(#rg2)"/><circle cx="346" cy="704" r="34" fill="url(#rg2)"/><path d="M308 706Q316 698 328 704Q318 711 308 706ZM336 704Q348 698 356 706Q346 711 336 704Z" fill="#ff3a28"/></g>`
+          : ''
+
+  const opRay = opRayos(c).toFixed(3)
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice"><defs>
+<linearGradient id="cielo" x1="0" y1="0" x2="0" y2="700" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#050a0b"/><stop offset=".55" stop-color="#0b1715"/><stop offset="1" stop-color="#16282a"/></linearGradient>
+<radialGradient id="halo"><stop offset="0" stop-color="#d5ecd2" stop-opacity=".5"/><stop offset=".3" stop-color="#d5ecd2" stop-opacity=".2"/><stop offset=".65" stop-color="#d5ecd2" stop-opacity=".06"/><stop offset="1" stop-color="#d5ecd2" stop-opacity="0"/></radialGradient>
+<radialGradient id="rg" gradientUnits="userSpaceOnUse" cx="${LUNA.x}" cy="${LUNA.y}" r="1000"><stop offset="0" stop-color="#e4f4f6" stop-opacity=".68"/><stop offset=".5" stop-color="#e4f4f6" stop-opacity=".3"/><stop offset="1" stop-color="#e4f4f6" stop-opacity="0"/></radialGradient>
+<radialGradient id="gl"><stop offset="0" stop-color="#e6ff5e" stop-opacity=".9"/><stop offset=".3" stop-color="#bfe83a" stop-opacity=".3"/><stop offset="1" stop-color="#bfe83a" stop-opacity="0"/></radialGradient>
+<linearGradient id="pl"><stop offset=".5" stop-color="#33553f"/><stop offset=".5" stop-color="#1b2d22"/></linearGradient><linearGradient id="pr"><stop offset=".5" stop-color="#1b2d22"/><stop offset=".5" stop-color="#33553f"/></linearGradient>
+<radialGradient id="po"><stop offset="0" stop-color="#d8f0e0" stop-opacity=".42"/><stop offset=".55" stop-color="#d8f0e0" stop-opacity=".14"/><stop offset="1" stop-color="#d8f0e0" stop-opacity="0"/></radialGradient>
+<radialGradient id="rg2"><stop offset="0" stop-color="#ff2a1a" stop-opacity=".45"/><stop offset="1" stop-color="#ff2a1a" stop-opacity="0"/></radialGradient>
+<radialGradient id="bio"><stop offset="0" stop-color="#5fe58a" stop-opacity=".16"/><stop offset="1" stop-color="#5fe58a" stop-opacity="0"/></radialGradient>
+<radialGradient id="cl"><stop offset="0" stop-color="#cfe8c4" stop-opacity=".16"/><stop offset="1" stop-color="#cfe8c4" stop-opacity="0"/></radialGradient>
+<linearGradient id="pa" x1="0" y1="752" x2="0" y2="900" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#1b281d" stop-opacity="0"/><stop offset="1" stop-color="#1b281d"/></linearGradient><linearGradient id="pa2" x1="0" y1="752" x2="0" y2="920" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#2a3a2c" stop-opacity="0"/><stop offset="1" stop-color="#2a3a2c" stop-opacity=".5"/></linearGradient><linearGradient id="cara" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6c7e74"/><stop offset="1" stop-color="#4c5c54"/></linearGradient>
+<linearGradient id="roca" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6d7f75"/><stop offset=".5" stop-color="#4a5a53"/><stop offset="1" stop-color="#26312e"/></linearGradient>
+<linearGradient id="g0" x1="0" y1="596" x2="0" y2="760" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#2a3d33"/><stop offset="1" stop-color="#101f19"/></linearGradient>
+<linearGradient id="gnd" x1="0" y1="880" x2="0" y2="1000" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#0c170f"/><stop offset="1" stop-color="#060c08"/></linearGradient>
+<mask id="fase"><rect width="1600" height="1000" fill="#000"/><circle cx="${LUNA.x}" cy="${LUNA.y}" r="42" fill="#fff"/><circle cx="${LUNA.x + 17}" cy="${LUNA.y - 5}" r="38" fill="#000"/></mask>
+${GRAD_NIEBLA}<filter id="rb" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="12"/></filter><filter id="bl" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3"/></filter>
+${[0.75, 1.1, 1.5].map((k, i) => `<g id="lu${i}"><circle r="${q(24 * k)}" fill="url(#gl)"/><circle r="${(2.4 * k).toFixed(1)}" fill="#f6ffb0"/></g><circle id="lh${i}" r="${q(48 * k)}" fill="url(#gl)" opacity=".8"/>`).join('')}<g id="lu"><circle r="24" fill="url(#gl)"/><circle r="2.4" fill="#f6ffb0"/></g>
+${FRONDAS}${FX}${MONTE}${MATAS}${HOJAS}${DEFS.join('')}
+</defs><style>
+${TONOS.flatMap((t, i) => t.map((c, j) => `.z${i * 3 + j}{fill:${c}}`)).join('')}
+.e{fill:#fff;animation-name:tw;animation-timing-function:ease-in-out;animation-iteration-count:infinite}@keyframes tw{0%,100%{opacity:.2}50%{opacity:1}}
+.fd,.sw,.lc{animation-timing-function:ease-in-out;animation-iteration-count:infinite;animation-direction:alternate}.fd{animation-name:fd}@keyframes fd{from{transform:translateX(calc(var(--a)*-1))}to{transform:translateX(var(--a))}}
+.sw{animation-name:sw}@keyframes sw{from{transform:rotate(calc(var(--g)*-1))}to{transform:rotate(var(--g))}}
+.lc{animation-name:lc,pp;animation-direction:alternate,normal}@keyframes lc{from{transform:translate(0,0)}to{transform:translate(var(--dx),var(--dy))}}
+@keyframes pp{0%,100%{opacity:.5}35%,65%{opacity:1}}
+.bx{animation:bx 2.6s linear 1 both}@keyframes bx{from{transform:translateX(-150px)}to{transform:translateX(840px)}}
+.by{animation:by 2.6s ease-in-out 1 both}@keyframes by{0%{transform:translateY(0)}12%{transform:translateY(-28px)}24%{transform:translateY(14px)}36%{transform:translateY(-48px)}48%{transform:translateY(-6px)}60%{transform:translateY(-40px)}72%{transform:translateY(-110px)}84%{transform:translateY(-190px)}100%{transform:translateY(-360px)}}
+.br{animation:br 2.6s ease-in-out 1 both}@keyframes br{0%{transform:rotate(0)}25%{transform:rotate(8deg)}50%{transform:rotate(-6deg)}75%{transform:rotate(-16deg)}100%{transform:rotate(-24deg)}}
+.bw{animation:bw .16s ease-in-out infinite alternate}@keyframes bw{from{transform:rotate(-30deg)}to{transform:rotate(24deg)}}
+.cx{animation:cx 2.2s linear 1 both}@keyframes cx{0%{transform:translateX(0)}17%{transform:translateX(var(--a))}33%{transform:translateX(0)}50%{transform:translateX(calc(var(--a)*-1))}67%{transform:translateX(0)}83%{transform:translateX(var(--a))}100%{transform:translateX(0)}}
+.cy{animation:cy 2.2s linear 1 both}@keyframes cy{0%{opacity:0;transform:translate(0,0);animation-timing-function:ease-out}8%{opacity:1}60%{opacity:1;transform:translate(0,calc(var(--r)*-1));animation-timing-function:ease-in}100%{opacity:0;transform:translate(var(--dx),calc(var(--r)*-1 - var(--dy)))}}
+.ro{opacity:0;animation:ro 2.2s linear 1 both}@keyframes ro{0%{opacity:0}6%{opacity:1}40%{opacity:1}44%{opacity:0}50%{opacity:1}78%{opacity:1}84%{opacity:0}100%{opacity:0}}
+.nl{font:600 10.5px 'Segoe UI',system-ui,sans-serif;letter-spacing:1.6px;fill:#7fc890;text-anchor:middle}.nv{font:700 36px Georgia,'Times New Roman',serif;text-anchor:middle;fill:#a6f2b6;stroke:#06140c;stroke-width:.8px;paint-order:stroke}.ng{fill:#4fdc7c;stroke:none}
+${reglas.join('')}
+${ESQUINA}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+<rect width="1600" height="1000" fill="url(#cielo)"/>
+${ESTRELLAS_SVG.replace('__F__', fase(7, 1, 0))}
+<circle cx="${LUNA.x}" cy="${LUNA.y}" r="190" fill="url(#halo)"/><circle cx="${LUNA.x}" cy="${LUNA.y}" r="42" fill="#17302b" opacity=".7"/><circle cx="${LUNA.x}" cy="${LUNA.y}" r="42" fill="#eef6dc" mask="url(#fase)"/>
+${LINEAS}
+${FAR}
+<path d="${G0.d}" fill="url(#g0)"/><path d="${G0.cresta}" fill="none" stroke="#4a6d68" stroke-opacity=".4" stroke-width="2"/>
+${cb(0)}${cb(1)}
+${MID_EXTRA}${medio}<g id="arb">${ARBUSTO}</g><use href="#arb" transform="${matriz(-0.85, 0.85, 330, ARB_B, 1460, G1.y(1460) + 4)}"/>
+<path d="${G1.d}" fill="#0f1d15"/><path d="${G1.cresta}" fill="none" stroke="#2f4e3b" stroke-opacity=".5" stroke-width="2"/>${ARB_PIE}
+${cb(2)}
+<use href="#nD" transform="${matriz(-0.55, 0.85, 1520, 940, 300, 792)}"/><use href="#nI" transform="${matriz(-0.55, 0.85, 110, 935, 1405, 796)}"/>
+<path d="${G15.d}" fill="#0c1912"/><path d="${G15.cresta}" fill="none" stroke="#28432f" stroke-opacity=".4" stroke-width="2"/>
+<path d="${G2.d}" fill="url(#gnd)"/><path d="${G2.cresta}" fill="none" stroke="#25402d" stroke-opacity=".45" stroke-width="2"/>
+<path d="${SENDERO.d}" fill="url(#pa)"/><path d="${SENDERO.centro}" fill="url(#pa2)"/><ellipse cx="1305" cy="790" rx="150" ry="30" fill="url(#cl)"/>${BORDE}
+${MONTES}${SUELO}
+${cb(3)}
+<g class="xr" opacity="${opRay}"><g filter="url(#rb)"><g fill="url(#rg)">${RAYOS}</g></g>${CHARCOS}</g>
+${PIEDRAS}${HELECHOS}${SOTO}${DOSEL}${NEAR}
+${luciernagas}${extras}
+${evento}
+${piedraInd(s, { c: fundeC, l: fundeL })}
+</svg>`
+}

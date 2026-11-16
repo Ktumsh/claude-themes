@@ -1,0 +1,80 @@
+import type { Idioma } from './comun.ts'
+
+type Par = { nombre: string; descripcion: string }
+
+type Id = 'cordillera' | 'atacama' | 'aurora' | 'galaxia' | 'oceano' | 'neon' | 'volcan' | 'tormenta' | 'nevada' | 'bosque'
+
+type Textos = {
+  comando: string
+  comandoDescripcion: string
+  pista: string
+  panel: string
+  usar: string
+  enUso: string
+  original: Par
+  sesion: (nombre: string) => string
+  noExiste: (id: string) => string
+  temas: Record<Id, Par>
+}
+
+export const TEXTOS: Record<Idioma, Textos> = {
+  es: {
+    comando: 'tema',
+    comandoDescripcion: 'Cambia el tema de la app',
+    pista: '[nombre]',
+    panel: 'Elige un tema',
+    usar: 'Usar',
+    enUso: '✓ En uso',
+    original: { nombre: 'Original', descripcion: 'El look propio de la app, sin fondo' },
+    sesion: nombre => `Tema: ${nombre} (solo en esta sesión).`,
+    noExiste: id => `No existe el tema "${id}".`,
+    temas: {
+      cordillera: { nombre: 'Cordillera', descripcion: 'La nieve baja con el contexto y la luna sigue tu límite' },
+      atacama: { nombre: 'Atacama', descripcion: 'Las dunas crecen con el contexto, la Vía Láctea se apaga con tu límite y el observatorio enciende su láser cuando trabajas' },
+      aurora: { nombre: 'Aurora', descripcion: 'Las cortinas de aurora crecen con el contexto y la cabaña se queda sin luz ni humo según tu límite' },
+      galaxia: { nombre: 'Galaxia', descripcion: 'Los brazos de la espiral se definen con el contexto, las nebulosas se apagan con tu límite y el núcleo lanza chorros cuando trabajas' },
+      oceano: { nombre: 'Océano', descripcion: 'El agua sube con el contexto y el plancton brilla según tu límite' },
+      neon: { nombre: 'Neón', descripcion: 'Las ventanas se encienden con el contexto y los carteles pierden potencia con tu límite' },
+      volcan: { nombre: 'Volcán', descripcion: 'La lava crece con el contexto y la ceniza cubre el cielo según tu límite' },
+      tormenta: { nombre: 'Tormenta', descripcion: 'Las nubes se espesan con el contexto, la lluvia se inclina con el trabajo y el claro de luna se cierra con tu límite' },
+      nevada: { nombre: 'Nevada', descripcion: 'La nieve se acumula en pinos y suelo con el contexto, la fogata se apaga con tu límite y el viento arrecia cuando Claude trabaja' },
+      bosque: { nombre: 'Bosque', descripcion: 'La niebla se espesa con el contexto, las luciérnagas se apagan con tu límite y brillan más cuando trabajas' },
+    },
+  },
+  en: {
+    comando: 'theme',
+    comandoDescripcion: "Change the app's theme",
+    pista: '[name]',
+    panel: 'Choose a theme',
+    usar: 'Use',
+    enUso: '✓ In use',
+    original: { nombre: 'Original', descripcion: "The app's own look, no backdrop" },
+    sesion: nombre => `Theme: ${nombre} (this session only).`,
+    noExiste: id => `No such theme "${id}".`,
+    temas: {
+      cordillera: { nombre: 'Mountains', descripcion: 'The snow line drops with your context and the moon follows your limit' },
+      atacama: { nombre: 'Atacama', descripcion: 'The dunes grow with your context, the Milky Way fades with your limit and the observatory fires its laser when you work' },
+      aurora: { nombre: 'Aurora', descripcion: 'The aurora curtains grow with your context and the cabin loses its light and smoke as your limit fills' },
+      galaxia: { nombre: 'Galaxy', descripcion: 'The spiral arms sharpen with your context, the nebulae fade with your limit and the core shoots jets when you work' },
+      oceano: { nombre: 'Ocean', descripcion: 'The water rises with your context and the plankton glows with your remaining limit' },
+      neon: { nombre: 'Neon', descripcion: 'The windows light up with your context and the signs lose power as your limit fills' },
+      volcan: { nombre: 'Volcano', descripcion: 'The lava grows with your context and the ash covers the sky as your limit fills' },
+      tormenta: { nombre: 'Storm', descripcion: 'The clouds thicken with your context, the rain slants with your work and the moonlit gap closes as your limit fills' },
+      nevada: { nombre: 'Snowfall', descripcion: 'The snow piles up on the pines and ground with your context, the campfire dies as your limit fills and the wind picks up when Claude works' },
+      bosque: { nombre: 'Forest', descripcion: 'The fog thickens with your context, the fireflies fade with your limit and glow brighter when you work' },
+    },
+  },
+}
+
+export const ALIAS: Record<string, string> = {
+  ocean: 'oceano',
+  volcano: 'volcan',
+  storm: 'tormenta',
+  snowfall: 'nevada',
+  forest: 'bosque',
+  galaxy: 'galaxia',
+  mountains: 'cordillera',
+}
+
+export const textoTema = (i: Idioma, id: string): Par | undefined =>
+  id === 'original' ? TEXTOS[i].original : (TEXTOS[i].temas as Record<string, Par | undefined>)[id]
