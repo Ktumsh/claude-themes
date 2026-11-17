@@ -2,7 +2,7 @@ import type { Idioma } from './comun.ts'
 
 type Par = { nombre: string; descripcion: string }
 
-type Id = 'cordillera' | 'atacama' | 'aurora' | 'galaxia' | 'oceano' | 'neon' | 'volcan' | 'tormenta' | 'nevada' | 'bosque' | 'faro' | 'luna' | 'ocaso' | 'lavanda'
+type Id = 'cordillera' | 'atacama' | 'aurora' | 'galaxia' | 'oceano' | 'neon' | 'volcan' | 'tormenta' | 'nevada' | 'bosque' | 'faro' | 'luna' | 'ocaso' | 'lavanda' | 'cerezos' | 'acuarela' | 'servidores'
 
 type Textos = {
   comando: string
@@ -49,6 +49,9 @@ export const TEXTOS: Record<Idioma, Textos> = {
       luna: { nombre: 'Luna entre nubes', descripcion: 'La luna sube y se vuelve plateada con el contexto, las ninfeas del lago se cierran con tu límite y las nubes corren y el agua se ondula cuando trabajas' },
       ocaso: { nombre: 'Dunas al ocaso', descripcion: 'El sol se hunde tras las dunas y las sombras se alargan con el contexto, el oasis se seca con tu límite y el viento levanta arena de las crestas cuando Claude trabaja' },
       lavanda: { nombre: 'Lavanda', descripcion: 'Las hileras de lavanda florecen con el contexto, los ramos que se secan en el galpón se descuelgan uno a uno con tu límite y ráfagas de viento recorren el campo cuando Claude trabaja' },
+      cerezos: { nombre: 'Cerezos', descripcion: 'Los cerezos florecen con el contexto, los faroles de papel se apagan uno a uno con tu límite, y la brisa suelta más pétalos y se enciende el farol de piedra cuando Claude trabaja' },
+      acuarela: { nombre: 'Acuarela', descripcion: 'La acuarela del caballete avanza con el contexto, la hora azul se vuelve noche y se encienden las ventanas del pueblo con tu límite, y el farol del caballete se enciende cuando Claude trabaja' },
+      servidores: { nombre: 'Sala de servidores', descripcion: 'Los racks se llenan de servidores con el contexto, las luces del techo se apagan una a una con tu límite, y los LEDs parpadean y la consola escribe cuando Claude trabaja' },
     },
   },
   en: {
@@ -79,6 +82,9 @@ export const TEXTOS: Record<Idioma, Textos> = {
       luna: { nombre: 'Moonlit Clouds', descripcion: 'The moon climbs and turns silver with your context, the water lilies close as your limit fills, and the clouds race and the lake ripples when you work' },
       ocaso: { nombre: 'Dusk Dunes', descripcion: 'The sun sinks behind the dunes and the shadows stretch with your context, the oasis dries up as your limit fills and the wind lifts sand off the crests when Claude works' },
       lavanda: { nombre: 'Lavender', descripcion: 'The lavender rows bloom with your context, the bunches drying in the barn come down one by one as your limit fills, and gusts of wind roll across the field while Claude works' },
+      cerezos: { nombre: 'Cherry Blossoms', descripcion: 'The cherry trees bloom with your context, the paper lanterns go out one by one as your limit fills, and the breeze sheds more petals and the stone lantern lights up while Claude works' },
+      acuarela: { nombre: 'Watercolor', descripcion: 'The watercolor on the easel fills in with your context, the blue hour turns to night and the village windows light up as your limit fills, and the easel lantern lights up while Claude works' },
+      servidores: { nombre: 'Server Room', descripcion: 'The racks fill with servers as your context grows, the ceiling lights go out one by one as your limit fills, and the LEDs blink and the console types while Claude works' },
     },
   },
 }
@@ -97,6 +103,9 @@ export const ALIAS: Record<string, string> = {
   dusk: 'ocaso',
   'dusk-dunes': 'ocaso',
   lavender: 'lavanda',
+  'cherry-blossoms': 'cerezos',
+  watercolor: 'acuarela',
+  'server-room': 'servidores',
 }
 
 export const textoTema = (i: Idioma, id: string): Par | undefined =>

@@ -1,6 +1,6 @@
 # Claude Themes
 
-Living animated backdrops for the Claude Code desktop app. Fourteen illustrated scenes sit behind the conversation and react to your session: how full the context window is, how much of your 5-hour limit you have used, whether Claude is working, and three events (end of turn, git commit, tool error). Every scene has its own metaphor for each signal and a small themed readout in the bottom-left corner.
+Living animated backdrops for the Claude Code desktop app. Seventeen illustrated scenes sit behind the conversation and react to your session: how full the context window is, how much of your 5-hour limit you have used, whether Claude is working, and three events (end of turn, git commit, tool error). Every scene has its own metaphor for each signal and a small themed readout in the bottom-left corner.
 
 <table>
 <tr><td align="center"><a href="docs/screenshots/cordillera.jpg"><img src="docs/screenshots/cordillera.jpg" width="420" alt="Mountains"></a><br><b>Mountains</b> (<code>cordillera</code>)</td><td align="center"><a href="docs/screenshots/atacama.jpg"><img src="docs/screenshots/atacama.jpg" width="420" alt="Atacama"></a><br><b>Atacama</b> (<code>atacama</code>)</td></tr>
@@ -10,6 +10,8 @@ Living animated backdrops for the Claude Code desktop app. Fourteen illustrated 
 <tr><td align="center"><a href="docs/screenshots/nevada.jpg"><img src="docs/screenshots/nevada.jpg" width="420" alt="Snowfall"></a><br><b>Snowfall</b> (<code>nevada</code>)</td><td align="center"><a href="docs/screenshots/bosque.jpg"><img src="docs/screenshots/bosque.jpg" width="420" alt="Forest"></a><br><b>Forest</b> (<code>bosque</code>)</td></tr>
 <tr><td align="center"><a href="docs/screenshots/faro.jpg"><img src="docs/screenshots/faro.jpg" width="420" alt="Lighthouse"></a><br><b>Lighthouse</b> (<code>faro</code>)</td><td align="center"><a href="docs/screenshots/luna.jpg"><img src="docs/screenshots/luna.jpg" width="420" alt="Moonlit Clouds"></a><br><b>Moonlit Clouds</b> (<code>luna</code>)</td></tr>
 <tr><td align="center"><a href="docs/screenshots/ocaso.jpg"><img src="docs/screenshots/ocaso.jpg" width="420" alt="Dusk Dunes"></a><br><b>Dusk Dunes</b> (<code>ocaso</code>)</td><td align="center"><a href="docs/screenshots/lavanda.jpg"><img src="docs/screenshots/lavanda.jpg" width="420" alt="Lavender"></a><br><b>Lavender</b> (<code>lavanda</code>)</td></tr>
+<tr><td align="center"><a href="docs/screenshots/cerezos.jpg"><img src="docs/screenshots/cerezos.jpg" width="420" alt="Cherry Blossoms"></a><br><b>Cherry Blossoms</b> (<code>cerezos</code>)</td><td align="center"><a href="docs/screenshots/servidores.jpg"><img src="docs/screenshots/servidores.jpg" width="420" alt="Server Room"></a><br><b>Server Room</b> (<code>servidores</code>)</td></tr>
+<tr><td align="center"><a href="docs/screenshots/acuarela.jpg"><img src="docs/screenshots/acuarela.jpg" width="420" alt="Watercolor"></a><br><b>Watercolor</b> (<code>acuarela</code>)</td></tr>
 </table>
 
 ## What reacts to what
@@ -32,6 +34,9 @@ Each scene answers the same signals in its own way. Events last under three seco
 | **Moonlit Clouds** (`luna`) | The moon climbs and turns from amber to silver | The water lilies close | The clouds race and the lake ripples | A fish leaps | A halo rings the moon and meteors fall | A dark cloud swallows the moon and the lake turns red |
 | **Dusk Dunes** (`ocaso`) | The sun sets behind the dunes, the sky turns red and the shadows lengthen | The oasis pool shrinks and its palms dry out | The wind lifts sand off the crests and the palms sway | A flock of birds flies off into the dusk | A green flash at the sun | A dust wall rolls in and darkens one side |
 | **Lavender** (`lavanda`) | The lavender rows and the foreground clumps grow and bloom purple | The drying bunches in the barn come down one by one | Gusts of wind roll across the field and the clumps sway faster | A moth flutters up to the farmhouse window | A flock of swallows crosses a warm glow | The sky turns red and a gust flattens the field |
+| **Cherry Blossoms** (`cerezos`) | The cherry trees bloom from bare buds to full canopies and petals drift down the river | The paper lanterns go out one by one | The breeze sheds more petals and the stone lantern lights up | A small whirl of petals lifts off the ground | Sky lanterns rise from the bank and the bridge | A cold gust strips petals off the trees and the lanterns swing and flash red |
+| **Server Room** (`servidores`) | The racks fill with lit servers from the bottom up | The ceiling lights go out one by one | The LEDs blink faster and the console types | A pulse of light runs along the fiber tray from rack to rack | A green wave runs through every rack's LEDs | A red beacon flashes and its rack turns red |
+| **Watercolor** (`acuarela`) | The watercolor on the easel fills in, from the first sky wash to the finished painting | The blue hour turns to night and the village windows light up | The easel lantern lights up and moths circle it | A drop runs down the wet sheet into the tray | Fireworks rise from the village pier and reflect on the lake | A gust tips the water jar, spills it and bends the reeds |
 
 The readout shows CONTEXT and 5H LIMIT as percentages (or a dash when there is no data) and cross-fades the numbers when they change. Values move with smooth transitions; nothing jumps.
 
@@ -88,7 +93,7 @@ Ideas, bug reports and new themes are welcome. Read [CONTRIBUTING.md](CONTRIBUTI
 
 # Claude Themes (español)
 
-Fondos animados vivos para la app de escritorio de Claude Code. Catorce escenas ilustradas quedan detrás de la conversación y reaccionan a tu sesión: cuánto se ha llenado la ventana de contexto, cuánto de tu límite de 5 horas llevas usado, si Claude está trabajando y tres eventos (fin de turno, commit de git y error de una herramienta). Cada escena tiene su propia metáfora para cada señal y un pequeño indicador con el estilo del tema en la esquina inferior izquierda.
+Fondos animados vivos para la app de escritorio de Claude Code. Diecisiete escenas ilustradas quedan detrás de la conversación y reaccionan a tu sesión: cuánto se ha llenado la ventana de contexto, cuánto de tu límite de 5 horas llevas usado, si Claude está trabajando y tres eventos (fin de turno, commit de git y error de una herramienta). Cada escena tiene su propia metáfora para cada señal y un pequeño indicador con el estilo del tema en la esquina inferior izquierda.
 
 La galería, con una captura por tema, está arriba, en la versión en inglés.
 
@@ -112,6 +117,9 @@ Cada escena responde a las mismas señales a su manera. Los eventos duran menos 
 | **Luna entre nubes** (`luna`) | La luna sube y pasa de ámbar a plata | Las ninfeas se cierran | Las nubes corren y el lago se ondula | Salta un pez | Un halo rodea la luna y caen meteoros | Una nube oscura se traga la luna y el lago se tiñe de rojo |
 | **Dunas al ocaso** (`ocaso`) | El sol se pone tras las dunas, el cielo enrojece y las sombras se alargan | El estanque del oasis se encoge y sus palmeras se secan | El viento levanta arena de las crestas y las palmeras se mecen | Una bandada de aves se aleja en el ocaso | Un destello verde en el sol | Un muro de polvo avanza y oscurece un costado |
 | **Lavanda** (`lavanda`) | Las hileras y las matas del frente crecen y florecen moradas | Los ramos que se secan en el galpón se descuelgan uno a uno | Ráfagas de viento recorren el campo y las matas se mecen más rápido | Una polilla revolotea hasta la ventana de la casa | Una bandada de golondrinas cruza un resplandor cálido | El cielo se enrojece y una ráfaga aplasta el campo |
+| **Cerezos** (`cerezos`) | Los cerezos florecen de yemas desnudas a copas llenas y los pétalos bajan por el río | Los faroles de papel se apagan uno a uno | La brisa suelta más pétalos y se enciende el farol de piedra | Un remolino de pétalos se levanta del suelo | Suben linternas al cielo desde la orilla y el puente | Una ráfaga fría arranca pétalos de los árboles y los faroles se sacuden y destellan en rojo |
+| **Sala de servidores** (`servidores`) | Los racks se llenan de servidores encendidos de abajo hacia arriba | Las luces del techo se apagan una a una | Los LEDs parpadean más rápido y la consola escribe | Un pulso de luz recorre la fibra de un rack a otro | Una ola verde recorre los LEDs de todos los racks | Destella una baliza roja y su rack se enciende en rojo |
+| **Acuarela** (`acuarela`) | La acuarela del caballete avanza, de la primera aguada del cielo a la pintura terminada | La hora azul se vuelve noche y se encienden las ventanas del pueblo | Se enciende el farol del caballete y lo rondan polillas | Una gota baja por la hoja mojada hasta la bandeja | Suben fuegos artificiales desde el muelle y se reflejan en el lago | Una ráfaga inclina el frasco de agua, lo derrama y dobla los juncos |
 
 El indicador muestra CONTEXTO y LÍMITE 5 H en porcentaje (o un guion si no hay datos) y hace un fundido cruzado de los números al cambiar. Los valores se mueven con transiciones suaves; nada da saltos.
 

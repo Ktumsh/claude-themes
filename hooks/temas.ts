@@ -15,6 +15,9 @@ import { faro } from './faro.ts'
 import { luna } from './luna.ts'
 import { ocaso } from './ocaso.ts'
 import { lavanda } from './lavanda.ts'
+import { cerezos } from './cerezos.ts'
+import { acuarela } from './acuarela.ts'
+import { servidores } from './servidores.ts'
 import { makeColors } from './make-colors.js'
 import { TEXTOS } from './textos.ts'
 
@@ -105,5 +108,14 @@ export const TEMAS: Record<string, Tema> = Object.fromEntries([
   }),
   tema('lavanda', lavanda, {
     superficies: ['#100c1a', '#171223', '#1e182d', '#251e37'], textos: ['#f1ecfa', '#cdc3e0', '#a196b8'], acento: '#a98bf0', tinte: '#100c1a',
+  }),
+  tema('cerezos', cerezos, {
+    superficies: ['#140c14', '#1c121c', '#241824', '#2c1e2d'], textos: ['#fbeef3', '#e0c6d2', '#b497a6'], acento: '#ff8fb8', tinte: '#140c14',
+  }),
+  tema('acuarela', acuarela, {
+    superficies: ['#0c0f26', '#131838', '#1a2046', '#222856'], textos: ['#eef0fa', '#cdcbe2', '#a09bbc'], acento: '#f6ae8a', tinte: '#0c0f26',
+  }),
+  tema('servidores', servidores, {
+    superficies: ['#060d10', '#0b1519', '#101d22', '#15262c'], textos: ['#e4f3f0', '#b3cfca', '#81a19c'], acento: '#5dff9b', tinte: '#060d10',
   }),
 ])

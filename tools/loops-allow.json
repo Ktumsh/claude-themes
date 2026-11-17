@@ -14,5 +14,7 @@
   "nevada|em": "chispa con opacidad 0 en ambos extremos",
   "nevada|hm": "voluta de humo con opacidad 0 en ambos extremos",
   "neon|bl": "steps(1) blink: the on/off jump is the effect",
+  "servidores|tx": "texto del monitor sube una linea por paso (steps(12)); traslado de 48px = alto exacto del bloque duplicado",
+  "servidores|cu": "cursor del monitor que parpadea con step-end: el salto es el efecto",
   "volcan|gy": "coagulo de lava que sube y cae a la boca; su grupo .gx tiene opacidad 0 en ambos extremos, el salto no se ve"
 }
