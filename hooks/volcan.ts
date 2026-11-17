@@ -60,7 +60,7 @@ function copas(base: (x: number) => number, x0: number, x1: number, hMin: number
 const CX = 1264
 const CY = 376
 const ORILLA = 712
-const K_TRABAJO = 2.4
+const K_TRABAJO = 1.5
 
 const PERFIL = quebrar(
   [[-80, 700], [100, 688], [260, 672], [400, 654], [520, 638], [640, 620], [760, 596], [870, 566], [960, 536], [1040, 504], [1100, 476], [1150, 446], [1190, 418], [1212, 396], [1226, 384], [1242, 381], [1258, 385], [1276, 380], [1296, 377], [1314, 383], [1332, 398], [1362, 418], [1404, 438], [1452, 466], [1500, 490], [1540, 506], [1566, 508], [1590, 506], [1620, 514], [1660, 528], [1720, 548]],
@@ -295,14 +295,14 @@ const ESTRELLAS = Array.from({ length: 52 }, () => ({ x: n(0, 1600), y: n(10, 62
 const BRASAS = Array.from({ length: 40 }, () => ({ x: n(CX - 16, CX + 16), r: n(1.2, 3), dx: n(-160, 160), dy: n(-300, -120), dur: n(3.5, 7), d: n(0, 8), c: r() < 0.55 ? 0 : 1 }))
 const N_BASE = 20
 const COLUMNAS = [
-  { h: 92, w: 9, ladeo: 3, dur: 1.15, d: 0 },
-  { h: 64, w: 13, ladeo: -4, dur: 0.83, d: 0.3 },
-  { h: 120, w: 6, ladeo: 6, dur: 1.6, d: 0.7 },
-  { h: 44, w: 16, ladeo: 0, dur: 0.61, d: 0.2 },
+  { h: 92, w: 9, ladeo: 3, dur: 3.7, d: 0 },
+  { h: 64, w: 13, ladeo: -4, dur: 2.9, d: 1.1 },
+  { h: 120, w: 6, ladeo: 6, dur: 5.3, d: 2.4 },
+  { h: 44, w: 16, ladeo: 0, dur: 2.3, d: 0.6 },
 ]
 const columna = ({ h, w, ladeo }: (typeof COLUMNAS)[number]) =>
   `M${-w} 4C${-w * 0.9} ${-h * 0.25} ${-w * 0.5 + ladeo * 0.4} ${-h * 0.55} ${ladeo - w * 0.22} ${-h * 0.82}C${ladeo - w * 0.12} ${-h * 0.95} ${ladeo + w * 0.08} ${-h} ${ladeo + w * 0.2} ${-h * 0.84}C${w * 0.5 + ladeo * 0.4} ${-h * 0.56} ${w * 0.9} ${-h * 0.25} ${w} 4Z`
-const COAGULOS = Array.from({ length: 12 }, () => ({ dx: n(-46, 46), h: -n(46, 128), r: n(1.3, 2.6), dur: n(1.1, 2.1), d: n(0, 2), c: r() < 0.6 ? '#ffd27a' : '#ff8a32' }))
+const COAGULOS = Array.from({ length: 12 }, () => ({ dx: n(-46, 46), h: -n(46, 128), r: n(1.3, 2.6), dur: n(3, 4.6), d: n(0, 4.6), c: r() < 0.6 ? '#ffd27a' : '#ff8a32' }))
 
 const LOBULOS = Array.from({ length: 48 }, (_, i) => {
   const s = (i + n(0, 1)) / 48
@@ -345,20 +345,12 @@ const BOMBAS = Array.from({ length: 9 }, (_, i) => {
 const BOMBAS_FUGAZ = [-78, 96, -132].map((dx, i) => ({ dx, h: [96, 120, 74][i]!, ly: yCono(CX + dx) - CY + 2, dur: 1.3 + i * 0.12, d: i * 0.18, r: 3.2 - i * 0.4 }))
 const CHISPAS = Array.from({ length: 26 }, () => ({ x: n(-8, 8), r: n(1.6, 3.4), dx: n(-170, 170), dy: n(-300, -170), d: n(0, 0.8) }))
 
-const FISURAS = [
-  'M6 38L22 44L41 49L58 57L80 54L106 50L84 58L60 61L40 54L20 48Z',
-  'M3 81C48 74 92 85 138 80S218 74 268 80L268 84C220 79 178 88 138 85S50 79 3 85Z',
-  'M22 160L36 142L46 128L58 116L52 132L42 146L30 160Z',
-]
-const ROCAS = [
-  'M-22 196C-14 184 60 186 140 190C210 192 282 184 300 198L304 300L-22 300Z',
-  'M-12 176L0 154L30 146L62 152L84 168L80 190L50 204L8 202L-10 192Z',
-  'M74 180L92 162L124 158L148 166L156 184L140 200L100 204L78 196Z',
-  'M154 170L176 148L218 140L258 148L284 168L282 194L250 208L196 206L162 194Z',
-]
-const CARAS_ROCA = 'M30 146L62 152L84 168L56 163ZM124 158L148 166L156 184L134 173ZM218 140L258 148L284 168L246 161Z'
-const MOTAS = Array.from({ length: 34 }, () => `<circle cx="${n(6, 266)}" cy="${n(6, 158)}" r="${n(0.5, 1.2)}" fill="${r() < 0.5 ? '#000' : '#a58c90'}" fill-opacity=".3"/>`).join('')
-const TABLA = 'M6 10L40 2L150 6L236 1L268 12L271 70L266 150L232 162L120 158L34 163L4 148L1 80Z'
+const NIVELES = ['#3fd16b', '#ffd23a', '#ff8a1f', '#ff3b26']
+const nivelDe = (c: number) => Math.min(3, Math.floor(c * 4))
+const opCeniza = (l: number) => 0.12 + 0.78 * l
+const ORILLA_IND = 'M-70 198C-30 184 30 178 98 180C160 182 222 176 312 192L330 420H-70Z'
+const PIEDRAS_IND = 'M96 186L104 179L116 178L122 185L114 190L100 190ZM140 188L146 182L158 183L161 189L150 192ZM-6 192L4 184L18 186L20 194L6 196ZM214 186L222 181L234 183L236 190L222 192Z'
+const PASTO_IND = 'M110 182Q108 170 104 162Q111 170 113 181ZM115 182Q117 168 122 160Q118 172 118 182ZM142 186Q139 176 134 170Q142 177 145 186ZM30 188Q27 176 22 170Q30 177 33 188ZM36 188Q39 176 44 170Q40 179 39 188Z'
 
 const ESQUINA = esquina('ind', 192)
 
@@ -432,7 +424,7 @@ export function volcan(s: Estado, ahoraMs: number): string {
   const brasas =
     BRASAS.slice(0, N_BASE).map(brasa).join('') +
     (extras
-      ? `<g class="xe" opacity="${w1}"><g class="fk" style="transform-origin:${CX}px ${CY}px;${fase(1.7, 1, 0.4)}"><ellipse cx="${CX}" cy="${CY - 26}" rx="120" ry="90" fill="url(#res)" fill-opacity=".7"/></g><g transform="translate(${CX} ${CY})">${COLUMNAS.map(k => `<g class="fj" style="${fase(k.dur, 1, k.d)}"><path filter="url(#fuente)" d="${columna(k)}" fill="url(#chorro)"/></g>`).join('')}<g class="fj" style="${fase(0.7, 1, 0.45)}"><path filter="url(#fuente)" d="${columna({ h: 38, w: 5, ladeo: 1, dur: 0, d: 0 })}" fill="#fff6d6" fill-opacity=".85"/></g>${COAGULOS.map(g => `<g class="gx" style="--dx:${g.dx}px;${fase(g.dur, 1, g.d)}"><circle class="gy" cy="-8" r="${g.r}" fill="${g.c}" style="--h:${g.h}px"/></g>`).join('')}</g>${BRASAS.slice(N_BASE).map(brasa).join('')}</g>`
+      ? `<g class="xe" opacity="${w1}"><g class="fk" style="transform-origin:${CX}px ${CY}px;${fase(4.4, 1, 0.4)}"><ellipse cx="${CX}" cy="${CY - 26}" rx="120" ry="90" fill="url(#res)" fill-opacity=".7"/></g><g transform="translate(${CX} ${CY})">${COLUMNAS.map(k => `<g class="fj" style="${fase(k.dur, 1, k.d)}"><path filter="url(#fuente)" d="${columna(k)}" fill="url(#chorro)"/></g>`).join('')}<g class="fj" style="${fase(2.1, 1, 0.45)}"><path filter="url(#fuente)" d="${columna({ h: 38, w: 5, ladeo: 1, dur: 0, d: 0 })}" fill="#fff6d6" fill-opacity=".85"/></g>${COAGULOS.map(g => `<g class="gx" style="--dx:${g.dx}px;${fase(g.dur, 1, g.d)}"><circle class="gy" cy="-8" r="${g.r}" fill="${g.c}" style="--h:${g.h}px"/></g>`).join('')}</g>${BRASAS.slice(N_BASE).map(brasa).join('')}</g>`
       : '')
 
   const mascaras: string[] = []
@@ -480,15 +472,35 @@ export function volcan(s: Estado, ahoraMs: number): string {
   const fundeL = enCurso(s.limiteMs, ahoraMs, TEXTO_MS) && pct(s.limite) !== pct(s.limiteTxt)
   if (fundeC) reglas.push(textoC('xi0', 'opacity:0'), textoC('xo0', 'opacity:1'))
   if (fundeL) reglas.push(textoL('xi1', 'opacity:0'), textoL('xo1', 'opacity:1'))
-  const numero = (y: number, t: string, i: number, atributos: string) =>
-    `<g${atributos}><text x="250" y="${y + 54}" class="vg" filter="url(#brillo)" style="${fase(3.4, 1, i * 1.3, 2)}">${t}</text><text x="250" y="${y + 54}" class="vn">${t}</text></g>`
+  if (l !== lA) reglas.push(pasoL('xcz', `opacity:${opCeniza(lA).toFixed(4)}`))
+  const numero = (y: number, t: string, atributos: string) =>
+    `<g${atributos}><text x="234" y="${y}" class="vd" filter="url(#brillo)">${t}</text><text x="234" y="${y}" class="vn">${t}</text></g>`
   const fila = (y: number, etiqueta: string, v: number | null, previo: number | null, i: number, cruce: boolean) =>
-    `<text x="24" y="${y + 24}" class="et">${etiqueta}</text>${numero(y, pct(v), i, cruce ? ` class="xi${i}"` : '')}${cruce ? numero(y, pct(previo), i, ` class="xo${i}" opacity="0"`) : ''}`
-  const fisuras = FISURAS.map(d => `<path d="${d}" fill="#050203" fill-opacity=".85"/>`).join('')
-  const brasaFisuras = `<g class="xs" opacity="${opLadera(c).toFixed(4)}">${FISURAS.map(d => `<path d="${d}" fill="#ff5a1f" filter="url(#brillo)"/><path d="${d}" fill="#ffae55" fill-opacity=".55" transform="translate(0 -.4)"/>`).join('')}</g>`
-  const indicador = `<g class="ind"><g transform="scale(.92)"><path d="${ROCAS[0]}" fill="url(#roca)"/><path d="M2 146L34 163L120 158L232 162L268 148L270 176L2 176Z" fill="#000" fill-opacity=".55" filter="url(#brillo)"/>${ROCAS.slice(1).map(d => `<path d="${d}" fill="url(#roca)"/>`).join('')}<path d="${CARAS_ROCA}" fill="#6a4038" fill-opacity=".45"/><path d="${TABLA}" fill="url(#basalto)"/><g clip-path="url(#tablac)">${MOTAS}<path d="M0 0H272V30L0 26Z" fill="url(#bisel)"/><path d="${TABLA}" fill="url(#calor)"/></g>${fisuras}${brasaFisuras}${fila(14, etq.contexto, s.contexto, s.contextoTxt, 0, fundeC)}${fila(90, etq.limite, s.limite, s.limiteTxt, 1, fundeL)}</g></g>`
+    `<text x="74" y="${y - 2}" class="et">${etiqueta}</text>${numero(y, pct(v), cruce ? ` class="xi${i}"` : '')}${cruce ? numero(y, pct(previo), ` class="xo${i}" opacity="0"`) : ''}`
+  const nv = nivelDe(c)
+  const nvA = nivelDe(cA)
+  const lampara = (k: number) => {
+    const y = 26 + k * 30
+    const on = (n: number) => (n === 3 - k ? 1 : 0)
+    if (on(nv) !== on(nvA)) reglas.push(pasoC(`xa${k}`, `opacity:${on(nvA)}`))
+    return `<circle cx="34" cy="${y}" r="11" fill="#07090b"/><circle cx="34" cy="${y}" r="9" fill="${NIVELES[3 - k]}" fill-opacity=".16"/>` +
+      `<g class="xa${k}" opacity="${on(nv)}"><circle cx="34" cy="${y}" r="20" fill="url(#lz${3 - k})"/><circle cx="34" cy="${y}" r="9" fill="${NIVELES[3 - k]}"/><circle cx="31.5" cy="${y - 3}" r="3.4" fill="#fff" fill-opacity=".55"/></g>` +
+      `<path d="M21 ${y - 6}C23 ${y - 15} 45 ${y - 15} 47 ${y - 6}L47 ${y - 9}C44 ${y - 18} 24 ${y - 18} 21 ${y - 9}Z" fill="#1d2126"/>`
+  }
+  const perno = (x: number, y: number) => `<circle cx="${x}" cy="${y}" r="2.2" fill="#2a2e33"/><circle cx="${x - 0.5}" cy="${y - 0.6}" r="1" fill="#8e949b" fill-opacity=".6"/>`
+  const tablero =
+    `<path d="M120 150H134V320H120Z" fill="url(#poste)"/><path d="M118 150H136V156H118Z" fill="#14171b"/>` +
+    `<path d="M4 4H252L258 9V146L252 151H4Z" fill="#0f1215"/><path d="M252 4L258 9V146L252 151Z" fill="url(#canto)"/>` +
+    `<rect x="4" y="4" width="248" height="147" rx="3" fill="url(#gabinete)"/><path d="M4 7Q4 4 7 4H249Q252 4 252 7V12H4Z" fill="#8a8f96" fill-opacity=".14"/>` +
+    `<rect x="4" y="4" width="248" height="147" rx="3" fill="url(#lava)"/>` +
+    `<rect x="14" y="10" width="40" height="122" rx="4" fill="#15181c"/>${[0, 1, 2, 3].map(lampara).join('')}` +
+    `<rect x="64" y="14" width="178" height="114" rx="2" fill="#050607"/>${fila(60, etq.contexto, s.contexto, s.contextoTxt, 0, fundeC)}<path d="M74 72H232" stroke="#ff9a2a" stroke-opacity=".14" stroke-dasharray="2 2"/>${fila(114, etq.limite, s.limite, s.limiteTxt, 1, fundeL)}` +
+    `<rect x="64" y="14" width="178" height="114" rx="2" fill="url(#matriz)"/><rect x="64" y="14" width="178" height="114" rx="2" fill="url(#vidrio)"/>` +
+    perno(9, 9) + perno(247, 9) + perno(9, 146) + perno(247, 146) +
+    `<path class="xcz" opacity="${opCeniza(l).toFixed(4)}" d="M3 5C22 1 52 2 80 1C112 0 146 2 178 1C206 0 236 1 255 6L256 9H2Z" fill="#9a9093"/>`
 
-  const halo = trabajo(`<g class="xh" opacity="${opHalo(c).toFixed(4)}"><g class="pu" style="transform-origin:${CX}px ${CY}px;${fase(1.8, K_TRABAJO, 0, 2)}"><ellipse cx="${CX}" cy="${CY - 12}" rx="230" ry="150" fill="url(#res)"/></g></g>`)
+  const indicador = `<g class="ind"><g transform="scale(.92)">${tablero}<path d="${ORILLA_IND}" fill="url(#orilla)"/><path d="${ORILLA_IND}" fill="url(#lava)" opacity=".22"/><path d="${PIEDRAS_IND}" fill="#231b19"/><path d="${PASTO_IND}" fill="#0c0a09"/></g></g>`
+  const halo = trabajo(`<g class="xh" opacity="${opHalo(c).toFixed(4)}"><g class="pu" style="transform-origin:${CX}px ${CY}px;${fase(4.8, K_TRABAJO, 0, 2)}"><ellipse cx="${CX}" cy="${CY - 12}" rx="230" ry="150" fill="url(#res)"/></g></g>`)
   const laderas = trabajo(`<g class="xs" opacity="${opLadera(c).toFixed(4)}"><ellipse cx="${CX}" cy="${CY + 150}" rx="330" ry="250" fill="url(#resl)"/><rect x="1150" y="360" width="230" height="60" fill="url(#brasa)"/></g>`)
   const reflejoLago = trabajo(`<g class="xs" opacity="${opLadera(c).toFixed(4)}"><ellipse cx="${CX - 10}" cy="${ORILLA + 26}" rx="300" ry="34" fill="url(#resl)"/><g fill="#ff8a3a">${reflejos}</g></g>`)
 
@@ -509,8 +521,14 @@ export function volcan(s: Estado, ahoraMs: number): string {
 <linearGradient id="bruma2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2548" stop-opacity="0"/><stop offset=".8" stop-color="#2a2548" stop-opacity=".55"/><stop offset="1" stop-color="#2a2548" stop-opacity=".3"/></linearGradient>
 <linearGradient id="agua" x1="0" y1="${ORILLA}" x2="0" y2="1000" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#1c1836"/><stop offset=".3" stop-color="#120f26"/><stop offset="1" stop-color="#06060e"/></linearGradient>
 <linearGradient id="velo" x1="0" y1="${ORILLA}" x2="0" y2="1000" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#0a0a18" stop-opacity=".25"/><stop offset="1" stop-color="#05050c" stop-opacity=".85"/></linearGradient>
-<clipPath id="tablac"><path d="${TABLA}"/></clipPath><linearGradient id="roca" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b2b2e"/><stop offset=".5" stop-color="#1c1215"/><stop offset="1" stop-color="#0c0709"/></linearGradient><linearGradient id="bisel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a08a8e" stop-opacity=".3"/><stop offset="1" stop-color="#a08a8e" stop-opacity="0"/></linearGradient><linearGradient id="calor" x1="1" y1="0" x2=".4" y2=".7"><stop offset="0" stop-color="#ff6a22" stop-opacity=".2"/><stop offset="1" stop-color="#ff6a22" stop-opacity="0"/></linearGradient>
-<linearGradient id="basalto" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3a2f33"/><stop offset=".5" stop-color="#241b1f"/><stop offset="1" stop-color="#171013"/></linearGradient>
+<linearGradient id="orilla" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#141012"/><stop offset=".2" stop-color="#0b0909"/><stop offset="1" stop-color="#050404"/></linearGradient>
+<linearGradient id="poste" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0b0d10"/><stop offset=".55" stop-color="#2a2f35"/><stop offset="1" stop-color="#3a2a24"/></linearGradient>
+<linearGradient id="canto" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1c1f24"/><stop offset="1" stop-color="#4a2c20"/></linearGradient>
+<linearGradient id="gabinete" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b3036"/><stop offset="1" stop-color="#171a1e"/></linearGradient>
+<linearGradient id="lava" x1="1" y1=".2" x2=".35" y2=".6"><stop offset="0" stop-color="#ff6a22" stop-opacity=".2"/><stop offset="1" stop-color="#ff6a22" stop-opacity="0"/></linearGradient>
+<linearGradient id="vidrio" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#cfd8e6" stop-opacity=".07"/><stop offset=".45" stop-color="#cfd8e6" stop-opacity="0"/></linearGradient>
+<pattern id="matriz" width="2.6" height="2.6" patternUnits="userSpaceOnUse"><path d="M0 0H2.6V2.6H0Z" fill="none"/><path d="M0 2.1H2.6V2.6H0ZM2.1 0H2.6V2.6H2.1Z" fill="#050607" fill-opacity=".75"/></pattern>
+${NIVELES.map((col, k) => `<radialGradient id="lz${k}"><stop offset=".3" stop-color="${col}" stop-opacity=".55"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></radialGradient>`).join('')}
 <linearGradient id="cmedio" x1="0" y1="300" x2="0" y2="700" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffb84a"/><stop offset=".5" stop-color="#ff6a1c"/><stop offset="1" stop-color="#c8360e"/></linearGradient>
 <linearGradient id="cnucleo" x1="0" y1="300" x2="0" y2="560" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff4c8"/><stop offset="1" stop-color="#ffb04a"/></linearGradient>
 <linearGradient id="chorro" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#fff0b0"/><stop offset=".45" stop-color="#ff9a30"/><stop offset="1" stop-color="#ff4a10" stop-opacity="0"/></linearGradient>
@@ -542,7 +560,7 @@ ${mascaras.join('')}${RIOS.map((rio, i) => `<path id="cu${i}" d="${rio.cuerpo}"/
 .br{animation-name:br;animation-timing-function:ease-out;animation-iteration-count:infinite}@keyframes br{0%{transform:translate(0,0);opacity:0}8%{opacity:1}100%{transform:translate(var(--dx),var(--dy));opacity:0}}
 .b0{fill:#ffb347}.b1{fill:#ff6a2b}
 .pu{animation-name:pu;animation-timing-function:ease-in-out;animation-iteration-count:infinite;animation-direction:alternate}.fj{animation-name:fj;animation-timing-function:ease-in-out;animation-iteration-count:infinite}@keyframes fj{0%,100%{transform:scale(1,.82)}14%{transform:scale(.9,1.18)}31%{transform:scale(1.08,.9)}47%{transform:scale(.94,1.26)}63%{transform:scale(1.05,.86)}81%{transform:scale(.96,1.1)}}.gx{animation-name:gx;animation-timing-function:linear;animation-iteration-count:infinite}@keyframes gx{0%{transform:translateX(0);opacity:0}8%{opacity:1}78%{opacity:.9}100%{transform:translateX(var(--dx));opacity:0}}.gy{animation:gy 1s infinite;animation-duration:inherit;animation-delay:inherit}@keyframes gy{0%{transform:translateY(0);animation-timing-function:cubic-bezier(.2,.65,.45,1)}50%{transform:translateY(var(--h));animation-timing-function:cubic-bezier(.55,0,.8,.35)}100%{transform:translateY(0)}}.fk{animation-name:fk;animation-timing-function:ease-in-out;animation-iteration-count:infinite}@keyframes fk{0%,100%{opacity:.85;transform:scale(1)}30%{opacity:1;transform:scale(1.08)}62%{opacity:.75;transform:scale(.96)}}@keyframes pu{from{transform:scale(1)}to{transform:scale(1.12)}}
-.vg{fill:#ff5a1f;animation-name:vg;animation-timing-function:ease-in-out;animation-iteration-count:infinite;animation-direction:alternate}@keyframes vg{from{opacity:.5}to{opacity:.95}}
+
 .bx,.px{animation-name:bx;animation-timing-function:linear;animation-fill-mode:forwards}@keyframes bx{from{transform:translateX(0)}to{transform:translateX(var(--dx))}}
 .by,.py,.bm{animation-delay:inherit;animation-duration:inherit}.by,.py{animation-name:by;animation-fill-mode:forwards}@keyframes by{0%{transform:translateY(0);animation-timing-function:cubic-bezier(.15,.6,.4,1)}45%{transform:translateY(var(--h));animation-timing-function:cubic-bezier(.6,0,.85,.45)}100%{transform:translateY(var(--ly))}}
 .bm{opacity:0;animation-name:bm;animation-fill-mode:forwards}@keyframes bm{0%{opacity:0}5%{opacity:1}92%{opacity:1}100%{opacity:0}}
@@ -556,7 +574,7 @@ ${mascaras.join('')}${RIOS.map((rio, i) => `<path id="cu${i}" d="${rio.cuerpo}"/
 .rb{opacity:0;animation:rb 1.6s 1 forwards}@keyframes rb{0%{opacity:0}8%{opacity:1}18%{opacity:0}30%{opacity:.85}50%,100%{opacity:0}}
 .tb{animation:tb 2.2s linear 1 forwards}@keyframes tb{0%,100%{transform:translate(0,0)}3%{transform:translate(-5px,1.5px)}7%{transform:translate(5px,-1.5px)}11%{transform:translate(-4px,1px)}16%{transform:translate(3.5px,-1px)}22%{transform:translate(-2.6px,.6px)}29%{transform:translate(1.8px,0)}37%{transform:translate(-1px,0)}46%{transform:translate(0,0)}}
 .pc{animation:pc 2.2s 1 forwards}@keyframes pc{0%{opacity:1}6%{opacity:0}9%{opacity:1}13%,58%{opacity:0}70%,100%{opacity:1}}
-.et{font:600 13px 'Segoe UI',system-ui,sans-serif;letter-spacing:2.2px;fill:#d0a08c}.vn,.vg{font:700 38px 'Segoe UI',system-ui,sans-serif;text-anchor:end}.vn{fill:#ffc27a}
+.et{font:700 12px 'Consolas','Cascadia Mono',monospace;letter-spacing:1.6px;fill:#ff9a2a;fill-opacity:.8}.vn,.vd{font:700 30px 'Consolas','Cascadia Mono',monospace;text-anchor:end}.vn{fill:#ffc266}.vd{fill:#ff8a1a;fill-opacity:.7}
 ${reglas.join('')}
 ${ESQUINA}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
