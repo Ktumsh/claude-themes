@@ -179,12 +179,13 @@ export const register: Register = (on, options) => {
     const { Box, Button, Text } = $.ui.resolve(e)
     const id = await read($, actual)
     const i = await idioma($, options.language)
+    const nombre = `🎨 ${textoTema(i, id)?.nombre ?? TEXTOS[i].original.nombre}`
     return Box({
       flexDirection: 'row',
       gap: 1,
       children: [
         ...(e.props.modes.length > 0 ? [Text({ dimColor: true, children: [e.props.modes.join(' & ')] })] : []),
-        Button({ key: 'abrir', label: `🎨 ${textoTema(i, id)?.nombre ?? TEXTOS[i].original.nombre}`, plain: true, dimColor: true, onPress: () => void abrirPanel($, i) }),
+        Button({ key: 'abrir', label: nombre, plain: true, dimColor: true, onPress: () => void abrirPanel($, i) }),
       ],
     })
   })
@@ -243,9 +244,16 @@ export const register: Register = (on, options) => {
       Box({
         key: `f-${campo}`,
         flexDirection: 'row',
+        justifyContent: 'space-between',
         alignItems: 'center',
-        gap: 'sm',
-        children: [Box({ width: '28%', children: [Text({ children: [t.campos[campo]] })] }), ...botones],
+        gap: 'md',
+        paddingX: 1,
+        paddingY: 'xs',
+        hover: { backgroundColor: '#ffffff08' },
+        children: [
+          Box({ flexDirection: 'column', flexShrink: 1, children: [Text({ children: [t.campos[campo]] }), Text({ dimColor: true, size: 'footnote', children: [t.ayudas[campo]] })] }),
+          Box({ flexDirection: 'row', flexShrink: 0, gap: 'xs', children: botones }),
+        ],
       })
     const siNo = (campo: 'animaciones' | 'eventos' | 'indicador') => fila(campo, [opcion(campo, true, t.valores.si), opcion(campo, false, t.valores.no)])
     const fijo = TEMAS[aj.tema] !== undefined || aj.tema === ORIGINAL
@@ -253,15 +261,25 @@ export const register: Register = (on, options) => {
     const panelAjustes = Box({
       key: 'ajustes',
       flexDirection: 'column',
-      gap: 'sm',
+      gap: 'xs',
       paddingTop: 'sm',
       children: [
-        Text({ bold: true, children: [t.ajustes] }),
-        fila('tema', [opcion('tema', 'random', t.valores.random), opcion('tema', 'last', t.valores.last), Button({ key: `aj-tema-${id}`, label: temaFijo, variant: fijo ? 'primary' : 'secondary', onPress: () => {} })]),
-        fila('vidrio', (['off', 'light', 'normal', 'strong'] as const).map(v => opcion('vidrio', v, t.valores[v]))),
-        siNo('animaciones'),
-        siNo('eventos'),
-        siNo('indicador'),
+        Box({ paddingX: 1, children: [Text({ weight: 'semibold', children: [t.ajustes] })] }),
+        Box({
+          key: 'ajustes-lista',
+          flexDirection: 'column',
+          gap: 'xs',
+          paddingY: 'xs',
+          borderStyle: 'round',
+          borderColor: '#ffffff22',
+          children: [
+            fila('tema', [opcion('tema', 'random', t.valores.random), opcion('tema', 'last', t.valores.last), Button({ key: `aj-tema-${id}`, label: temaFijo, variant: fijo ? 'primary' : 'secondary', onPress: () => {} })]),
+            fila('vidrio', (['off', 'light', 'normal', 'strong'] as const).map(v => opcion('vidrio', v, t.valores[v]))),
+            siNo('animaciones'),
+            siNo('eventos'),
+            siNo('indicador'),
+          ],
+        }),
       ],
     })
 

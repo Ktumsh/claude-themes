@@ -16,6 +16,7 @@ type Textos = {
   noExiste: (id: string) => string
   ajustes: string
   campos: Record<'tema' | 'vidrio' | 'animaciones' | 'eventos' | 'indicador', string>
+  ayudas: Record<'tema' | 'vidrio' | 'animaciones' | 'eventos' | 'indicador', string>
   valores: Record<'random' | 'last' | 'este' | 'fijo' | 'off' | 'light' | 'normal' | 'strong' | 'si' | 'no', string>
   temas: Record<Id, Par>
 }
@@ -33,6 +34,7 @@ export const TEXTOS: Record<Idioma, Textos> = {
     noExiste: id => `No existe el tema "${id}".`,
     ajustes: 'Ajustes',
     campos: { tema: 'Tema al iniciar', vidrio: 'Vidrio', animaciones: 'Animaciones', eventos: 'Eventos', indicador: 'Indicador' },
+    ayudas: { tema: 'Qué tema se abre en cada sesión nueva', vidrio: 'Cuánto empaña la escena el panel de la conversación', animaciones: 'Con No la escena queda quieta, pero sigue reaccionando', eventos: 'Efectos al terminar un turno, hacer commit o fallar una herramienta', indicador: 'CONTEXTO y LÍMITE 5 H en la esquina' },
     valores: { random: 'Al azar', last: 'El último', este: 'Este', fijo: 'Fijo', off: 'Sin', light: 'Ligero', normal: 'Normal', strong: 'Fuerte', si: 'Sí', no: 'No' },
     temas: {
       cordillera: { nombre: 'Cordillera', descripcion: 'La nieve baja por la cordillera con el contexto, la luna y la ventana del refugio se apagan con tu límite y suben andinistas cuando trabajas' },
@@ -66,6 +68,7 @@ export const TEXTOS: Record<Idioma, Textos> = {
     noExiste: id => `No such theme "${id}".`,
     ajustes: 'Settings',
     campos: { tema: 'Start theme', vidrio: 'Glass', animaciones: 'Motion', eventos: 'Events', indicador: 'Readout' },
+    ayudas: { tema: 'Which theme opens in each new session', vidrio: 'How much the conversation panel frosts the scene', animaciones: 'Off keeps the scene still, still reacting to your session', eventos: 'Effects on turn end, commits and tool errors', indicador: 'CONTEXT and 5H LIMIT in the corner' },
     valores: { random: 'Random', last: 'Last used', este: 'This one', fijo: 'Fixed', off: 'None', light: 'Light', normal: 'Normal', strong: 'Strong', si: 'On', no: 'Off' },
     temas: {
       cordillera: { nombre: 'Mountains', descripcion: 'The snow creeps down the peaks with your context, the moon and the hut window fade with your limit and climbers head up when Claude works' },
