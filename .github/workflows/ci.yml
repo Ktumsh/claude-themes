@@ -23,3 +23,5 @@ jobs:
       - run: npm run scan
       - name: Loops (Chrome preinstalled on ubuntu-latest)
         run: npm run loops
+      - name: Plugin tests
+        run: npx -y @anthropic-ai/claude-code@2.1.326 plugin test .

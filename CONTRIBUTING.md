@@ -134,6 +134,7 @@ All tools live in `tools/` and use Chrome or Edge through `puppeteer-core`. They
 | Command | What it does |
 | --- | --- |
 | `npm run typecheck` | `tsc` over `hooks/*.ts` with the Claude Code types in `tools/types/` |
+| `npm test` | `claude plugin test .`: the `hooks/*.test.ts` files (settings panel, start theme) |
 | `npm run scan` | No browser. For every theme and state (null, low, mid, high, working, each event, transitions, old state shape): no `@property`, no `--` in `@keyframes`, clean root `<svg>`, no `NaN` or `undefined`, under 110 000 characters, valid XML, reduced-motion rule, texts in both languages. `npm run scan -- oceano` checks one theme |
 | `npm run render -- <id\|all> --states medio,rayo --sizes all --times 0,1000 --guides` | PNG renders into `out/`. States: `nulo bajo medio alto trabajando fugaz cometa rayo transicion`. `--sizes all` adds 1910x960, 1200x1000 and 2400x900. `--guides` draws the chat column and the input box |
 | `npm run sheet -- <id>` | Contact sheet `out/sheet-<id>.png`: 5/45/90 %, working, no data, the three events, 1200x1000, 2400x900 |
@@ -143,13 +144,13 @@ All tools live in `tools/` and use Chrome or Edge through `puppeteer-core`. They
 
 Look at every capture at real size, or at 1:1 crops, never at a small mosaic. Fix what looks wrong: contrast, overlaps with the indicator, cuts at the edges, things under the chat column. Freeze the events at two or three times and confirm they show. Check the transition frames: smooth, and nothing out of place in the first frames (for example, particles outside their zone).
 
-CI runs `typecheck`, `scan` and `loops` on every push and pull request. `render`, `sheet` and `perf` are for you and for the screenshots you attach.
+CI runs `typecheck`, `scan`, `loops` and the plugin tests on every push and pull request. `render`, `sheet` and `perf` are for you and for the screenshots you attach.
 
 ## The pull request
 
 Fill in the template. A theme pull request includes:
 
-- `typecheck`, `scan` and `loops` passing.
+- `typecheck`, `test`, `scan` and `loops` passing.
 - The contact sheet (5 %, 45 %, 90 %, working, no data, the three events, 1200x1000 and 2400x900) and the transition sheet.
 - The `perf` measurement with the main thread at 10 ms/s or less.
 - Texts in Spanish and English, and the theme registered in `temas.ts`.
@@ -170,6 +171,6 @@ Este repositorio es un mod de Claude Code con diecisiete fondos SVG animados que
 - **Reglas duras:** sin `@property` ni animar `--x` en `@keyframes`; raíz `<svg>` solo con `xmlns`, `viewBox` y `preserveAspectRatio`; CSS conservador; solo `transform` y `opacity` animados; bucles sin salto (`relojFase`, nunca `t % dur`); transiciones y eventos con los helpers de `comun.ts`; azar a nivel de módulo con `azar()`; SVG de menos de 110 000 caracteres; `prefers-reduced-motion`.
 - **Reglas visuales:** nada flota, nada de patrones regulares, formas naturales, eventos con origen y destino físicos, paleta oscura, lo importante lejos del centro y del borde inferior, escena recortada por la app.
 - **Presupuesto:** hilo principal 10 ms/s o menos; capas y área son solo advertencias informativas.
-- **Verificar:** `npm run typecheck`, `npm run scan`, `npm run loops`, `npm run sheet -- <id>` (y `--transition`), `npm run perf -- <id>:medio <id>:trabajando`. Mira las capturas a tamaño real.
+- **Verificar:** `npm run typecheck`, `npm test`, `npm run scan`, `npm run loops`, `npm run sheet -- <id>` (y `--transition`), `npm run perf -- <id>:medio <id>:trabajando`. Mira las capturas a tamaño real.
 - **PR:** usa la plantilla; adjunta la hoja de contacto, la transición y la medición de rendimiento.
 - **Releases:** cada versión es un tag anotado `vX.Y.Z` en `main` con su GitHub Release, y la versión de `package.json` y `.claude-plugin/plugin.json` coincide. Las notas van siempre en inglés y español: primero `## English`, luego `## Español`, con el mismo contenido.

@@ -115,7 +115,8 @@ async function temaDeLaSesion($: EngineInterface): Promise<string> {
   if (TEMAS[tema] !== undefined || tema === ORIGINAL) return tema
   const elegido = config.tema === 'last' ? String((await $.store.get('ultimo')) ?? '') : config.tema
   if (TEMAS[elegido] !== undefined || elegido === ORIGINAL) return elegido
-  const ids = Object.keys(TEMAS)
+  const ultimo = await $.store.get('ultimo')
+  const ids = Object.keys(TEMAS).filter(n => n !== ultimo)
   return ids[Math.floor(Math.random() * ids.length)] ?? ORIGINAL
 }
 
@@ -158,7 +159,7 @@ export const register: Register = (on, options) => {
   on('tool.call', async ($, e, next) => {
     const res = await next(e)
     if (res.isError) await lanzar($, 'rayo')
-    else if (e.tool === 'Bash' && /\bgit\s+commit\b/.test(e.command)) await lanzar($, 'cometa')
+    else if ((e.tool === 'Bash' || e.tool === 'PowerShell') && /\bgit\s+commit\b/.test(e.command)) await lanzar($, 'cometa')
     return res
   })
 
