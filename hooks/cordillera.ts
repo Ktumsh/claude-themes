@@ -37,7 +37,7 @@ function gorros(pts: P[], clase: string, f: number, luz: string, sombra: string,
   return out
 }
 
-const ESQUINA = esquina('le', 190)
+const ESQUINA = esquina('ind', 190)
 
 const K_AURORA = 40 / 9
 
@@ -137,7 +137,7 @@ export function cordillera(s: Estado, ahoraMs: number): string {
     `<path d="M10 ${y + 15}C70 ${y + 11} 150 ${y + 19} 236 ${y + 14}M10 ${y + 33}C90 ${y + 37} 160 ${y + 29} 236 ${y + 35}" stroke="#2a190d" stroke-opacity=".28" stroke-width="1.2" fill="none"/>` +
     `<circle cx="9" cy="${y + 24}" r="2.2" fill="#2a190d"/><circle cx="237" cy="${y + 24}" r="2.2" fill="#2a190d"/>` +
     `<text x="22" y="${y + 30}" class="et">${etiqueta}</text>${valor}`
-  const letrero = `<g class="le">
+  const letrero = `<g class="ind">
 <rect x="58" y="96" width="11" height="400" fill="#3a2414"/><rect x="177" y="96" width="11" height="400" fill="#3a2414"/>
 ${fila(0, etq.contexto, valorTexto(0, s.contexto, s.contextoTxt, 0, fundeC))}${fila(52, etq.limite, valorTexto(52, s.limite, s.limiteTxt, 1, fundeL))}
 ${nieveLetrero}

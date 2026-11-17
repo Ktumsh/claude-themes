@@ -14,6 +14,9 @@ type Textos = {
   original: Par
   sesion: (nombre: string) => string
   noExiste: (id: string) => string
+  ajustes: string
+  campos: Record<'tema' | 'vidrio' | 'animaciones' | 'eventos' | 'indicador', string>
+  valores: Record<'random' | 'last' | 'este' | 'fijo' | 'off' | 'light' | 'normal' | 'strong' | 'si' | 'no', string>
   temas: Record<Id, Par>
 }
 
@@ -28,6 +31,9 @@ export const TEXTOS: Record<Idioma, Textos> = {
     original: { nombre: 'Original', descripcion: 'El look propio de la app, sin fondo' },
     sesion: nombre => `Tema: ${nombre} (solo en esta sesión).`,
     noExiste: id => `No existe el tema "${id}".`,
+    ajustes: 'Ajustes',
+    campos: { tema: 'Tema al iniciar', vidrio: 'Vidrio', animaciones: 'Animaciones', eventos: 'Eventos', indicador: 'Indicador' },
+    valores: { random: 'Al azar', last: 'El último', este: 'Este', fijo: 'Fijo', off: 'Sin', light: 'Ligero', normal: 'Normal', strong: 'Fuerte', si: 'Sí', no: 'No' },
     temas: {
       cordillera: { nombre: 'Cordillera', descripcion: 'La nieve baja con el contexto y la luna sigue tu límite' },
       atacama: { nombre: 'Atacama', descripcion: 'Las dunas crecen con el contexto, la Vía Láctea se apaga con tu límite y el observatorio enciende su láser cuando trabajas' },
@@ -51,6 +57,9 @@ export const TEXTOS: Record<Idioma, Textos> = {
     original: { nombre: 'Original', descripcion: "The app's own look, no backdrop" },
     sesion: nombre => `Theme: ${nombre} (this session only).`,
     noExiste: id => `No such theme "${id}".`,
+    ajustes: 'Settings',
+    campos: { tema: 'Start theme', vidrio: 'Glass', animaciones: 'Motion', eventos: 'Events', indicador: 'Readout' },
+    valores: { random: 'Random', last: 'Last used', este: 'This one', fijo: 'Fixed', off: 'None', light: 'Light', normal: 'Normal', strong: 'Strong', si: 'On', no: 'Off' },
     temas: {
       cordillera: { nombre: 'Mountains', descripcion: 'The snow line drops with your context and the moon follows your limit' },
       atacama: { nombre: 'Atacama', descripcion: 'The dunes grow with your context, the Milky Way fades with your limit and the observatory fires its laser when you work' },

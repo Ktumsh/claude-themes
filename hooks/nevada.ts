@@ -276,7 +276,7 @@ const NUBES: [string, number][] = [
   ['M1230 296C1270 284 1300 298 1350 288C1390 280 1430 292 1480 290C1440 304 1400 300 1360 308C1320 316 1280 306 1230 296Z', -3],
   ['M1262 258C1286 250 1318 258 1348 248C1366 254 1358 264 1334 268C1308 272 1280 270 1262 258Z', 14],
 ]
-const ESQUINA = esquina('rt', 222)
+const ESQUINA = esquina('ind', 222)
 
 const kx = (c: number) => 0.3 + 0.7 * c
 const ky = (c: number) => Math.max(0.03, c ** 1.1)
@@ -428,7 +428,7 @@ export function nevada(s: Estado, ahoraMs: number): string {
   if (mueveC) reglas.push(pasoC('xd', `d:path("${nieveRotulo(cA)}")`), pasoC('xc', `transform:scaleY(${(0.55 + 0.45 * cA).toFixed(4)})`))
   const fila = (y: number, etiqueta: string, v: number | null, previo: number | null, i: number, cruce: boolean) =>
     `<text x="24" y="${y - 5}" class="et">${etiqueta}</text><text x="232" y="${y + 6}" class="va${cruce ? ` xi${i}` : ''}">${pct(v)}</text>${cruce ? `<text x="232" y="${y + 6}" class="va xo${i}" opacity="0">${pct(previo)}</text>` : ''}`
-  const rotulo = `<g class="rt"><rect x="118" y="40" width="14" height="182" fill="#44301f"/><path d="M122 60V220M128 70V220" stroke="#2a1c10" stroke-opacity=".5" stroke-width="1.2"/>
+  const rotulo = `<g class="ind"><rect x="118" y="40" width="14" height="182" fill="#44301f"/><path d="M122 60V220M128 70V220" stroke="#2a1c10" stroke-opacity=".5" stroke-width="1.2"/>
 <path d="M60 222C74 207 98 200 125 201C152 200 176 207 190 222Z" fill="#cfdcf3"/><path d="M78 215C92 206 108 204 125 204C142 204 158 206 172 215" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2"/>
 <g class="xc" style="transform:scaleY(${(0.55 + 0.45 * c).toFixed(4)});transform-origin:0 152px" fill="#bfd4f4" fill-opacity=".9">${ICICLOS}</g>
 <rect x="0" y="40" width="250" height="112" rx="14" fill="#ece1bf"/><rect x="7" y="47" width="236" height="98" rx="9" fill="url(#esm)"/><rect x="12" y="52" width="226" height="88" rx="6" fill="none" stroke="#ece1bf" stroke-opacity=".6" stroke-width="1.2"/>

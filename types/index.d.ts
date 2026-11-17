@@ -20,8 +20,18 @@ export type Estado = {
   idioma: Idioma
 }
 
+export type Vidrio = 'off' | 'light' | 'normal' | 'strong'
+
+export type Ajustes = {
+  tema: string
+  vidrio: Vidrio
+  animaciones: boolean
+  eventos: boolean
+  indicador: boolean
+}
+
 declare module 'claude-code' {
   interface PluginState {
-    themes: { actual: string; sesion: Estado }
+    themes: { actual: string; sesion: Estado; ajustes: Ajustes }
   }
 }

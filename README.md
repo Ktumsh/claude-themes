@@ -49,9 +49,22 @@ Answer `y` to add the marketplace, then pick a scope. In the desktop app, where 
 
 - Click the 🎨 button at the bottom of the app to open the theme gallery.
 - Or type `/theme <name>` (`/tema <name>` also works), for example `/theme ocean`. Spanish ids and English names both work.
-- Each new session starts with a random theme. Your choice applies to the current session only.
-- The plugin has a `language` option: `auto` (follows Claude Code's language, then your system), `en` or `es`. It changes the interface texts and the labels of the readout.
+- Each new session starts with the theme set under Settings (random by default). A choice you make applies to the current session.
 - `Original` goes back to the app's own look.
+
+### Settings
+
+At the bottom of the 🎨 panel. They apply right away and are kept across sessions.
+
+| Setting | Values | Default |
+| --- | --- | --- |
+| Start theme | Random, Last used, or the current theme fixed | Random |
+| Glass | None, Light, Normal, Strong: how much the conversation panel frosts the scene | Light |
+| Motion | On, Off: Off keeps the scene still, still reacting to your session | On |
+| Events | On, Off: the end-of-turn, commit and tool-error effects | On |
+| Readout | On, Off: the CONTEXT and 5H LIMIT readout | On |
+
+The plugin also has a `language` option: `auto` (follows Claude Code's language, then your system), `en` or `es`. It changes the interface texts and the labels of the readout.
 
 ## Requirements
 
@@ -112,9 +125,22 @@ Responde `y` para agregar el marketplace y elige un alcance. En la app de escrit
 
 - Haz clic en el botón 🎨 al pie de la app para abrir la galería de temas.
 - O escribe `/tema <nombre>` (también funciona `/theme <nombre>`), por ejemplo `/tema oceano`. Sirven tanto los ids en español como los nombres en inglés.
-- Cada sesión nueva empieza con un tema al azar. Tu elección vale solo para la sesión actual.
-- El plugin tiene la opción `language`: `auto` (sigue el idioma de Claude Code y luego el del sistema), `en` o `es`. Cambia los textos de la interfaz y las etiquetas del indicador.
+- Cada sesión nueva empieza con el tema que indiques en Ajustes (al azar por defecto). Lo que elijas vale para la sesión actual.
 - `Original` vuelve al aspecto propio de la app.
+
+### Ajustes
+
+Al final del panel 🎨. Se aplican al instante y se mantienen entre sesiones.
+
+| Ajuste | Valores | Por defecto |
+| --- | --- | --- |
+| Tema al iniciar | Al azar, El último, o el tema actual fijo | Al azar |
+| Vidrio | Sin, Ligero, Normal, Fuerte: cuánto empaña la escena el panel de la conversación | Ligero |
+| Animaciones | Sí, No: con No la escena queda quieta, pero sigue reaccionando a tu sesión | Sí |
+| Eventos | Sí, No: los efectos de fin de turno, commit y error de herramienta | Sí |
+| Indicador | Sí, No: el indicador de CONTEXTO y LÍMITE 5 H | Sí |
+
+El plugin también tiene la opción `language`: `auto` (sigue el idioma de Claude Code y luego el del sistema), `en` o `es`. Cambia los textos de la interfaz y las etiquetas del indicador.
 
 ## Requisitos
 

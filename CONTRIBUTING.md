@@ -84,7 +84,7 @@ Every signal needs its own metaphor inside the scene. Generic layers shared betw
 - **5-hour limit (0 to 100 %)**: a resource that is spent.
 - **Working**: the scene speeds up (`relojFase` with a factor `k`) and a still screenshot also changes (more elements, more light).
 - **Events**, one pass of 2.8 s or less: `fugaz` (end of turn) is frequent, so keep it subtle; `cometa` (commit) is a celebration; `rayo` (tool error) is an alert.
-- **Indicator**: CONTEXT and 5H LIMIT in the style of the theme, pinned with `esquina('<class>', <height>)`, using `pct()`, showing `—` for null and cross-fading the numbers when they change.
+- **Indicator**: CONTEXT and 5H LIMIT in the style of the theme, drawn in one group with `class="ind"` (the Readout setting hides it) and pinned with `esquina('ind', <height>)`, using `pct()`, showing `—` for null and cross-fading the numbers when they change.
 
 ### Hard technical rules
 
