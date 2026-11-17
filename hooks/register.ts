@@ -3,6 +3,7 @@ import type { EngineInterface, Register, Timer } from 'claude-code'
 
 import type { Ajustes, Vidrio } from '../types/index.d.ts'
 import { ESTADO_INICIAL, EVENTO_MS, normalizar, siguiente, type Cambios, type Evento, type Idioma } from './comun.ts'
+import { MINIATURAS } from './miniaturas.ts'
 import { TEMAS } from './temas.ts'
 import { ALIAS, TEXTOS, textoTema } from './textos.ts'
 
@@ -21,9 +22,10 @@ const VIDRIOS: Record<Vidrio, { blur: number; opacity: number }> = {
   strong: { blur: 28, opacity: 0.7 },
 }
 
-const AJUSTES: Ajustes = { tema: 'random', vidrio: 'light', animaciones: true, eventos: true, indicador: true }
+const AJUSTES: Ajustes = { tema: 'random', vidrio: 'light', animaciones: true, eventos: true, indicador: true, excluidos: [] }
 const ajustes = atom({ plugin: 'themes', key: 'ajustes' } as const, AJUSTES)
 let config = AJUSTES
+type Campo = Exclude<keyof Ajustes, 'excluidos'>
 
 function normalizarAjustes(v: unknown): Ajustes {
   const o = (typeof v === 'object' && v !== null ? v : {}) as Partial<Ajustes>
@@ -33,6 +35,7 @@ function normalizarAjustes(v: unknown): Ajustes {
     animaciones: o.animaciones !== false,
     eventos: o.eventos !== false,
     indicador: o.indicador !== false,
+    excluidos: Array.isArray(o.excluidos) ? o.excluidos.filter(n => TEMAS[n] !== undefined) : [],
   }
 }
 
@@ -70,10 +73,6 @@ async function lanzar($: EngineInterface, evento: Evento) {
   await cambiar($, { evento })
   programarApagado($)
 }
-
-// ponytail: miniatura liviana; con las 13 escenas completas el panel no se dibujaba
-const miniatura = (fondo: string, acento: string) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 110" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#05060c"/><stop offset="1" stop-color="${fondo}"/></linearGradient><radialGradient id="h" cx=".5" cy="1" r=".8"><stop offset="0" stop-color="${acento}" stop-opacity=".55"/><stop offset="1" stop-color="${acento}" stop-opacity="0"/></radialGradient></defs><rect width="300" height="110" fill="url(#f)"/><rect width="300" height="110" fill="url(#h)"/><circle cx="40" cy="20" r="1.2" fill="#fff"/><circle cx="120" cy="34" r="1" fill="#fff"/><circle cx="210" cy="16" r="1.4" fill="#fff"/><circle cx="260" cy="40" r="1" fill="#fff"/><path d="M0 92L50 70L95 84L150 58L205 80L250 66L300 82V110H0Z" fill="#000" fill-opacity=".55"/></svg>`
 
 const abrirPanel = ($: EngineInterface, i: Idioma) => $.ui.open({ id: PANEL, title: TEXTOS[i].panel, focus: true, closeOnEscape: true })
 
@@ -116,7 +115,10 @@ async function temaDeLaSesion($: EngineInterface): Promise<string> {
   const elegido = config.tema === 'last' ? String((await $.store.get('ultimo')) ?? '') : config.tema
   if (TEMAS[elegido] !== undefined || elegido === ORIGINAL) return elegido
   const ultimo = await $.store.get('ultimo')
-  const ids = Object.keys(TEMAS).filter(n => n !== ultimo)
+  const todos = Object.keys(TEMAS)
+  const permitidos = todos.filter(n => !config.excluidos.includes(n))
+  const sinRepetir = permitidos.filter(n => n !== ultimo)
+  const ids = sinRepetir.length > 0 ? sinRepetir : permitidos.length > 0 ? permitidos : todos
   return ids[Math.floor(Math.random() * ids.length)] ?? ORIGINAL
 }
 
@@ -199,8 +201,11 @@ export const register: Register = (on, options) => {
     const i = await idioma($, options.language)
     const t = TEXTOS[i]
 
-    const tarjeta = (n: string, nombre: string, descripcion: string, fondo: string | null, acento: string) => {
+    const aj = normalizarAjustes(await read($, ajustes))
+    const tarjeta = (n: string, nombre: string, descripcion: string, acento: string) => {
       const enUso = n === id
+      const miniatura = MINIATURAS[n]
+      const azar = TEMAS[n] === undefined ? [] : [Button({ key: `azar-${n}`, label: '🎲', plain: true, ...(aj.excluidos.includes(n) ? { dimColor: true } : {}), onPress: () => {} })]
       return Box({
         key: `t-${n}`,
         flexDirection: 'column',
@@ -209,7 +214,7 @@ export const register: Register = (on, options) => {
         borderColor: enUso ? acento : '#ffffff22',
         hover: { borderColor: acento, backgroundColor: '#ffffff0d' },
         children: [
-          ...(Svg && fondo ? [Svg({ source: miniatura(fondo, acento), alt: descripcion, width: 260, height: 90 })] : []),
+          ...(Svg && miniatura ? [Svg({ source: miniatura, alt: descripcion, width: 260, height: 90 })] : []),
           Box({
             flexDirection: 'row',
             justifyContent: 'space-between',
@@ -218,9 +223,15 @@ export const register: Register = (on, options) => {
             paddingTop: 'xs',
             children: [
               Button({ key: `nom-${n}`, label: nombre, plain: true, onPress: () => {} }),
-              enUso
-                ? Text({ color: acento, children: [t.enUso] })
-                : Button({ key: `usar-${n}`, label: t.usar, variant: 'secondary', onPress: () => {} }),
+              Box({
+                flexDirection: 'row',
+                gap: 'xs',
+                alignItems: 'center',
+                children: [
+                  ...azar,
+                  enUso ? Text({ color: acento, children: [t.enUso] }) : Button({ key: `usar-${n}`, label: t.usar, variant: 'secondary', onPress: () => {} }),
+                ],
+              }),
             ],
           }),
           Box({ paddingX: 1, paddingBottom: 'xs', children: [Text({ dimColor: true, wrap: 'truncate-end', children: [descripcion] })] }),
@@ -233,15 +244,14 @@ export const register: Register = (on, options) => {
       flexWrap: 'wrap',
       gap: 'sm',
       children: [
-        ...Object.entries(TEMAS).map(([n, m]) => tarjeta(n, textoTema(i, n)?.nombre ?? n, textoTema(i, n)?.descripcion ?? '', m.muestra[0], m.muestra[1])),
-        tarjeta(ORIGINAL, t.original.nombre, t.original.descripcion, null, '#8fb4ff'),
+        ...Object.entries(TEMAS).map(([n, m]) => tarjeta(n, textoTema(i, n)?.nombre ?? n, textoTema(i, n)?.descripcion ?? '', m.muestra[1])),
+        tarjeta(ORIGINAL, t.original.nombre, t.original.descripcion, '#8fb4ff'),
       ],
     })
 
-    const aj = normalizarAjustes(await read($, ajustes))
-    const opcion = (campo: keyof Ajustes, valor: string | boolean, etiqueta: string) =>
+    const opcion = (campo: Campo, valor: string | boolean, etiqueta: string) =>
       Button({ key: `aj-${campo}-${valor}`, label: etiqueta, variant: aj[campo] === valor ? 'primary' : 'secondary', onPress: () => {} })
-    const fila = (campo: keyof Ajustes, botones: ReturnType<typeof opcion>[]) =>
+    const fila = (campo: Campo, botones: ReturnType<typeof opcion>[]) =>
       Box({
         key: `f-${campo}`,
         flexDirection: 'row',
@@ -291,11 +301,16 @@ export const register: Register = (on, options) => {
     if (e.plugin !== $.plugin.name) return next(e)
     const a = /^aj-(tema|vidrio|animaciones|eventos|indicador)-(.+)$/.exec(e.element)
     if (a?.[1] !== undefined && a[2] !== undefined) {
-      const campo = a[1] as keyof Ajustes
+      const campo = a[1] as Campo
       const valor = campo === 'tema' || campo === 'vidrio' ? a[2] : a[2] === 'true'
       await guardarAjustes($, { [campo]: valor })
       const id = await read($, actual)
       if (campo === 'vidrio' && TEMAS[id] !== undefined) await aplicar($, id, await idioma($, options.language))
+      return { element: e.element }
+    }
+    const z = /^azar-(.+)$/.exec(e.element)?.[1]
+    if (z !== undefined) {
+      await guardarAjustes($, { excluidos: config.excluidos.includes(z) ? config.excluidos.filter(n => n !== z) : [...config.excluidos, z] })
       return { element: e.element }
     }
     const m = /^(?:usar|nom)-(.+)$/.exec(e.element)

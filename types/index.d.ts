@@ -28,6 +28,7 @@ export type Ajustes = {
   animaciones: boolean
   eventos: boolean
   indicador: boolean
+  excluidos: string[]
 }
 
 declare module 'claude-code' {

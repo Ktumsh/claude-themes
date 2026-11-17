@@ -70,6 +70,7 @@ At the bottom of the 🎨 panel. They apply right away and are kept across sessi
 | Setting | Values | Default |
 | --- | --- | --- |
 | Start theme | Random, Last used, or the current theme fixed | Random |
+| 🎲 on each card | In or out of Random: Random only picks the themes marked, and never the one from your previous session | All in |
 | Glass | None, Light, Normal, Strong: how much the conversation panel frosts the scene | Light |
 | Motion | On, Off: Off keeps the scene still, still reacting to your session | On |
 | Events | On, Off: the end-of-turn, commit and tool-error effects | On |

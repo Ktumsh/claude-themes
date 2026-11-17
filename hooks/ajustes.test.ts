@@ -16,8 +16,13 @@ test('los ajustes del panel se guardan y se marcan', async ($, on) => {
 
   const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
   expect(await ui.find({ type: 'Text', text: /Ajustes|Settings/ })).toBeDefined()
+  expect(await ui.find({ type: 'Svg' })).toBeDefined()
   await ui.press({ key: 'aj-vidrio-strong' })
   await ui.press({ key: 'aj-animaciones-false' })
   expect(guardado.get('ajustes')).toMatchObject({ vidrio: 'strong', animaciones: false, eventos: true })
+  await ui.press({ key: 'azar-neon' })
+  expect(guardado.get('ajustes')).toMatchObject({ excluidos: ['neon'] })
+  await ui.press({ key: 'azar-neon' })
+  expect(guardado.get('ajustes')).toMatchObject({ excluidos: [] })
   await ui.unmount()
 })
