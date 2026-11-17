@@ -1,6 +1,6 @@
 {
-  "oceano|ol": "traslado 220px = periodo de la ola (220)",
-  "oceano|nd": "cardumen cruza de -200 a 1800 con ancho <=165, fuera de cuadro en ambos extremos",
+  "oceano|ol": "traslado 400px = periodo de la ola (senos de periodo 400, 200 y 133.3)",
+  "oceano|nd": "cardumen cruza de -260 a 1860 con ancho <=180, fuera de cuadro en ambos extremos",
   "oceano|ni": "igual que nd, en sentido inverso",
   "cordillera|co": "copo nace en y=-20 (r<=3.2) y termina en y=1040, fuera de cuadro en ambos extremos",
   "galaxia|gi": "rotacion de 360deg exactos, lineal",
