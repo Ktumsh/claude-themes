@@ -1,4 +1,4 @@
-import { azar, enCurso, esquina, etiquetas, eventoVigente, mezcla, muestreada, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, unidad, unionItems, type Estado } from './comun.ts'
+import { azar, enCurso, esquina, etiquetas, eventoVigente, mezcla, muestreada, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, TRANS_MS, transcurrido, unidad, unionItems, type Estado } from './comun.ts'
 
 const { r, n } = azar(97)
 
@@ -101,7 +101,7 @@ const suaveAbierto = (pts: P[]) => {
 }
 
 // Abeto nevado: pisos asimétricos de ramas arqueadas que cuelgan sobre el piso de abajo, punta desnuda.
-function arbol(it: Item, base: number, nb: number, festones: number) {
+function arbol(it: Item, base: number, nb: number, festones: number, nucleo = 0.3) {
   const { x: xb, H, W } = it
   const top = base - H
   const inc = n(-0.025, 0.025)
@@ -118,7 +118,7 @@ function arbol(it: Item, base: number, nb: number, festones: number) {
   }
   const tw = Math.max(1.4, W * 0.03)
   const tronco = compactar(`M${R(xc(top) - 0.4)} ${R(top + H * 0.012)}L${R(xc(base) - tw)} ${R(base)}L${R(xc(base) + tw)} ${R(base)}L${R(xc(top) + 0.4)} ${R(top + H * 0.012)}Z` +
-    `M${R(xc(top + H * 0.04))} ${R(top + H * 0.04)}L${R(xc(fondo) + ancho(fondo) * 0.3)} ${R(fondo)}L${R(xc(fondo) - ancho(fondo) * 0.3)} ${R(fondo)}Z`)
+    `M${R(xc(top + H * 0.04))} ${R(top + H * 0.04)}L${R(xc(fondo) + ancho(fondo) * nucleo)} ${R(fondo)}L${R(xc(fondo) - ancho(fondo) * nucleo)} ${R(fondo)}Z`)
   const pisos: Piso[] = ys.map((y0, k) => {
     const sep = k + 1 < nb ? ys[k + 1]! - y0 : (fondo - y0) * 0.9 + 6
     const f = k / (nb - 1)
@@ -126,7 +126,7 @@ function arbol(it: Item, base: number, nb: number, festones: number) {
     const ramas: Rama[] = []
     for (const s of [-1, 1]) {
       const y = y0 + al(sep * 0.2)
-      const len = Math.max(4, ancho(y + sep * 0.6) * n(0.84, 1.1))
+      const len = Math.max(4, k > 2 ? sep * 0.62 : 0, ancho(y + sep * 0.6) * n(0.84, 1.1))
       const caida = Math.tan(((n(6, 16) + f * n(16, 28)) * Math.PI) / 180)
       const x0 = xc(y)
       const r0: P = [x0, y]
@@ -174,21 +174,21 @@ const azarItems = (xs: number[], h: [number, number], w: [number, number]): Item
     const H = n(h[0], h[1])
     return { x, H, W: H * n(w[0], w[1]) }
   })
-const bosque = (items: Item[], g: G, hundir: number, alto: number, festones: number) =>
-  items.map(it => arbol(it, g(it.x) + hundir, Math.max(5, Math.min(13, Math.round(it.H / alto))), festones))
+const bosque = (items: Item[], g: G, hundir: number, alto: number, festones: number, nucleo: number) =>
+  items.map(it => arbol(it, g(it.x) + hundir, Math.max(6, Math.min(13, Math.round(it.H / alto))), festones, nucleo))
 type Bosque = ReturnType<typeof bosque>
 
 const ITEMS_LEJ = azarItems([130, 215, 420, 500, 660, 780, 940, 1190, 1330], [150, 235], [0.36, 0.42])
-const LEJ = bosque(ITEMS_LEJ, gf, 14, 42, 1)
+const LEJ = bosque(ITEMS_LEJ, gf, 14, 36, 1, 0.62)
 const ITEMS_MED = azarItems([70, 230, 410, 700, 930, 1030, 1440], [280, 420], [0.36, 0.42])
-const MED = bosque(ITEMS_MED, gm, 20, 44, 2)
+const MED = bosque(ITEMS_MED, gm, 20, 44, 2, 0.42)
 const ITEMS_CER: Item[] = [
   { x: 60, H: 790, W: 262 },
   { x: 305, H: 570, W: 196 },
   { x: 1105, H: 380, W: 128 },
   { x: 1525, H: 800, W: 256 },
 ]
-const CER = ITEMS_CER.map(it => arbol(it, gy(it.x) + 24, Math.max(9, Math.min(12, Math.round(it.H / 62))), 4))
+const CER = ITEMS_CER.map(it => arbol(it, gy(it.x) + 24, Math.max(9, Math.min(12, Math.round(it.H / 62))), 4, 0.36))
 const RAMA_ALUD = CER[1]!.pisos[5]!.ramas.find(b => b.s > 0)!
 const PUNTA_ALUD: P = [RAMA_ALUD.t[0] - 5, RAMA_ALUD.t[1] - 5]
 const PINO_FOGATA = CER[2]!.tronco + CER[2]!.pisos.map(p => p.sil).join('')
@@ -336,7 +336,7 @@ const VENTISCAS = [...CUMBRES].sort((a, b) => a[1] - b[1]).slice(0, 3).map(([x, 
   return `M${x} ${y - 1}C${x - l * 0.2} ${y - 16} ${x - l * 0.55} ${y - 26} ${x - l} ${y - 20}C${x - l * 0.7} ${y - 8} ${x - l * 0.35} ${y + 4} ${x} ${y + 8}Z`
 })
 
-const ESTRELLAS = Array.from({ length: 50 }, (_, i) => ({ x: n(0, 1600), y: n(6, 450), r: n(0.5, 1.5), c: i % 3, d: n(0, 9) })).filter(e => Math.hypot(e.x - MX, e.y - MY) > 140)
+const ESTRELLAS = Array.from({ length: 42 }, (_, i) => ({ x: n(0, 1600), y: n(6, 450), r: n(0.5, 1.5), c: i % 3, d: n(0, 9) })).filter(e => Math.hypot(e.x - MX, e.y - MY) > 140)
 
 const MARES = [
   'M-39-4C-40-16-34-26-24-28C-14-31-4-27-4-18C-4-11-12-8-14-2C-16 4-8 8-4 13C0 19-6 24-14 22C-20 21-24 26-30 22C-37 16-38 6-39-4Z',
@@ -348,7 +348,7 @@ const SOMBRA_LUNA = `M0 ${-MR - 8}A${MR + 8} ${MR + 8} 0 0 0 0 ${MR + 8}V${MR}A$
 
 const copos = (k: number, rr: [number, number], dur: [number, number]) =>
   Array.from({ length: k }, () => ({ x: n(-200, 1800), r: n(rr[0], rr[1]), dx: n(-35, 35), dur: n(dur[0], dur[1]), d: n(0, 24) }))
-const C_LEJ = copos(22, [0.8, 1.5], [13, 22])
+const C_LEJ = copos(18, [0.8, 1.5], [13, 22])
 const C_MED = copos(14, [1.6, 2.6], [8, 13])
 const C_CER = copos(8, [3, 4.6], [5.5, 8.5])
 const X_LEJ = copos(12, [1.2, 2], [12, 20])
@@ -395,8 +395,8 @@ const roca = (x: number, y: number, w: number, h: number) => {
 }
 const ROCAS_ATRAS = ([[-66, -3, 19, 10], [-42, -12, 18, 9], [-13, -15, 17, 8], [17, -14, 18, 9], [45, -10, 19, 10], [68, -1, 18, 10]] as const).map(([x, y, w, h]) => roca(x, y, w, h))
 const ROCAS_FRENTE = ([[-58, 11, 24, 12], [-23, 17, 25, 12], [15, 18, 22, 11], [52, 12, 25, 13]] as const).map(([x, y, w, h]) => roca(x, y, w, h))
-const piedras = (rs: ReturnType<typeof roca>[], calor: string) =>
-  `<path d="${rs.map(q => q.cuerpo).join('')}" fill="url(#roca)"/>${calor}<path d="${rs.map(q => q.tapa).join('')}" fill="url(#tapa)"/>`
+const piedras = (rs: ReturnType<typeof roca>[], calor: string, nevadas = true) =>
+  `<path d="${rs.map(q => q.cuerpo).join('')}" fill="url(#roca)"/>${calor}` + (nevadas ? `<path d="${rs.map(q => q.tapa).join('')}" fill="url(#tapa)"/>` : '')
 const MATAS = ([[236, 30], [282, 52], [352, 34], [398, 76], [470, 50], [640, 64], [880, 42], [1350, 34], [1404, 58], [1494, 74]] as const).map(([x, dy]) => {
   const y = gy(x) + dy
   let d = ''
@@ -491,8 +491,8 @@ const KF_POSE = (() => {
   return `@keyframes zA{${a}}@keyframes zB{${b}}`
 })()
 const CSS_ZORRO = `.zx{transform:translate(1800px,700px);animation:zx ${Z_DUR}s linear 1 both}@keyframes zx{${KF_ZORRO}}.zA,.zB{animation-duration:${Z_DUR}s;animation-timing-function:steps(1,end);animation-iteration-count:1;animation-fill-mode:both}.zA{animation-name:zA}.zB{animation-name:zB;opacity:0}${KF_POSE}`
-const HUELLAS = Array.from({ length: 30 }, (_, i) => {
-  const x = Z_X0 - 20 - i * 57 + al(5)
+const HUELLAS = Array.from({ length: 24 }, (_, i) => {
+  const x = Z_X0 - 20 - i * 72 + al(5)
   const t = (Z_X0 - x) / (Z_X0 - Z_X1) * Z_DUR
   return { x, y: gy(x) + 6 + (i % 2 ? 2 : -1), t }
 }).filter(h => h.x > -40 && h.x < 1640 && (h.x > SALTO[0]! || h.x < SALTO[1]! - 10))
@@ -581,23 +581,25 @@ export function nevada(s: Estado, ahoraMs: number): string {
   const envoltura = (i: number, dentro: string) =>
     `<g class="xl${i}" style="transform-origin:0px ${BASE_Y[i]}px;transform:skewX(${(w1 * LEAN[i]!).toFixed(3)}deg)">${i ? `<g class="s${i}" style="transform-origin:0px ${BASE_Y[i]}px;${fase(9 + i * 1.7, K_VIENTO, i * 3.1, 2)}">${dentro}</g>` : dentro}</g>`
   const sube = (i: number, html: string) => `<g class="xg${i}" style="transform:translateY(${(-RISE[i]! * c).toFixed(2)}px)">${html}</g>`
-  const relieveHtml = (i: number) => `<g fill="url(#rs)" filter="url(#bs)">${RELIEVES[i]!.sombras.map(d => `<path d="${d}"/>`).join('')}</g>`
+  const relieveHtml = (i: number) => `<g fill="url(#rs)">${RELIEVES[i]!.sombras.map(d => `<path d="${d}"/>`).join('')}</g>`
 
   const v = nivel(c), vA = nivel(cA)
   const cambiaNieve = v !== vA
-  if (cambiaNieve) reglas.push(pasoC('xp', 'opacity:1'))
-  const nieveVieja = (b: Bosque, k: number, puntos: number, luz: [string, string]) => {
+  const sube_ = cambiaNieve && v > vA
+  // Durante el cambio el árbol queda con el nivel más bajo y el otro nivel se funde encima en un solo grupo.
+  if (cambiaNieve) reglas.push(pasoC('xp', sube_ ? 'opacity:0' : 'opacity:1'))
+  const encima = (b: Bosque, k: number, luz: [string, string]) => {
     const ramas = b.flatMap(a => a.pisos.flatMap(p => p.ramas))
-    return cambiaNieve ? `<g class="xp" opacity="0">${[-1, 1].map((s_, i) => `<path d="${nieveDe(ramas, s_, vA, k, Math.min(puntos, 3))}" fill="${luz[i]}"/>`).join('')}</g>` : ''
+    return cambiaNieve ? `<g class="xp" opacity="${sube_ ? 1 : 0}">${[-1, 1].map((s_, i) => `<path d="${nieveDe(ramas, s_, sube_ ? v : vA, k, 3)}" fill="${luz[i]}"/>`).join('')}</g>` : ''
   }
-  const arboles = (b: Bosque, k: number, puntos: number, oscuro: string, luz: [string, string], porPiso: boolean) => dibujarBosque(b, v, k, puntos, oscuro, luz, porPiso) + nieveVieja(b, k, puntos, luz)
+  const arboles = (b: Bosque, k: number, puntos: number, oscuro: string, luz: [string, string], porPiso: boolean) => dibujarBosque(b, Math.min(v, vA), k, puntos, oscuro, luz, porPiso) + encima(b, k, luz)
   const pinosLej = envoltura(0, dibujarBosque(LEJ, v, 0, 0, '#22344d', null, false))
   const opNieve = (x: number) => 0.15 + 0.85 * x
   if (mueveC) reglas.push(muestraC('np', p => `opacity:${opNieve(mezcla(cA, c, p)).toFixed(3)}`, 8))
-  const pinosMed = envoltura(1, dibujarBosque(MED, 0.75, 0.17, 3, '#0f1c27', ['url(#capaMI)', 'url(#capaMD)'], false, ` class="np" opacity="${opNieve(c).toFixed(3)}"`))
+  const pinosMed = envoltura(1, dibujarBosque(MED, 0, 0, 0, '#0f1c27', null, false) + `<g class="np" opacity="${opNieve(c).toFixed(3)}">${[-1, 1].map((s_, i) => `<path d="${nieveDe(MED.flatMap(a => a.pisos.flatMap(p => p.ramas)), s_, 0.75, 0.17, 3)}" fill="url(#capaM${i ? 'D' : 'I'})"/>`).join('')}</g>`)
   if (mueveL) reglas.push(pasoL('xgb', `opacity:${go(EA).toFixed(4)}`))
   const calidoPino = `<g clip-path="url(#cpCer)"><circle class="xgb" cx="${FX}" cy="${FY - 70}" r="230" fill="url(#calido)" opacity="${go(E).toFixed(4)}"/></g>`
-  const pinosCer = envoltura(2, arboles(CER, 0.17, 5, '#05090d', ['url(#capaI)', 'url(#capa)'], true) + calidoPino)
+  const pinosCer = envoltura(2, arboles(CER, 0.17, 4, '#05090d', ['url(#capaI)', 'url(#capa)'], true) + calidoPino)
 
   const extras = s.trabajando || hayTrabajo
   if (hayTrabajo) reglas.push(pasoT('xe', `opacity:${w0.toFixed(3)}`), pasoT('xk', `transform:skewX(${(w0 * ANG_VIENTO).toFixed(3)}deg)`))
@@ -643,21 +645,21 @@ export function nevada(s: Estado, ahoraMs: number): string {
   if (hayTrabajo) reglas.push(pasoT('xv', `transform:skewX(${(-12 * w0).toFixed(3)}deg)`))
 
   const llamas = Math.max(f0, f1_) > 0.02
-    ? `<g class="xs" style="transform:scale(${sxLl(f1_).toFixed(4)},${syLl(f1_).toFixed(4)})"><circle cy="-40" r="120" fill="url(#gl1)"/><g class="xv" style="transform:skewX(${(-12 * w1).toFixed(3)}deg)">${LENGUETAS.map(l => `<g transform="translate(${l.x} ${l.y})"><path class="lg" d="${l.d}" fill="url(#fg)" style="transform:translateY(-10px);${fase(l.dur, 1, l.f)}"/></g>`).join('')}${LLAMAS.map((l, g) => `<g class="fk" style="${fase(l.dur, 1, g * 0.37, 2)}"><path d="${l.d}" fill="url(#${l.fill})"/></g>`).join('')}</g></g>`
+    ? `<g class="xs" style="transform:scale(${sxLl(f1_).toFixed(4)},${syLl(f1_).toFixed(4)})"><circle cy="-40" r="120" fill="url(#gl1)"/><path d="${LLAMAS[0]!.d}" fill="#ff6a1a" opacity=".55" filter="url(#bf)"/><g class="xv" style="transform:skewX(${(-12 * w1).toFixed(3)}deg)">${LENGUETAS.map(l => `<g transform="translate(${l.x} ${l.y})"><path class="lg" d="${l.d}" fill="url(#fg)" style="transform:translateY(-10px);${fase(l.dur, 1, l.f)}"/></g>`).join('')}${LLAMAS.map((l, g) => `<g class="fk" style="${fase(l.dur, 1, g * 0.37, 2)}"><path d="${l.d}" fill="url(#${l.fill})"/></g>`).join('')}</g></g>`
     : ''
   const humo = `<g class="xh" opacity="${ho(f1_).toFixed(3)}" filter="url(#bh)">${HUMOS.map((d, i) => `<g class="hm" style="transform:translate(2px,-14px);${fase(i ? 6.5 : 5, 1, i * 2.7)}"><path pathLength="400" d="${d}" fill="none" stroke="url(#hum)" stroke-width="${i ? 5 : 7}" stroke-linecap="round" stroke-dasharray="120 280"/></g>`).join('')}</g>`
   const rescoldo = `<g class="xo" opacity="${ro(E).toFixed(4)}"><path d="${LECHO}" fill="url(#lecho)"/><path d="${TRONCOS.map(t => t.brasa).join('')}" stroke="#ff8d3b" stroke-opacity=".75" stroke-width="2.4" stroke-linecap="round" fill="none"/><g fill="#ffb25a">${BRASAS.map(b => `<circle cx="${b.x}" cy="${b.y}" r="${b.r}"/>`).join('')}</g></g>`
   const calorAtras = `<path class="xo" opacity="${ro(E).toFixed(4)}" d="${ROCAS_ATRAS.map(q => q.cuerpo).join('')}" fill="url(#calor)"/>`
   const calorFrente = `<path class="xo" opacity="${ro(E).toFixed(4)}" d="${ROCAS_FRENTE.map(q => q.cuerpo).join('')}" fill="url(#borde)"/>`
-  const fuego = `<g transform="translate(${FX} ${FY}) scale(1.2)">${piedras(ROCAS_ATRAS, calorAtras)}${troncos(TRONCOS_ATRAS)}${rescoldo}${troncos(TRONCOS_FRENTE)}${llamas}${chispas}${humo}${piedras(ROCAS_FRENTE, calorFrente)}</g>`
+  const fuego = `<g transform="translate(${FX} ${FY}) scale(1.2)">${piedras(ROCAS_ATRAS, calorAtras, false)}${troncos(TRONCOS_ATRAS)}${rescoldo}${troncos(TRONCOS_FRENTE)}<path class="xo" opacity="${ro(E).toFixed(4)}" d="${TRONCOS.map(t => t.corteza).join('')}" fill="url(#borde)"/>${llamas}${chispas}${humo}${piedras(ROCAS_FRENTE, calorFrente, false)}</g>`
   const charco = `<ellipse cx="${FX}" cy="${FY + 4}" rx="118" ry="24" fill="url(#humedo)"/><g clip-path="url(#cpG2)"><g class="xgf" style="transform-origin:${FX}px ${FY}px;transform:scale(${gs(E).toFixed(4)})" opacity="${go(E).toFixed(4)}"><g class="gf" style="${fase(2.4, 1, 0, 2)}"><ellipse cx="${FX}" cy="${FY + 2}" rx="250" ry="58" fill="url(#gl2)"/></g></g></g>`
 
   if (mueveC) reglas.push(muestraC('xm', p => `opacity:${opMata(mezcla(cA, c, p)).toFixed(3)}`, 8))
   const matas = Math.max(opMata(c), opMata(cA)) > 0 ? `<g class="xm" opacity="${opMata(c).toFixed(3)}"><path d="${MATAS}" fill="#2b2a2c"/>${piedras(ROCAS_SUELO, '')}</g>` : ''
 
   const sueloMed = sube(1, `<path d="${SUELOS[1]}" fill="url(#su1)"/><g fill="url(#st)" filter="url(#bs)">${SOMBRAS_MED}</g>`)
-  const sueloCer = sube(2, `<use href="#g2" fill="url(#su2)"/>${relieveHtml(0)}<g fill="url(#st)" filter="url(#bs)">${SOMBRAS_CER}</g>${matas}${charco}${rafagas}`)
-  const sueloFrente = sube(3, `<path d="${SUELOS[3]}" fill="url(#su3)"/>${relieveHtml(1)}`)
+  const sueloCer = sube(2, `<use href="#g2" fill="url(#su2)"/><g filter="url(#bs)">${relieveHtml(0)}<g fill="url(#st)">${SOMBRAS_CER}</g></g>${matas}${charco}${rafagas}`)
+  const sueloFrente = sube(3, `<path d="${SUELOS[3]}" fill="url(#su3)"/><g filter="url(#bs)">${relieveHtml(1)}</g>`)
 
   const ret = `style="animation-delay:${retraso()}"`
   const buho = ev === 'fugaz' ? `<g class="ow" ${ret}>${BUHO.replace('A1', `style="animation-delay:${retraso()}"`).replace('A2', `style="animation-delay:${retraso(-0.06)}"`)}</g>` : ''
@@ -726,16 +728,16 @@ ${fila(56, etq.contexto, s.contexto, s.contextoTxt, 0, fundeC)}${fila(108, etq.l
 <filter id="bv" filterUnits="userSpaceOnUse" x="0" y="250" width="1600" height="300"><feGaussianBlur stdDeviation="3"/></filter>
 <linearGradient id="roca" x1=".85" y1=".05" x2=".2" y2=".95"><stop offset="0" stop-color="#6b6870"/><stop offset=".5" stop-color="#37343b"/><stop offset="1" stop-color="#18161b"/></linearGradient>
 <linearGradient id="tapa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e3eaf8" stop-opacity=".95"/><stop offset="1" stop-color="#9fb1d4" stop-opacity=".85"/></linearGradient>
-<radialGradient id="calor" cx="0" cy="-14" r="96" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffa04a" stop-opacity=".95"/><stop offset=".55" stop-color="#ff8a3a" stop-opacity=".5"/><stop offset="1" stop-color="#ff8a3a" stop-opacity="0"/></radialGradient>
-<linearGradient id="borde" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffab5c" stop-opacity=".8"/><stop offset=".4" stop-color="#ffab5c" stop-opacity="0"/></linearGradient>
-<linearGradient id="corteza" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a3e28"/><stop offset="1" stop-color="#22150c"/></linearGradient>
-<radialGradient id="lecho"><stop offset="0" stop-color="#ffb04a"/><stop offset=".5" stop-color="#e5531a" stop-opacity=".8"/><stop offset="1" stop-color="#7a1e0a" stop-opacity="0"/></radialGradient>
+<radialGradient id="calor" cx="0" cy="-14" r="125" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffa04a" stop-opacity=".95"/><stop offset=".55" stop-color="#ff8a3a" stop-opacity=".7"/><stop offset="1" stop-color="#ff8a3a" stop-opacity="0"/></radialGradient><filter id="bf" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="8"/></filter>
+<linearGradient id="borde" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb062" stop-opacity=".95"/><stop offset=".55" stop-color="#ff9a4a" stop-opacity=".25"/><stop offset="1" stop-color="#ff9a4a" stop-opacity="0"/></linearGradient>
+<linearGradient id="corteza" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6e4a2c"/><stop offset="1" stop-color="#2a190e"/></linearGradient>
+<radialGradient id="lecho"><stop offset="0" stop-color="#ffc062"/><stop offset=".5" stop-color="#ff6a1f" stop-opacity=".65"/><stop offset="1" stop-color="#c2410c" stop-opacity="0"/></radialGradient>
 <linearGradient id="fg" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#c8321a"/><stop offset=".5" stop-color="#f6701f"/><stop offset="1" stop-color="#ffae45" stop-opacity=".85"/></linearGradient>
 <linearGradient id="fg2" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff8f2a"/><stop offset="1" stop-color="#ffd66e"/></linearGradient>
 <linearGradient id="fg3" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ffe08a"/><stop offset="1" stop-color="#fffbe6"/></linearGradient>
 <radialGradient id="gl1"><stop offset="0" stop-color="#ff8c3a" stop-opacity=".36"/><stop offset=".45" stop-color="#ff8c3a" stop-opacity=".12"/><stop offset="1" stop-color="#ff8c3a" stop-opacity="0"/></radialGradient>
-<radialGradient id="humedo"><stop offset="0" stop-color="#2b2a3a" stop-opacity=".55"/><stop offset=".7" stop-color="#2f3a5c" stop-opacity=".25"/><stop offset="1" stop-color="#2f3a5c" stop-opacity="0"/></radialGradient>
-<radialGradient id="gl2"><stop offset="0" stop-color="#ffa055" stop-opacity=".7"/><stop offset=".45" stop-color="#ff8a3a" stop-opacity=".22"/><stop offset="1" stop-color="#ff8a3a" stop-opacity="0"/></radialGradient>
+<radialGradient id="humedo"><stop offset="0" stop-color="#36405f" stop-opacity=".35"/><stop offset=".7" stop-color="#36405f" stop-opacity=".12"/><stop offset="1" stop-color="#36405f" stop-opacity="0"/></radialGradient>
+<radialGradient id="gl2"><stop offset="0" stop-color="#ffa055" stop-opacity=".85"/><stop offset=".45" stop-color="#ff8a3a" stop-opacity=".3"/><stop offset="1" stop-color="#ff8a3a" stop-opacity="0"/></radialGradient>
 <radialGradient id="calido"><stop offset="0" stop-color="#ff8f3e" stop-opacity=".45"/><stop offset=".55" stop-color="#ff8f3e" stop-opacity=".12"/><stop offset="1" stop-color="#ff8f3e" stop-opacity="0"/></radialGradient>
 <linearGradient id="hum" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#b9c6de" stop-opacity="0"/><stop offset=".25" stop-color="#b9c6de" stop-opacity=".6"/><stop offset=".8" stop-color="#b9c6de" stop-opacity=".2"/><stop offset="1" stop-color="#b9c6de" stop-opacity="0"/></linearGradient>
 <filter id="bs" filterUnits="userSpaceOnUse" x="-60" y="560" width="1720" height="520"><feGaussianBlur stdDeviation="2.6"/></filter>
@@ -763,7 +765,7 @@ ${fila(56, etq.contexto, s.contexto, s.contextoTxt, 0, fundeC)}${fila(108, etq.l
 .rg{animation-name:rg;animation-timing-function:linear;animation-iteration-count:infinite}@keyframes rg{0%{opacity:0;transform:translateX(160px)}25%{opacity:1}75%{opacity:1}100%{opacity:0;transform:translateX(-260px)}}
 .sp{fill:#ffb54a}.em{animation-name:em;animation-timing-function:ease-out;animation-iteration-count:infinite}@keyframes em{0%{opacity:0;transform:translate(0,0)}15%{opacity:1}100%{opacity:0;transform:translate(var(--dx),-120px)}}
 .hm{animation-name:hm;animation-timing-function:ease-out;animation-iteration-count:infinite}@keyframes hm{0%{opacity:0;transform:translate(0,0)}25%{opacity:1}70%{opacity:.7}100%{opacity:0;transform:translate(10px,-170px)}}
-.ow{transform:translate(1700px,320px);animation:ow 2.6s linear 1 both}@keyframes ow{0%{transform:translate(1560px,326px);opacity:0}4%{opacity:1}35%{transform:translate(1150px,352px)}70%{transform:translate(720px,372px)}96%{opacity:1}100%{transform:translate(296px,402px);opacity:0}}
+.ow{transform:translate(1700px,320px);animation:ow 2.6s linear 1 both}@keyframes ow{0%{transform:translate(1560px,326px);opacity:0}4%{opacity:1}35%{transform:translate(1080px,352px)}70%{transform:translate(560px,374px)}96%{opacity:1}100%{transform:translate(64px,404px);opacity:0}}
 .ala{animation:ala 2.6s ease-in-out 1 both}@keyframes ala{0%,22%,44%{transform:rotate(-24deg)}11%,33%,55%{transform:rotate(20deg)}66%,100%{transform:rotate(-3deg)}}
 .ph{opacity:0;animation:ph 1.1s ease-out 1 both}@keyframes ph{0%{opacity:0}8%{opacity:.85}100%{opacity:0}}
 .ab{animation:ab 2s 1 both}
