@@ -37,7 +37,7 @@ export const TEXTOS: Record<Idioma, Textos> = {
     temas: {
       cordillera: { nombre: 'Cordillera', descripcion: 'La nieve baja por la cordillera con el contexto, la luna y la ventana del refugio se apagan con tu límite y suben andinistas cuando trabajas' },
       atacama: { nombre: 'Atacama', descripcion: 'La laguna del salar crece con el contexto, la Vía Láctea se apaga con tu límite y el observatorio enciende su láser cuando trabajas' },
-      aurora: { nombre: 'Aurora', descripcion: 'Las cortinas de aurora crecen con el contexto y la cabaña se queda sin luz ni humo según tu límite' },
+      aurora: { nombre: 'Aurora', descripcion: 'Las cortinas de la aurora crecen y se pliegan con el contexto, y la cabaña se queda sin luz ni humo según tu límite' },
       galaxia: { nombre: 'Galaxia', descripcion: 'Los brazos de la espiral crecen y se definen con el contexto, la nebulosa se apaga con tu límite y el núcleo lanza chorros cuando trabajas' },
       oceano: { nombre: 'Océano', descripcion: 'El agua sube con el contexto, la boya y el plancton se apagan con tu límite y el faro barre el mar cuando trabajas' },
       neon: { nombre: 'Neón', descripcion: 'Las ventanas se encienden con el contexto y los carteles pierden potencia con tu límite' },
@@ -63,7 +63,7 @@ export const TEXTOS: Record<Idioma, Textos> = {
     temas: {
       cordillera: { nombre: 'Mountains', descripcion: 'The snow creeps down the peaks with your context, the moon and the hut window fade with your limit and climbers head up when Claude works' },
       atacama: { nombre: 'Atacama', descripcion: 'The salt-flat lagoon grows with your context, the Milky Way fades with your limit and the observatory fires its laser when you work' },
-      aurora: { nombre: 'Aurora', descripcion: 'The aurora curtains grow with your context and the cabin loses its light and smoke as your limit fills' },
+      aurora: { nombre: 'Aurora', descripcion: 'The aurora curtains grow and fold with your context, and the cabin loses its light and smoke as your limit fills' },
       galaxia: { nombre: 'Galaxy', descripcion: 'The spiral arms grow and sharpen with your context, the nebula fades with your limit and the core shoots jets when you work' },
       oceano: { nombre: 'Ocean', descripcion: 'The water rises with your context, the buoy light and the plankton fade as your limit fills and the lighthouse sweeps the sea when you work' },
       neon: { nombre: 'Neon', descripcion: 'The windows light up with your context and the signs lose power as your limit fills' },

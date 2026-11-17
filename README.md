@@ -18,7 +18,7 @@ Each scene answers the same signals in its own way. Events last under three seco
 | --- | --- | --- | --- | --- | --- | --- |
 | **Mountains** (`cordillera`) | The snow creeps down the peaks | The moon wanes and the hut window dims | Climbers' headlamps head up the ridge and a second window lights | A shooting star | Three shooting stars | A serac breaks off the summit and an avalanche runs down the couloir |
 | **Atacama** (`atacama`) | The salt-flat lagoon grows | The Milky Way fades | The observatory fires its laser | A satellite flares as it crosses | A fireball streaks across the sky | An earthquake shakes the salt flat |
-| **Aurora** (`aurora`) | The curtains grow | The cabin loses its light and smoke | The curtains move faster | A pulse runs through the curtains | A corona bursts overhead | A red flare washes the sky |
+| **Aurora** (`aurora`) | The curtains grow and new ones unfold | The cabin loses its light and smoke | The curtains ripple faster and brighten | A pulse of light runs along the curtain | The curtains break up: their rays stretch and flare | A red aurora flares above the green |
 | **Galaxy** (`galaxia`) | The spiral arms grow outward | The nebula fades | The core shoots jets | A star is born in the nebula | A supernova in an arm | A red shockwave from the core |
 | **Ocean** (`oceano`) | The water rises up the cliff | The buoy light and the plankton fade | The lighthouse beam sweeps, currents speed up, more fish and bubbles | A dolphin leaps | A pod of dolphins leaps | A shark's fin cuts the surface |
 | **Neon** (`neon`) | The windows light up | The signs lose power and flicker | More traffic and heavier rain | A train passes | Fireworks | Lightning and the signs black out |
@@ -94,7 +94,7 @@ Cada escena responde a las mismas señales a su manera. Los eventos duran menos 
 | --- | --- | --- | --- | --- | --- | --- |
 | **Cordillera** (`cordillera`) | La nieve baja por las montañas | La luna mengua y se apaga la ventana del refugio | Suben las linternas de los andinistas y se enciende otra ventana | Una estrella fugaz | Tres estrellas fugaces | Se desprende un serac de la cumbre y un alud baja por la canaleta |
 | **Atacama** (`atacama`) | La laguna del salar crece | La Vía Láctea se apaga | El observatorio enciende su láser | Un satélite destella al cruzar | Un bólido cruza el cielo | Un temblor sacude el salar |
-| **Aurora** (`aurora`) | Las cortinas crecen | La cabaña pierde luz y humo | Las cortinas se mueven más rápido | Un pulso recorre las cortinas | Una corona estalla en lo alto | Un destello rojo baña el cielo |
+| **Aurora** (`aurora`) | Las cortinas crecen y se despliegan otras | La cabaña pierde luz y humo | Las cortinas ondean más rápido y brillan más | Un pulso de luz recorre la cortina | Las cortinas se desatan: estiran sus rayos y se encienden | Una aurora roja se enciende sobre la verde |
 | **Galaxia** (`galaxia`) | Los brazos espirales crecen | La nebulosa se apaga | El núcleo lanza chorros | Nace una estrella en la nebulosa | Una supernova en un brazo | Una onda de choque roja desde el núcleo |
 | **Océano** (`oceano`) | El agua sube por el acantilado | La luz de la boya y el plancton se apagan | El haz del faro barre, corrientes más rápidas, más peces y burbujas | Un delfín salta | Salta una manada de delfines | La aleta de un tiburón corta la superficie |
 | **Neón** (`neon`) | Las ventanas se encienden | Los carteles pierden potencia y parpadean | Más tráfico y lluvia más intensa | Pasa un tren | Fuegos artificiales | Un rayo y los carteles se apagan |
