@@ -107,7 +107,7 @@ function arbol(it: Item, base: number, nb: number, festones: number, nucleo = 0.
   const inc = n(-0.025, 0.025)
   const xc = (y: number) => xb + inc * (base - y)
   const fondo = base - H * 0.07
-  const ancho = (y: number) => (W / 2) * clamp((y - top) / (fondo - top)) ** 0.92
+  const ancho = (y: number) => (W / 2) * clamp((y - top) / (fondo - top)) ** 1.02
   const pesos = Array.from({ length: nb }, () => n(0.75, 1.25))
   const suma = pesos.reduce((a, b) => a + b, 0)
   const ys: number[] = []
@@ -117,8 +117,7 @@ function arbol(it: Item, base: number, nb: number, festones: number, nucleo = 0.
     acc += p
   }
   const tw = Math.max(1.4, W * 0.03)
-  const tronco = compactar(`M${R(xc(top) - 0.4)} ${R(top + H * 0.012)}L${R(xc(base) - tw)} ${R(base)}L${R(xc(base) + tw)} ${R(base)}L${R(xc(top) + 0.4)} ${R(top + H * 0.012)}Z` +
-    `M${R(xc(top + H * 0.04))} ${R(top + H * 0.04)}L${R(xc(fondo) + ancho(fondo) * nucleo)} ${R(fondo)}L${R(xc(fondo) - ancho(fondo) * nucleo)} ${R(fondo)}Z`)
+  const lados: Record<number, P[]> = { [-1]: [], [1]: [] }
   const pisos: Piso[] = ys.map((y0, k) => {
     const sep = k + 1 < nb ? ys[k + 1]! - y0 : (fondo - y0) * 0.9 + 6
     const f = k / (nb - 1)
@@ -137,16 +136,29 @@ function arbol(it: Item, base: number, nb: number, festones: number, nucleo = 0.
       const marcas = Array.from({ length: festones }, (_, j) => 1 - (j + n(0.2, 0.8)) / (festones + 0.3))
       for (const u of marcas) {
         const p = bez(r0, c, t, u)
-        const prof = hondo * (0.12 + 0.88 * (1 - u) ** 1.1)
+        const prof = hondo * (0.2 + 0.8 * (1 - u) ** 1.1)
         const q = bez(r0, c, t, u + 0.45 / (festones + 0.3))
         borde += `Q${xy([q[0], q[1] + prof * n(0.95, 1.15)])} ${xy([p[0], p[1] + prof * n(0.6, 0.75)])}` + (r() < 0.45 ? `L${xy([p[0] + s * 1.5, p[1] + prof * 0.85])}L${xy([p[0] - s * 1.5, p[1] + prof * 0.55])}` : '')
       }
       sil += `M${xy([x0, y - 1.5])}Q${xy(c)} ${xy(t)}${borde}L${xy([x0, y + hondo])}Z`
+      lados[s]!.push([x0 + s * len * n(0.42, 0.52), y + len * caida * 0.45 + hondo * 0.5])
       const ng = 2 + Math.floor(r() * 3)
       ramas.push({ s, r0, c, t, len, grumos: Array.from({ length: ng }, () => [n(0.12, 0.85), n(0.12, 0.3), n(0.55, 1.25)] as [number, number, number]) })
     }
     return { sil: compactar(sil), ramas }
   })
+  // Masa interior de follaje que llena el hueco entre pisos: la copa se lee densa y sin cielo entre ramas.
+  const pie = (s: number): P => [xc(fondo) + s * ancho(fondo) * Math.max(nucleo, 0.4), fondo + H * 0.02]
+  const ralo = (ps: P[]) => ps.filter((_, i) => i % 2 === 1 || i === ps.length - 1)
+  const masa: P[] = [[xc(top), top + H * 0.03], ...ralo(lados[-1]!), pie(-1), pie(1), ...ralo(lados[1]!).reverse()]
+  let copa = `M${xy(masa[0]!)}`
+  for (let i = 1; i <= masa.length; i++) {
+    const a = masa[i - 1]!, b = masa[i % masa.length]!
+    const ab: P = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
+    const fuera = -Math.sign(ab[0] - xc(ab[1])) * Math.min(8, Math.hypot(b[0] - a[0], b[1] - a[1]) * 0.1)
+    copa += `Q${xy([ab[0] + fuera, ab[1]])} ${xy(b)}`
+  }
+  const tronco = compactar(`M${R(xc(top) - 0.4)} ${R(top + H * 0.012)}L${R(xc(base) - tw)} ${R(base)}L${R(xc(base) + tw)} ${R(base)}L${R(xc(top) + 0.4)} ${R(top + H * 0.012)}Z` + copa + 'Z')
   return { tronco, pisos }
 }
 
@@ -179,14 +191,14 @@ const bosque = (items: Item[], g: G, hundir: number, alto: number, festones: num
 type Bosque = ReturnType<typeof bosque>
 
 const ITEMS_LEJ = azarItems([130, 215, 420, 500, 660, 780, 940, 1190, 1330], [150, 235], [0.36, 0.42])
-const LEJ = bosque(ITEMS_LEJ, gf, 14, 36, 1, 0.62)
-const ITEMS_MED = azarItems([70, 230, 410, 700, 930, 1030, 1440], [280, 420], [0.36, 0.42])
+const LEJ = bosque(ITEMS_LEJ, gf, 14, 42, 1, 0.62)
+const ITEMS_MED = azarItems([70, 230, 410, 700, 930, 1030, 1440], [280, 420], [0.4, 0.46])
 const MED = bosque(ITEMS_MED, gm, 20, 44, 2, 0.42)
 const ITEMS_CER: Item[] = [
-  { x: 60, H: 790, W: 262 },
-  { x: 305, H: 570, W: 196 },
-  { x: 1105, H: 380, W: 128 },
-  { x: 1525, H: 800, W: 256 },
+  { x: 60, H: 790, W: 300 },
+  { x: 305, H: 570, W: 222 },
+  { x: 1105, H: 380, W: 148 },
+  { x: 1525, H: 800, W: 292 },
 ]
 const CER = ITEMS_CER.map(it => arbol(it, gy(it.x) + 24, Math.max(9, Math.min(12, Math.round(it.H / 62))), 4, 0.36))
 const RAMA_ALUD = CER[1]!.pisos[5]!.ramas.find(b => b.s > 0)!
@@ -195,13 +207,13 @@ const PINO_FOGATA = CER[2]!.tronco + CER[2]!.pisos.map(p => p.sil).join('')
 
 // Árboles de atrás hacia adelante. Los cercanos van piso por piso, de abajo hacia arriba, para que el follaje que cuelga tape la nieve del piso inferior.
 const nieveDe = (ramas: Rama[], s: number, v: number, k: number, puntos: number) => compactar(ramas.filter(r => r.s === s).map(r => nieveRama(r, v, k, puntos)).join(''))
-const dibujarBosque = (b: Bosque, v: number, k: number, puntos: number, oscuro: string, luz: [string, string] | null, porPiso: boolean, extra = '') =>
+const dibujarBosque = (b: Bosque, v: number, k: number, puntos: number, [oscuro, follaje]: [string, string], luz: [string, string] | null, porPiso: boolean, extra = '') =>
   b.map(a => {
     const pisos = [...a.pisos].reverse()
     const nieve = (ramas: Rama[]) => (luz ? `<path${extra} d="${nieveDe(ramas, -1, v, k, puntos)}" fill="${luz[0]}"/><path${extra} d="${nieveDe(ramas, 1, v, k, puntos)}" fill="${luz[1]}"/>` : '')
     return porPiso
-      ? `<path d="${a.tronco}" fill="${oscuro}"/>` + pisos.map(p => `<path d="${p.sil}" fill="${oscuro}"/>${nieve(p.ramas)}`).join('')
-      : `<path d="${a.tronco}${pisos.map(p => p.sil).join('')}" fill="${oscuro}"/>${nieve(pisos.flatMap(p => p.ramas))}`
+      ? `<path d="${a.tronco}" fill="${oscuro}"/>` + pisos.map(p => `<path d="${p.sil}" fill="${follaje}"/>${nieve(p.ramas)}`).join('')
+      : `<path d="${a.tronco}" fill="${oscuro}"/><path d="${pisos.map(p => p.sil).join('')}" fill="${follaje}"/>${nieve(pisos.flatMap(p => p.ramas))}`
   }).join('')
 
 // Cara de sotavento en sombra, más honda donde la pendiente es mayor.
@@ -213,7 +225,7 @@ function relieve(g: G, prof: number) {
     if (tipo < 0 && pts.length > 3) sombras.push(compactar(`M${linea(pts.map(([x, y]) => [x, y]))}L${linea(pts.map(([x, y, d]): P => [x, y + d]).reverse())}Z`))
     pts = []
   }
-  for (let x = -40; x <= 1640; x += 12) {
+  for (let x = -40; x <= 1640; x += 16) {
     const s = (g(x + 3) - g(x - 3)) / 6
     const t = s < -0.025 ? -1 : s > 0.025 ? 1 : 0
     if (t !== tipo) {
@@ -231,8 +243,8 @@ const sombraArbol = (x: number, g: G, H: number, W: number) => {
   const L = H * 0.62
   const top: P[] = []
   const bot: P[] = []
-  for (let i = 0; i <= 9; i++) {
-    const u = i / 9
+  for (let i = 0; i <= 7; i++) {
+    const u = i / 7
     const xi = x + W * 0.05 - u * (L + W * 0.05)
     const y0 = g(xi) + 3 + u * L * 0.2
     const copa = u < 0.24 ? 0.08 + 0.92 * (u / 0.24) ** 2 : ((1 - u) / 0.76) ** 0.85 * (0.74 + 0.26 * Math.abs(Math.sin(u * 9 + x)))
@@ -330,13 +342,13 @@ const espinas = (base: G, fondo: number, wMin: number, wMax: number, hMin: numbe
   return compactar(d + `L1640 ${fondo}Z`)
 }
 const BOSQUE_SIERRA = espinas(x => 552 + 12 * Math.sin(x / 97 + 1) + 6 * Math.sin(x / 41), 660, 10, 19, 6, 15)
-const LOMAS = espinas(x => 590 + 14 * Math.sin(x / 170 + 2) + 8 * Math.sin(x / 73), 680, 7, 14, 9, 22)
+const LOMAS = espinas(x => 590 + 14 * Math.sin(x / 170 + 2) + 8 * Math.sin(x / 73), 680, 9, 17, 9, 22)
 const VENTISCAS = [...CUMBRES].sort((a, b) => a[1] - b[1]).slice(0, 3).map(([x, y], i) => {
   const l = [170, 130, 110][i]!
   return `M${x} ${y - 1}C${x - l * 0.2} ${y - 16} ${x - l * 0.55} ${y - 26} ${x - l} ${y - 20}C${x - l * 0.7} ${y - 8} ${x - l * 0.35} ${y + 4} ${x} ${y + 8}Z`
 })
 
-const ESTRELLAS = Array.from({ length: 42 }, (_, i) => ({ x: n(0, 1600), y: n(6, 450), r: n(0.5, 1.5), c: i % 3, d: n(0, 9) })).filter(e => Math.hypot(e.x - MX, e.y - MY) > 140)
+const ESTRELLAS = Array.from({ length: 36 }, (_, i) => ({ x: n(0, 1600), y: n(6, 450), r: n(0.5, 1.5), c: i % 3, d: n(0, 9) })).filter(e => Math.hypot(e.x - MX, e.y - MY) > 140)
 
 const MARES = [
   'M-39-4C-40-16-34-26-24-28C-14-31-4-27-4-18C-4-11-12-8-14-2C-16 4-8 8-4 13C0 19-6 24-14 22C-20 21-24 26-30 22C-37 16-38 6-39-4Z',
@@ -349,10 +361,10 @@ const SOMBRA_LUNA = `M0 ${-MR - 8}A${MR + 8} ${MR + 8} 0 0 0 0 ${MR + 8}V${MR}A$
 const copos = (k: number, rr: [number, number], dur: [number, number]) =>
   Array.from({ length: k }, () => ({ x: n(-200, 1800), r: n(rr[0], rr[1]), dx: n(-35, 35), dur: n(dur[0], dur[1]), d: n(0, 24) }))
 const C_LEJ = copos(18, [0.8, 1.5], [13, 22])
-const C_MED = copos(14, [1.6, 2.6], [8, 13])
+const C_MED = copos(11, [1.6, 2.6], [8, 13])
 const C_CER = copos(8, [3, 4.6], [5.5, 8.5])
 const X_LEJ = copos(12, [1.2, 2], [12, 20])
-const X_MED = copos(10, [2.4, 3.6], [7, 11])
+const X_MED = copos(8, [2.4, 3.6], [7, 11])
 const X_CER = copos(9, [4.6, 6.6], [4.5, 7])
 
 type Copo0 = ReturnType<typeof copos>[number]
@@ -468,8 +480,8 @@ const Z_X0 = 1720
 const Z_X1 = -180
 const SALTO = [1490, 1290]
 const zx = (t: number) => Z_X0 + (Z_X1 - Z_X0) * t
-const KF_ZORRO = Array.from({ length: 29 }, (_, i) => {
-  const t = i / 28
+const KF_ZORRO = Array.from({ length: 23 }, (_, i) => {
+  const t = i / 22
   const x = zx(t)
   const u = (SALTO[0]! - x) / (SALTO[0]! - SALTO[1]!)
   const enSalto = u > 0 && u < 1
@@ -491,8 +503,8 @@ const KF_POSE = (() => {
   return `@keyframes zA{${a}}@keyframes zB{${b}}`
 })()
 const CSS_ZORRO = `.zx{transform:translate(1800px,700px);animation:zx ${Z_DUR}s linear 1 both}@keyframes zx{${KF_ZORRO}}.zA,.zB{animation-duration:${Z_DUR}s;animation-timing-function:steps(1,end);animation-iteration-count:1;animation-fill-mode:both}.zA{animation-name:zA}.zB{animation-name:zB;opacity:0}${KF_POSE}`
-const HUELLAS = Array.from({ length: 24 }, (_, i) => {
-  const x = Z_X0 - 20 - i * 72 + al(5)
+const HUELLAS = Array.from({ length: 18 }, (_, i) => {
+  const x = Z_X0 - 20 - i * 96 + al(5)
   const t = (Z_X0 - x) / (Z_X0 - Z_X1) * Z_DUR
   return { x, y: gy(x) + 6 + (i % 2 ? 2 : -1), t }
 }).filter(h => h.x > -40 && h.x < 1640 && (h.x > SALTO[0]! || h.x < SALTO[1]! - 10))
@@ -590,16 +602,16 @@ export function nevada(s: Estado, ahoraMs: number): string {
   if (cambiaNieve) reglas.push(pasoC('xp', sube_ ? 'opacity:0' : 'opacity:1'))
   const encima = (b: Bosque, k: number, luz: [string, string]) => {
     const ramas = b.flatMap(a => a.pisos.flatMap(p => p.ramas))
-    return cambiaNieve ? `<g class="xp" opacity="${sube_ ? 1 : 0}">${[-1, 1].map((s_, i) => `<path d="${nieveDe(ramas, s_, sube_ ? v : vA, k, 3)}" fill="${luz[i]}"/>`).join('')}</g>` : ''
+    return cambiaNieve ? `<g class="xp" opacity="${sube_ ? 1 : 0}">${[-1, 1].map((s_, i) => `<path d="${nieveDe(ramas, s_, sube_ ? v : vA, k, 2)}" fill="${luz[i]}"/>`).join('')}</g>` : ''
   }
-  const arboles = (b: Bosque, k: number, puntos: number, oscuro: string, luz: [string, string], porPiso: boolean) => dibujarBosque(b, Math.min(v, vA), k, puntos, oscuro, luz, porPiso) + encima(b, k, luz)
-  const pinosLej = envoltura(0, dibujarBosque(LEJ, v, 0, 0, '#22344d', null, false))
+  const arboles = (b: Bosque, k: number, puntos: number, oscuro: [string, string], luz: [string, string], porPiso: boolean) => dibujarBosque(b, Math.min(v, vA), k, puntos, oscuro, luz, porPiso) + encima(b, k, luz)
+  const pinosLej = envoltura(0, dibujarBosque(LEJ, v, 0, 0, ['#22344c', '#25374f'], null, false))
   const opNieve = (x: number) => 0.15 + 0.85 * x
   if (mueveC) reglas.push(muestraC('np', p => `opacity:${opNieve(mezcla(cA, c, p)).toFixed(3)}`, 8))
-  const pinosMed = envoltura(1, dibujarBosque(MED, 0, 0, 0, '#0f1c27', null, false) + `<g class="np" opacity="${opNieve(c).toFixed(3)}">${[-1, 1].map((s_, i) => `<path d="${nieveDe(MED.flatMap(a => a.pisos.flatMap(p => p.ramas)), s_, 0.75, 0.17, 3)}" fill="url(#capaM${i ? 'D' : 'I'})"/>`).join('')}</g>`)
+  const pinosMed = envoltura(1, dibujarBosque(MED, 0, 0, 0, ['#14212d', 'url(#folM)'], null, false) + `<g class="np" opacity="${opNieve(c).toFixed(3)}">${[-1, 1].map((s_, i) => `<path d="${nieveDe(MED.flatMap(a => a.pisos.flatMap(p => p.ramas)), s_, 0.75, 0.17, 3)}" fill="url(#capaM${i ? 'D' : 'I'})"/>`).join('')}</g>`)
   if (mueveL) reglas.push(pasoL('xgb', `opacity:${go(EA).toFixed(4)}`))
   const calidoPino = `<g clip-path="url(#cpCer)"><circle class="xgb" cx="${FX}" cy="${FY - 70}" r="230" fill="url(#calido)" opacity="${go(E).toFixed(4)}"/></g>`
-  const pinosCer = envoltura(2, arboles(CER, 0.17, 4, '#05090d', ['url(#capaI)', 'url(#capa)'], true) + calidoPino)
+  const pinosCer = envoltura(2, arboles(CER, 0.17, 4, ['#0c151c', 'url(#folC)'], ['url(#capaI)', 'url(#capa)'], true) + calidoPino)
 
   const extras = s.trabajando || hayTrabajo
   if (hayTrabajo) reglas.push(pasoT('xe', `opacity:${w0.toFixed(3)}`), pasoT('xk', `transform:skewX(${(w0 * ANG_VIENTO).toFixed(3)}deg)`))
@@ -722,6 +734,7 @@ ${fila(56, etq.contexto, s.contexto, s.contextoTxt, 0, fundeC)}${fila(108, etq.l
 <linearGradient id="rs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a3b68" stop-opacity=".34"/><stop offset=".45" stop-color="#2a3b68" stop-opacity=".2"/><stop offset="1" stop-color="#2a3b68" stop-opacity="0"/></linearGradient>
 <linearGradient id="st" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#1e2d55" stop-opacity=".5"/><stop offset=".6" stop-color="#1e2d55" stop-opacity=".28"/><stop offset="1" stop-color="#1e2d55" stop-opacity="0"/></linearGradient>
 <linearGradient id="capa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f1f5ff"/><stop offset=".6" stop-color="#d5e0f4"/><stop offset="1" stop-color="#a9bbdf"/></linearGradient><linearGradient id="capaI" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c3d0ea"/><stop offset=".6" stop-color="#a2b3d8"/><stop offset="1" stop-color="#7486b4"/></linearGradient>
+<linearGradient id="folC" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#070c11"/><stop offset="1" stop-color="#16232e"/></linearGradient><linearGradient id="folM" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0e1a25"/><stop offset="1" stop-color="#1d2e3d"/></linearGradient>
 <linearGradient id="capaMD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c6d2ea"/><stop offset="1" stop-color="#8fa2c9"/></linearGradient><linearGradient id="capaMI" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9eafd1"/><stop offset="1" stop-color="#6b7eab"/></linearGradient>
 <linearGradient id="vs" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#e6eeff" stop-opacity=".6"/><stop offset="1" stop-color="#e6eeff" stop-opacity="0"/></linearGradient>
 <linearGradient id="rf" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#eef3ff" stop-opacity="0"/><stop offset=".5" stop-color="#eef3ff" stop-opacity=".4"/><stop offset="1" stop-color="#eef3ff" stop-opacity="0"/></linearGradient>
