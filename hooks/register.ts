@@ -69,8 +69,8 @@ function programarApagado($: EngineInterface) {
   apagarEvento = $.clock.after(EVENTO_MS, () => void cambiar($, { evento: null }))
 }
 
-async function lanzar($: EngineInterface, evento: Evento) {
-  await cambiar($, { evento })
+async function lanzar($: EngineInterface, evento: Evento, extra: Cambios = {}) {
+  await cambiar($, { ...extra, evento })
   programarApagado($)
 }
 
@@ -160,8 +160,16 @@ export const register: Register = (on, options) => {
 
   on('tool.call', async ($, e, next) => {
     const res = await next(e)
+    const shell = !res.isError && (e.tool === 'Bash' || e.tool === 'PowerShell') ? e.command : ''
     if (res.isError) await lanzar($, 'rayo')
-    else if ((e.tool === 'Bash' || e.tool === 'PowerShell') && /\bgit\s+commit\b/.test(e.command)) await lanzar($, 'cometa')
+    else if (/\bgit\s+push\b|\bgh\s+pr\s+create\b/.test(shell)) await lanzar($, 'envio')
+    else if (/\bgit\s+commit\b/.test(shell)) await lanzar($, 'cometa')
+    return res
+  })
+
+  on('session.compact', async ($, e, next) => {
+    const res = await next(e)
+    if (e.trigger !== 'precompute' && res.skip === undefined) await lanzar($, 'compacta', await medida($))
     return res
   })
 

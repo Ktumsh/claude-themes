@@ -1,4 +1,4 @@
-export type Evento = 'fugaz' | 'cometa' | 'rayo'
+export type Evento = 'fugaz' | 'cometa' | 'rayo' | 'compacta' | 'envio'
 export type Idioma = 'es' | 'en'
 
 export type Estado = {

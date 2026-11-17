@@ -1,6 +1,6 @@
 // node tools/render.mjs <theme|all> [--states medio,alto|all] [--sizes main|all] [--times 0,700,1400] [--guides]
 //   [--scale 0.75] [--format png|jpeg] [--quality 85] [--out dir] [--plain]
-// States: nulo bajo medio alto trabajando fugaz cometa rayo transicion. Events and the transition are frozen at each --times value (ms).
+// States: nulo bajo medio alto trabajando fugaz cometa rayo compacta envio transicion. Events and the transition are frozen at each --times value (ms).
 import { parseArgs } from 'node:util'
 import { join, resolve } from 'node:path'
 import { carpeta, escena, estados, foto, lanzar, OUT, resolverTemas, ROOT, T0 } from './lib.mjs'

@@ -30,6 +30,8 @@ const cuadros = o.transition
       ['fugaz 600 ms', evento('fugaz'), 600],
       ['cometa 1000 ms', evento('cometa'), 1000],
       ['rayo 1000 ms', evento('rayo'), 1000],
+      ['compacta 85 to 20, 1200 ms', siguiente(f(85, 50), T0, { contexto: 20, evento: 'compacta' }), 1200],
+      ['envio 1200 ms', evento('envio'), 1200],
       ['90-95 at 1200x1000', f(90, 95), 0, 1200, 1000],
       ['5-10 at 2400x900', f(5, 10), 0, 2400, 900],
     ]

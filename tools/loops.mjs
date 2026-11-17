@@ -12,7 +12,7 @@ const estados = [
   f(5, 0),
   siguiente(medio, T0 - 10_000, { trabajando: true }),
   siguiente(f(10, 20), T0, { contexto: 80, limite: 90 }),
-  ...['fugaz', 'cometa', 'rayo'].map(evento),
+  ...['fugaz', 'cometa', 'rayo', 'compacta', 'envio'].map(evento),
 ]
 
 function bloques(css) {

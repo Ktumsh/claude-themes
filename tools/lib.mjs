@@ -45,6 +45,8 @@ export async function estados() {
     fugaz: k.evento('fugaz'),
     cometa: k.evento('cometa'),
     rayo: k.evento('rayo'),
+    compacta: k.evento('compacta'),
+    envio: k.evento('envio'),
     transicion: k.siguiente(k.f(10, 20), T0, { contexto: 80, limite: 90 }),
   }
 }
