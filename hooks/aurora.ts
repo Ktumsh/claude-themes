@@ -175,29 +175,45 @@ function abeto(x: number, y: number, h: number) {
   const yU = yb[nT - 1]!
   let d = `M0 ${R(-h)}${L.map(([c, p]) => q(c, p)).join('')}L${f1(-tb)} ${R(yU)}L${f1(-tb)} 0L${f1(tb)} 0L${f1(tb)} ${R(yU)}L${xy(D[D.length - 1]![1])}`
   for (let i = D.length - 1; i >= 0; i--) d += q(D[i]![0], i === 0 ? [0, -h] : D[i - 1]![1])
-  // Nieve en el borde alto de cada piso: más gruesa al medio, con labio redondo en la punta.
+  // Nieve: cada piso lleva un copete que cubre su cara alta y deja abajo una franja oscura festoneada, la sombra del piso.
   let nieve = ''
-  for (const [lado_, sg] of [[L, -1], [D, 1]] as const)
-    for (let i = 0; i < lado_.length; i += 2) {
-      const ini: P = i === 0 ? [0, -h] : lado_[i - 1]![1]
-      const [c, p] = lado_[i]!
-      const pt = (t: number): P => [(1 - t) ** 2 * ini[0] + 2 * (1 - t) * t * c[0] + t * t * p[0], (1 - t) ** 2 * ini[1] + 2 * (1 - t) * t * c[1] + t * t * p[1]]
-      const largo = Math.hypot(p[0] - ini[0], p[1] - ini[1])
-      if (h < 100) continue
-      const T = Math.max(1.3, largo * n(0.07, 0.11)) * (i === 0 ? 0.7 : 1)
-      const alzar = (t: number, f: number): P => {
-        const [a, b] = pt(t)
-        return [a, b - T * f * n(0.8, 1.2)]
+  if (h >= 100)
+    for (let j = 0; j < nT; j++) {
+      const modo = j === 0 ? 0 : r() < 0.18 ? -9 : r() < 0.5 ? 0 : r() < 0.5 ? -1 : 1
+      if (modo === -9) continue
+      const curva = (sd: [P, P][], t: number): P => {
+        const ini: P = j === 0 ? [0, -h] : sd[2 * j - 1]![1]
+        const [c, p] = sd[2 * j]!
+        return [(1 - t) ** 2 * ini[0] + 2 * (1 - t) * t * c[0] + t * t * p[0], (1 - t) ** 2 * ini[1] + 2 * (1 - t) * t * c[1] + t * t * p[1]]
       }
-      const pad: P[] = [pt(0.02), alzar(0.3, 1), alzar(0.68, 1.05), [p[0] + sg * T * 0.55, p[1] - T * 0.05], [p[0] + sg * T * 0.15, p[1] + T * 0.6], ((): P => { const [a, b] = pt(0.5); return [a, b + 0.6 + T * 0.2] })()]
+      const tL = curva(L, 1)
+      const tD = curva(D, 1)
+      const yN = (curva(L, 0)[1] + curva(D, 0)[1]) / 2
+      const yT = (tL[1] + tD[1]) / 2
+      const alto = yT - yN
+      const borde = Math.max(0.6, alto * 0.035)
+      const ts = [0.95, 0.7, 0.45, 0.2]
+      const izq = ts.map(t => curva(L, t)).map(([a, b]): P => [a - borde * 0.3, b - borde])
+      const der = [...ts].reverse().map(t => curva(D, t)).map(([a, b]): P => [a + borde * 0.3, b - borde])
+      const centro: P[] = j === 0 ? [[0, -h - borde]] : [[curva(L, 0)[0] * 0.5, yN + alto * 0.14], [curva(D, 0)[0] * 0.5, yN + alto * n(0.12, 0.18)]]
+      const grosor = (t: number) => alto * (0.3 - 0.2 * t) * n(0.6, 1.3)
+      const bajoD = [0.95, 0.7, 0.45, 0.2].map(t => curva(D, t)).map(([a, b], k): P => [a - borde, b + grosor([0.95, 0.7, 0.45, 0.2][k]!)])
+      const bajoI = [0.2, 0.45, 0.7, 0.95].map(t => curva(L, t)).map(([a, b], k): P => [a + borde, b + grosor([0.2, 0.45, 0.7, 0.95][k]!)])
+      const medio: P = [n(-0.1, 0.1) * (tD[0] - tL[0]) * 0.2, (j === 0 ? -h : yN) + alto * n(0.34, 0.46)]
+      const ladoI: P[] = [[tL[0] - borde, tL[1] - borde * 0.2], ...izq]
+      const ladoD: P[] = [...der, [tD[0] + borde, tD[1] - borde * 0.2], [tD[0] - borde * 0.5, tD[1] + alto * 0.1], ...bajoD]
+      const pts: P[] =
+        modo === 0 ? [...ladoI, ...centro, ...ladoD, medio, ...bajoI, [tL[0] + borde * 0.5, tL[1] + alto * 0.1]]
+        : modo < 0 ? [...ladoI, centro[0]!, medio, ...bajoI, [tL[0] + borde * 0.5, tL[1] + alto * 0.1]]
+        : [centro[centro.length - 1]!, ...ladoD, medio]
       const m = (a: P, b: P): P => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
-      nieve += `M${xy(m(pad[pad.length - 1]!, pad[0]!))}` + pad.map((q_, k) => `Q${xy(q_)} ${xy(m(q_, pad[(k + 1) % pad.length]!))}`).join('') + 'Z'
+      nieve += `M${xy(m(pts[pts.length - 1]!, pts[0]!))}` + pts.map((q_, k) => `Q${xy(q_)} ${xy(m(q_, pts[(k + 1) % pts.length]!))}`).join('') + 'Z'
     }
   const g = `translate(${R(x)} ${R(y)})rotate(${f1(n(-1.6, 1.6))})`
   return `<g transform="${g}"><path d="${compactar(d + 'Z')}"/>${nieve ? `<path class="nv" d="${compactar(nieve)}"/>` : ''}</g>`
 }
 
-const sombraArbol = (x: number, g: G, H: number) => {
+const sombraArbol = (x: number, g: G, H: number, base: number) => {
   const L = H * 0.5
   const W = H * 0.42
   const top: P[] = []
@@ -205,7 +221,7 @@ const sombraArbol = (x: number, g: G, H: number) => {
   for (let i = 0; i <= 7; i++) {
     const u = i / 7
     const xi = x - W * 0.05 + u * (L + W * 0.05)
-    const y0 = g(xi) + 3 + u * L * 0.16
+    const y0 = g(xi) + base - g(x) + 1 + u * L * 0.16
     const copa = u < 0.24 ? 0.08 + 0.92 * (u / 0.24) ** 2 : ((1 - u) / 0.76) ** 0.85 * (0.74 + 0.26 * Math.abs(Math.sin(u * 9 + x)))
     top.push([xi, y0 - W * 0.04 * copa])
     bot.push([xi, y0 + W * 0.15 * copa])
@@ -220,11 +236,16 @@ const CERCANOS: Pino[] = ([[84, 46, 380], [152, 52, 290], [38, 40, 230], [226, 4
   .map(([x, dy, h]): Pino => [x, gy(x) + dy, h])
   .sort((a, b) => a[1] - b[1])
 const DELANTE: Pino[] = ([[1590, -4, 300], [1490, 24, 380], [1552, 42, 460]] as const).map(([x, dy, h]): Pino => [x, gd(x) + dy, h]).sort((a, b) => a[1] - b[1])
-const pinos = (ps: Pino[]) => ps.map(([x, y, h]) => abeto(x, y, h)).join('')
-const ARBOLES = [pinos(MEDIOS), pinos(JUNTO_CAB), pinos(CERCANOS), pinos(DELANTE)]
-const SOMBRAS_MED = MEDIOS.map(([x, , h]) => sombraArbol(x, gm, h)).join('')
-const SOMBRAS_CER = [...JUNTO_CAB, ...CERCANOS].map(([x, , h]) => sombraArbol(x, gy, h)).join('')
-const SOMBRAS_DEL = DELANTE.map(([x, , h]) => sombraArbol(x, gd, h)).join('')
+const monticulo = ([x, y, h]: Pino) => {
+  const w = h * n(0.1, 0.14) + 4
+  const k = h * 0.012 + 1.5
+  return `M${R(x - w)} ${R(y + 2)}Q${f1(x - w * 0.45)} ${f1(y - k)} ${f1(x + al(1))} ${f1(y - k * 1.1)}Q${f1(x + w * 0.5)} ${f1(y - k * 0.9)} ${R(x + w)} ${R(y + 2)}Z`
+}
+const pinos = (ps: Pino[], suelo: string) => ps.map(([x, y, h]) => abeto(x, y, h)).join('') + `<path d="${compactar(ps.map(monticulo).join(''))}" fill="url(#${suelo})"/>`
+const ARBOLES = [pinos(MEDIOS, 'su1'), pinos(JUNTO_CAB, 'su2'), pinos(CERCANOS, 'su2'), pinos(DELANTE, 'su3')]
+const SOMBRAS_MED = MEDIOS.map(([x, y, h]) => sombraArbol(x, gm, h, y)).join('')
+const SOMBRAS_CER = [...JUNTO_CAB, ...CERCANOS].map(([x, y, h]) => sombraArbol(x, gy, h, y)).join('')
+const SOMBRAS_DEL = DELANTE.map(([x, y, h]) => sombraArbol(x, gd, h, y)).join('')
 
 // ---------- Cielo ----------
 
@@ -492,9 +513,19 @@ const LENA = (() => {
   return `<path d="${cuerpo}" fill="#1a110b"/>${tonos.map((d, k) => `<path d="${compactar(d)}" fill="${['#9a7754', '#7f6045', '#b0906a'][k]}"/>`).join('')}<path d="${compactar(nieve)}" fill="url(#nt)"/>`
 })()
 
+// Columna de humo pegada a la chimenea: se ensancha al subir y se inclina con el viento.
+const PENACHO = (() => {
+  const eje = (t: number): P => [-42 * t ** 1.6 + 3 * Math.sin(t * 7), -126 * t]
+  const ancho = (t: number) => 2.6 + 15 * t ** 1.2
+  const ts = Array.from({ length: 9 }, (_, i) => i / 8)
+  const izq = ts.map((t): P => [eje(t)[0] - ancho(t), eje(t)[1]])
+  const der = ts.map((t): P => [eje(t)[0] + ancho(t) * 0.8, eje(t)[1] + 4 * t]).reverse()
+  return suavizar([...izq, ...der])
+})()
 const HUMOS = [
   'M0 0C-2-12 5-24-1-38C-7-52-2-64-14-80C-24-92-26-104-40-118',
   'M1-2C5-14-1-26 4-40C9-54 0-66-8-80C-16-94-22-106-32-120',
+  'M-1 0C-6-10 2-22-4-34C-10-46-6-60-18-72C-28-84-34-98-50-110',
 ]
 
 // ---------- Indicador: placa de hielo ----------
@@ -646,7 +677,7 @@ export function aurora(s: Estado, ahoraMs: number): string {
 ${LENA}
 <path d="${DERIVA_CAB}" fill="url(#dc)"/>`)
   const luzSuelo = enCab(`<g${lz} opacity="${E.toFixed(3)}"><g filter="url(#bw)"><path d="M-50 -2H-14L4 26C-14 34-62 34-76 26Z" fill="url(#par)"/><path d="M-90 4C-60 -6 10 -6 40 4C20 14-70 14-90 4Z" fill="#ffb862" fill-opacity=".16"/></g></g>`)
-  const humo = enCab(`<g transform="translate(51 ${CUMBRE_Y - 30})"><g class="hm0" opacity="${humoOpaco(E).toFixed(3)}" filter="url(#bh)">${HUMOS.map((d, i) => `<g class="hm" style="transform:translate(-2px,-8px);${fase(i ? 6.4 : 5.2, 1, i * 2.9)}"><path pathLength="400" d="${d}" fill="none" stroke="url(#hum)" stroke-width="${i ? 6 : 8}" stroke-linecap="round" stroke-dasharray="100 300"/></g>`).join('')}</g></g>`)
+  const humo = enCab(`<g transform="translate(51 ${CUMBRE_Y - 30})"><g class="hm0" opacity="${humoOpaco(E).toFixed(3)}" filter="url(#bh)"><g class="pn" style="${fase(7, 1, 0, 2)}"><path d="${compactar(PENACHO)}" fill="url(#humP)"/></g>${HUMOS.map((d, i) => `<g class="hm" style="transform:translate(-2px,-8px);${fase([5.2, 6.4, 5.8][i]!, 1, i * 1.9)}"><path pathLength="400" d="${d}" fill="none" stroke="url(#hum)" stroke-width="${[9, 7, 6][i]}" stroke-linecap="round" stroke-dasharray="110 290"/></g>`).join('')}</g></g>`)
 
   const fundeC = enCurso(s.contextoMs, ahoraMs, TEXTO_MS) && pct(s.contexto) !== pct(s.contextoTxt)
   const fundeL = enCurso(s.limiteMs, ahoraMs, TEXTO_MS) && pct(s.limite) !== pct(s.limiteTxt)
@@ -664,7 +695,7 @@ ${LENA}
 
   const eventoCielo =
     ev === 'rayo'
-      ? `<g class="rs" ${ret}><path d="${CORT.map((_, k) => (estadoC(k, c).ap > 0.05 ? VELOS[k]!(estadoC(k, c).hs)[2] : '')).join('')}" fill="#ff2a44" fill-opacity=".34" filter="url(#bR)"/></g>`
+      ? `<g class="rs" ${ret}><path d="${CORT.map((_, k) => (estadoC(k, c).ap > 0.05 ? VELOS[k]!(estadoC(k, c).hs)[2] : '')).join('')}" fill="#ff2a44" fill-opacity=".28" filter="url(#bR)"/></g>`
       : ''
 
   const binGrad = (b: number, stops: [number, string, number][]) =>
@@ -696,7 +727,8 @@ ${gradCortinas}
 <linearGradient id="nt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4fdfb"/><stop offset=".55" stop-color="#d6ecee"/><stop offset="1" stop-color="#9fc4cf"/></linearGradient>
 <linearGradient id="luz" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe7ae"/><stop offset="1" stop-color="#ffa646"/></linearGradient>
 <linearGradient id="par" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffbf66" stop-opacity=".75"/><stop offset="1" stop-color="#ffbf66" stop-opacity="0"/></linearGradient>
-<linearGradient id="hum" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#b8ccd6" stop-opacity="0"/><stop offset=".25" stop-color="#b8ccd6" stop-opacity=".55"/><stop offset=".8" stop-color="#b8ccd6" stop-opacity=".18"/><stop offset="1" stop-color="#b8ccd6" stop-opacity="0"/></linearGradient>
+<linearGradient id="humP" x1="0" y1="0" x2="0" y2="-126" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#c8d8e0" stop-opacity=".55"/><stop offset=".45" stop-color="#b8ccd6" stop-opacity=".25"/><stop offset="1" stop-color="#b8ccd6" stop-opacity="0"/></linearGradient>
+<linearGradient id="hum" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#b8ccd6" stop-opacity="0"/><stop offset=".2" stop-color="#c4d6de" stop-opacity=".8"/><stop offset=".75" stop-color="#b8ccd6" stop-opacity=".3"/><stop offset="1" stop-color="#b8ccd6" stop-opacity="0"/></linearGradient>
 <linearGradient id="hielo" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#4f9eae" stop-opacity=".9"/><stop offset=".5" stop-color="#1c5668" stop-opacity=".93"/><stop offset="1" stop-color="#0b2f3d" stop-opacity=".96"/></linearGradient>
 <radialGradient id="ihalo"><stop offset="0" stop-color="#6ff0c4" stop-opacity=".22"/><stop offset="1" stop-color="#6ff0c4" stop-opacity="0"/></radialGradient>
 <linearGradient id="barra" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#36cfa0"/><stop offset="1" stop-color="#a6ffe0"/></linearGradient>
@@ -713,6 +745,7 @@ ${gradCortinas}
 </defs><style>
 .nv{fill:url(#nvA)}.e{animation-name:tw;animation-timing-function:ease-in-out;animation-iteration-count:infinite}@keyframes tw{0%,100%{opacity:.2}50%{opacity:.95}}
 .on{animation-name:on;animation-timing-function:ease-in-out;animation-iteration-count:infinite;animation-direction:alternate}@keyframes on{from{transform:skewX(-2.6deg) translateX(-3px);opacity:1}to{transform:skewX(2.6deg) translateX(3px);opacity:.8}}
+.pn{transform-origin:0 0;animation-name:pn;animation-timing-function:ease-in-out;animation-iteration-count:infinite;animation-direction:alternate}@keyframes pn{from{transform:skewX(-6deg) scaleY(.94)}to{transform:skewX(4deg) scaleY(1.04)}}
 .vl{animation-name:vl;animation-timing-function:ease-in-out;animation-iteration-count:infinite;animation-direction:alternate}@keyframes vl{from{opacity:.86}to{opacity:1}}
 .hm{animation-name:hm;animation-timing-function:ease-out;animation-iteration-count:infinite}@keyframes hm{0%{opacity:0;transform:translate(0,0)}25%{opacity:1}70%{opacity:.7}100%{opacity:0;transform:translate(-12px,-64px)}}
 .fb{opacity:0;animation:fb 1.6s ease-in-out 1 both}@keyframes fb{0%{opacity:0}35%{opacity:.9}100%{opacity:0}}
