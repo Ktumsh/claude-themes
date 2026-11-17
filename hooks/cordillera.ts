@@ -211,20 +211,17 @@ export function cordillera(s: Estado, ahoraMs: number): string {
   const fugaz = (x: number, y: number, desfase: number) =>
     `<g class="fz" style="animation-delay:${retraso(desfase)}"><line x1="${x}" y1="${y}" x2="${x + 150}" y2="${y - 78}" stroke="url(#fzg)" stroke-width="2.6" stroke-linecap="round"/></g>`
   const estela = ev === 'fugaz' ? fugaz(1150, 130, 0.2) : ev === 'cometa' ? fugaz(1150, 120, 0.1) + fugaz(900, 200, 0.6) + fugaz(1350, 250, 1.1) : ''
-  const ret = `style="animation-delay:${retraso()}"`
-  const rayo =
+  const alud =
     ev === 'rayo'
-      ? `<polyline class="ra" ${ret} points="392,206 368,282 386,286 350,352 366,356 ${CIMA[0]},${CIMA[1] + 1}" fill="none" stroke="#f2f5ff" stroke-width="2.6" stroke-linejoin="round"/>` +
-        `<g clip-path="url(#m1)"><g transform="translate(${CIMA[0] - 10} ${CIMA[1] + 22})"><g class="av" style="animation-delay:${retraso(0.3)}"><g filter="url(#polvo)" fill="#e8ebf5"><ellipse rx="13" ry="7"/><ellipse cx="-10" cy="7" rx="11" ry="7"/><ellipse cx="8" cy="9" rx="9" ry="6"/><ellipse cx="-4" cy="14" rx="12" ry="6"/></g></g></g></g>`
+      ? `<g clip-path="url(#m1)"><g transform="translate(${CIMA[0] - 12} ${CIMA[1] + 20})"><path class="se" style="animation-delay:${retraso()}" d="M-5-4L4-6L7 1L1 6L-6 3Z" fill="#eef1fa"/><g transform="rotate(19)"><g class="al" style="animation-delay:${retraso(0.15)}"><path d="M-4 0C-8 60-13 120-19 180C-25 228-36 262-34 286C-30 302-17 302-12 296C-6 308 8 308 12 298C20 306 34 298 31 282C33 258 24 226 18 180C12 120 8 60 4 0Z" fill="url(#alud)" filter="url(#polvo)"/></g></g></g></g>`
       : ''
-  const destello = ev === 'rayo' ? `<rect class="fl" ${ret} width="1600" height="1000" fill="#c9d4ff"/>` : ''
 
   const opVentana = (v: number) => (0.1 + 0.9 * v).toFixed(4)
   if (luzA !== luz) reglas.push(pasoL('xl', `opacity:${opVentana(luzA)}`))
   if (hayTrabajo) reglas.push(pasoT('xt', `opacity:${w0.toFixed(3)}`))
   const ventana = (x: number) => `<circle cx="${x}" cy="-9" r="13" fill="url(#tibia)"/><rect x="${x - 3}" y="-12" width="6" height="6" fill="#ffd58a"/>`
   const luces = `<g class="xl" opacity="${opVentana(luz)}"><ellipse cy="5" rx="50" ry="8" fill="url(#tibia)" opacity=".55"/>${ventana(-14)}</g><g class="xt" opacity="${w1}">${ventana(14)}</g>`
-  const refugio = `<g transform="translate(${HX} ${HY}) scale(1.1)"><rect x="12" y="-38" width="6" height="16" fill="#08070f"/><path d="M-24 6V-17H24V6Z" fill="#191725"/><path d="M-24-5H24M-24-11H24" stroke="#08070f" stroke-opacity=".55"/><rect x="-17" y="-12" width="6" height="6" fill="#08070f"/><rect x="11" y="-12" width="6" height="6" fill="#08070f"/><rect x="-4" y="-13" width="8" height="13" fill="#08070f"/><path d="M-30-15L0-37L30-15Z" fill="#0c0b15"/><path d="M-31-14.5L0-38.5L31-14.5L27.5-13.6L0-34.2L-27.5-13.6Z" fill="#d6daea" fill-opacity=".85"/>${ev === 'rayo' ? `<g class="pc" ${ret}>${luces}</g>` : luces}</g>`
+  const refugio = `<g transform="translate(${HX} ${HY}) scale(1.1)"><rect x="12" y="-38" width="6" height="16" fill="#08070f"/><path d="M-24 6V-17H24V6Z" fill="#191725"/><path d="M-24-5H24M-24-11H24" stroke="#08070f" stroke-opacity=".55"/><rect x="-17" y="-12" width="6" height="6" fill="#08070f"/><rect x="11" y="-12" width="6" height="6" fill="#08070f"/><rect x="-4" y="-13" width="8" height="13" fill="#08070f"/><path d="M-30-15L0-37L30-15Z" fill="#0c0b15"/><path d="M-31-14.5L0-38.5L31-14.5L27.5-13.6L0-34.2L-27.5-13.6Z" fill="#d6daea" fill-opacity=".85"/>${luces}</g>`
 
   const andinistas =
     s.trabajando || hayTrabajo
@@ -272,6 +269,7 @@ ${nieveLetrero}
 <linearGradient id="au" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5fd3b0" stop-opacity="0"/><stop offset=".5" stop-color="#5fd3b0" stop-opacity=".3"/><stop offset="1" stop-color="#8b7ae6" stop-opacity="0"/></linearGradient>
 <linearGradient id="fzg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
 <linearGradient id="madera" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6e472b"/><stop offset="1" stop-color="#4f311c"/></linearGradient>
+<linearGradient id="alud" x1="0" y1="0" x2="0" y2="300" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#e8ebf5" stop-opacity=".25"/><stop offset=".75" stop-color="#e8ebf5" stop-opacity=".85"/><stop offset="1" stop-color="#f4f6fb"/></linearGradient>
 <filter id="polvo" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="3"/></filter>
 ${CAPAS.map(k => `<path id="s${k.id}" d="${k.d}"/><clipPath id="m${k.id}"><use href="#s${k.id}"/></clipPath>`).join('')}
 </defs><style>
@@ -281,10 +279,8 @@ ${CAPAS.map(k => `<path id="s${k.id}" d="${k.d}"/><clipPath id="m${k.id}"><use h
 .co{fill:#fff;opacity:.85;animation-name:co;animation-timing-function:linear;animation-iteration-count:infinite}@keyframes co{to{transform:translate(var(--dx),1060px)}}
 .an{animation-name:an;animation-timing-function:linear;animation-iteration-count:infinite}@keyframes an{${KF_SENDA}}
 .fz{opacity:0;animation:fz 1.6s ease-out 1 forwards}@keyframes fz{0%{opacity:0;transform:translate(0,0)}15%{opacity:1}100%{opacity:0;transform:translate(-460px,240px)}}
-.fl{opacity:0;animation:fl 1.4s 1}@keyframes fl{0%{opacity:0}10%{opacity:.18}20%{opacity:0}35%{opacity:.12}50%,100%{opacity:0}}
-.ra{opacity:0;animation:ra 1.4s 1}@keyframes ra{0%{opacity:0}10%{opacity:1}20%{opacity:0}35%{opacity:.8}50%,100%{opacity:0}}
-.av{opacity:0;animation:av 2.3s ease-in 1 forwards}@keyframes av{0%{opacity:0;transform:scale(.4)}12%{opacity:.9}100%{opacity:0;transform:translate(-74px,240px) scale(2.1)}}
-.pc{animation:pc 2.2s 1 forwards}@keyframes pc{0%{opacity:1}6%{opacity:0}9%{opacity:1}13%,58%{opacity:0}70%,100%{opacity:1}}
+.se{opacity:0;animation:se .9s ease-in 1 forwards}@keyframes se{0%{opacity:1;transform:translate(0,0) rotate(0)}100%{opacity:0;transform:translate(-30px,110px) rotate(140deg)}}
+.al{opacity:0;transform-origin:0 0;animation:al 2.6s cubic-bezier(.45,0,.75,1) 1 forwards}@keyframes al{0%{opacity:0;transform:scale(.5,.04)}10%{opacity:.95}62%{opacity:.85;transform:scale(1,1)}100%{opacity:0;transform:scale(1.4,1.1)}}
 .et{font-family:'Segoe UI',system-ui,sans-serif;font-size:14px;letter-spacing:1.5px;fill:#e6cfa6}.va{font-family:'Segoe UI',system-ui,sans-serif;font-size:24px;font-weight:700;fill:#fff3da;text-anchor:end}
 ${reglas.join('')}
 ${ESQUINA}
@@ -295,8 +291,8 @@ ${ESQUINA}
 ${estrellas}${estela}
 <circle class="xh" cx="1330" cy="170" r="120" fill="url(#halo)" opacity="${(0.25 + 0.75 * luz).toFixed(4)}"/><g transform="translate(1330 170)"><circle r="44" fill="#22263b"/><g opacity=".08">${LUNA}</g></g><g mask="url(#fase)"><g transform="translate(1330 170)">${LUNA}</g></g>
 ${lejana}<rect y="540" width="1600" height="180" fill="url(#bl)"/>
-${macizo}${andinistas}${rayo}<rect y="600" width="1600" height="300" fill="url(#bm)"/>
+${macizo}${andinistas}${alud}<rect y="600" width="1600" height="300" fill="url(#bm)"/>
 <g class="jr" style="${fase(120, 1, 0, 2)}" opacity=".7"><ellipse cx="520" cy="752" rx="230" ry="16" fill="url(#jiron)"/><ellipse cx="830" cy="728" rx="170" ry="11" fill="url(#jiron)"/><ellipse cx="1150" cy="744" rx="210" ry="14" fill="url(#jiron)"/></g>
-${cercana}<g fill="#05050a">${ARAUCARIAS}</g>${refugio}${destello}${coposHtml}${letrero}
+${cercana}<g fill="#05050a">${ARAUCARIAS}</g>${refugio}${coposHtml}${letrero}
 </svg>`
 }
