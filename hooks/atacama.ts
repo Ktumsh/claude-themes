@@ -211,10 +211,10 @@ const LOMA: P[] = [[960, 714], [1010, 702], [1060, 688], [1104, 672], [1140, 654
 const ARISTAS_L: Record<string, P[]> = {
   ini: [[960, 714], [960, 724]],
   a1: [[1140, 654], [1128, 678], [1118, 702], [1108, 724]],
-  a2: [[1220, 596], [1206, 626], [1194, 660], [1184, 694], [1170, 724]],
-  a3: [[1258, 558], [1252, 594], [1242, 632], [1236, 676], [1224, 724]],
-  a4: [[1458, 563], [1470, 600], [1476, 644], [1488, 690], [1494, 724]],
-  a5: [[1544, 584], [1548, 630], [1558, 680], [1562, 724]],
+  a2: [[1220, 596], [1196, 628], [1170, 664], [1144, 700], [1124, 724]],
+  a3: [[1258, 558], [1240, 596], [1222, 640], [1204, 684], [1188, 724]],
+  a4: [[1458, 563], [1484, 600], [1506, 644], [1530, 690], [1546, 724]],
+  a5: [[1544, 584], [1566, 630], [1590, 680], [1606, 724]],
   fin: [[1720, 606], [1720, 724]],
 }
 const caraLoma = (a: string, b: string) => {
@@ -250,15 +250,15 @@ const RENDIJA = `<path d="M${MX - 3} 535V516Q${MX} 514.4 ${MX + 3} 516V535Z" fil
 // Laguna del salar: crece con el contexto y refleja la cordillera y el resplandor rojizo del horizonte.
 const LX = 1500
 const LY = 760
-const NIVELES = 12
+const NIVELES = 24
 const [la, lb, lc] = [n(0, 6), n(0, 6), n(0, 6)]
 const orilla = (k: number, mas = 0) => {
-  const e = 0.16 + (0.84 * k) / (NIVELES - 1)
-  const [rx, ry] = [1200 * e + mas, 44 * (0.4 + 0.6 * e) + mas * 0.14]
+  const e = k / (NIVELES - 1)
+  const [rx, ry] = [200 + 1230 * e + mas, 44 * (0.4 + 0.6 * e) + mas * 0.14]
   return suavizar(
     Array.from({ length: 30 }, (_, i): P => {
       const a = (i / 30) * Math.PI * 2
-      const f = 1 + 0.12 * Math.sin(3 * a + la) + 0.07 * Math.sin(5 * a + lb) + 0.04 * Math.sin(9 * a + lc)
+      const f = 1 + 0.12 * Math.sin(3 * a + la) + 0.06 * Math.sin(5 * a + lb) + 0.015 * Math.sin(9 * a + lc)
       return [LX + rx * f * Math.cos(a), LY + ry * f * Math.sin(a)]
     }),
   )
@@ -270,7 +270,7 @@ const ESTRELLAS_L = puntos(Array.from({ length: 46 }, (): P => [n(260, 1600), n(
 const lente = (x: number, y: number, w: number, h: number) => `M${f1(x - w)} ${f1(y)}Q${f1(x)} ${f1(y - h)} ${f1(x + w)} ${f1(y)}Q${f1(x)} ${f1(y + h)} ${f1(x - w)} ${f1(y)}Z`
 const ONDAS_L = Array.from({ length: 16 }, () => lente(n(260, 1600), n(716, 806), n(16, 110), n(0.5, 1.1))).join('')
 const ANILLO = `${lente(0, 0, 60, 6)}${lente(0, 0, 56, 4.6)}`
-const POLVO_SAL = SAL_K.filter((p, i) => i > 0 && i < SAL_K.length - 1 && p[1] < SAL_K[i - 1]![1] && p[1] < SAL_K[i + 1]![1] && p[1] < 670).map(([x, y], i) => ({ x, y, d: n(0.1, 0.7), dx: n(8, 22) * (i % 2 ? 1 : -0.6), m: mancha([0, 0], 0, n(22, 36), n(11, 16), 9, 0.25) }))
+const POLVO_SAL = SAL_K.filter((p, i) => i > 0 && i < SAL_K.length - 1 && p[1] < SAL_K[i - 1]![1] && p[1] < SAL_K[i + 1]![1] && p[1] < 670).map(([x, y], i) => ({ x, y, d: n(0.1, 0.7), dx: n(8, 22) * (i % 2 ? 1 : -0.6), m: mancha([0, 0], 0, n(40, 60), n(9, 13), 10, 0.3) }))
 
 // Costra del salar: terrones de sal irregulares y charcos que reflejan el cielo, en perspectiva sobre el suelo.
 const F = 800
@@ -376,7 +376,7 @@ export function atacama(s: Estado, ahoraMs: number): string {
     : ''
 
   const ret = `style="animation-delay:${retraso()}"`
-  const satelite = ev === 'fugaz' ? `<g transform="translate(1160 300)"><g class="sa" ${ret}><g class="sf" ${ret}><circle r="10" fill="url(#hs)"/></g><circle r="1.4" fill="#f4f1ff"/></g></g>` : ''
+  const satelite = ev === 'fugaz' ? `<g transform="translate(170 330)"><g class="sa" ${ret}><g class="sf" ${ret}><circle r="10" fill="url(#hs)"/></g><circle r="1.4" fill="#f4f1ff"/></g></g>` : ''
   const L_BOLIDO = 392
   const bolido =
     ev === 'cometa'
@@ -385,8 +385,8 @@ export function atacama(s: Estado, ahoraMs: number): string {
   const destello = ev === 'cometa' ? `<rect class="bg" ${ret} width="1600" height="1000" fill="#cfeedd" fill-opacity=".07"/>` : ''
   const temblor = ev === 'rayo'
   const sismo = temblor
-    ? POLVO_SAL.map(p => `<g transform="translate(${p.x} ${p.y + 6})"><path class="pv" style="--dx:${f1(p.dx)}px;animation-delay:${retraso(p.d)}" d="${p.m}" fill="url(#pol)" filter="url(#fpv)"/></g>`).join('') +
-      `<g clip-path="url(#lg${nL})">${[0, 0.35, 0.7].map(d => `<g transform="translate(${LX - 60} ${LY + 4})"><path class="an" style="animation-delay:${retraso(0.25 + d)}" d="${ANILLO}" fill="#f0c8b8" fill-opacity=".35" fill-rule="evenodd"/></g>`).join('')}</g>`
+    ? `<g class="pv" style="animation-delay:${retraso(0.15)}">${POLVO_SAL.map(p => `<path transform="translate(${p.x} ${p.y + 14})" d="${p.m}" fill="url(#pol)"/>`).join('')}</g>` +
+      `<g>${[0, 0.35, 0.7].map(d => `<g transform="translate(${LX - 60} ${LY + 4})"><path class="an" style="animation-delay:${retraso(0.25 + d)}" d="${ANILLO}" fill="#f0c8b8" fill-opacity=".35" fill-rule="evenodd"/></g>`).join('')}</g>`
     : ''
 
   const fundeC = enCurso(s.contextoMs, ahoraMs, TEXTO_MS) && pct(s.contexto) !== pct(s.contextoTxt)
@@ -398,7 +398,7 @@ export function atacama(s: Estado, ahoraMs: number): string {
   const remache = (x: number, y: number) =>
     `<circle cx="${x}" cy="${y}" r="3.6" fill="#9aa2a6" stroke="#5a2a14" stroke-width="1.4"/><circle cx="${x - 1}" cy="${y - 1}" r="1.3" fill="#e4e8ea"/><path d="M${x} ${y + 4}v8" stroke="#7a3a1c" stroke-opacity=".6" stroke-width="1.8"/>`
   const abrazadera = (y: number) => `<rect x="107" y="${y}" width="24" height="9" rx="2" fill="#4f565c" stroke="#2a2e32"/><circle cx="112" cy="${y + 4.5}" r="1.8" fill="#aab0b4"/><circle cx="126" cy="${y + 4.5}" r="1.8" fill="#aab0b4"/>`
-  const indicador = `<g class="ind"><rect x="111" y="8" width="16" height="168" fill="url(#zn)"/>${abrazadera(104)}${abrazadera(130)}<path d="M113 150v26M124 156v20" stroke="#7a3a1c" stroke-opacity=".35" stroke-width="3"/><path d="M62 176C84 169 104 169 119 171C136 169 160 169 182 176Z" fill="#a69aa4" fill-opacity=".5"/><g transform="rotate(-1.2 126 50)"><rect x="2" y="2" width="248" height="96" rx="7" fill="url(#es)" stroke="#4a2a18" stroke-width="3"/><g clip-path="url(#pl)">${DESTENIDO}${BORDES}</g><path d="${RAYAS}" stroke="#d8e6e0" stroke-opacity=".2" stroke-width="1.2" fill="none"/><rect x="15" y="15" width="222" height="70" rx="4" fill="none" stroke="#f1e8cf" stroke-opacity=".7" stroke-width="2"/><path d="M20 50C80 48 160 52 232 50" stroke="#f1e8cf" stroke-opacity=".35" stroke-width="1.5" fill="none"/>${remache(8, 8)}${remache(244, 8)}${remache(8, 90)}${remache(244, 90)}<text x="26" y="37" class="et">${etq.contexto}</text>${valor(40, s.contexto, s.contextoTxt, 0, fundeC)}<text x="26" y="72" class="et">${etq.limite}</text>${valor(75, s.limite, s.limiteTxt, 1, fundeL)}</g></g>`
+  const indicador = `<g class="ind"><g${temblor ? ` class="tm" ${ret}` : ''}><rect x="111" y="8" width="16" height="168" fill="url(#zn)"/>${abrazadera(104)}${abrazadera(130)}<path d="M113 150v26M124 156v20" stroke="#7a3a1c" stroke-opacity=".35" stroke-width="3"/><path d="M62 176C84 169 104 169 119 171C136 169 160 169 182 176Z" fill="#a69aa4" fill-opacity=".5"/><g transform="rotate(-1.2 126 50)"><rect x="2" y="2" width="248" height="96" rx="7" fill="url(#es)" stroke="#4a2a18" stroke-width="3"/><g clip-path="url(#pl)">${DESTENIDO}${BORDES}</g><path d="${RAYAS}" stroke="#d8e6e0" stroke-opacity=".2" stroke-width="1.2" fill="none"/><rect x="15" y="15" width="222" height="70" rx="4" fill="none" stroke="#f1e8cf" stroke-opacity=".7" stroke-width="2"/><path d="M20 50C80 48 160 52 232 50" stroke="#f1e8cf" stroke-opacity=".35" stroke-width="1.5" fill="none"/>${remache(8, 8)}${remache(244, 8)}${remache(8, 90)}${remache(244, 90)}<text x="26" y="37" class="et">${etq.contexto}</text>${valor(40, s.contexto, s.contextoTxt, 0, fundeC)}<text x="26" y="72" class="et">${etq.limite}</text>${valor(75, s.limite, s.limiteTxt, 1, fundeL)}</g></g></g>`
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice"><defs>
 <linearGradient id="cielo" x1="0" y1="0" x2="0" y2="${HZ}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#05040a"/><stop offset=".4" stop-color="#0e0a18"/><stop offset=".72" stop-color="#22121e"/><stop offset=".9" stop-color="#3c1c24"/><stop offset="1" stop-color="#562a2a"/></linearGradient>
@@ -432,7 +432,7 @@ export function atacama(s: Estado, ahoraMs: number): string {
 <linearGradient id="es" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#436f70"/><stop offset="1" stop-color="#2b4d50"/></linearGradient><clipPath id="pl"><rect x="2" y="2" width="248" height="96" rx="7"/></clipPath>
 <linearGradient id="zn" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7d848a"/><stop offset=".4" stop-color="#d3d8db"/><stop offset="1" stop-color="#6f777e"/></linearGradient>
 <linearGradient id="agua" x1="0" y1="704" x2="0" y2="820" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#b45a4c"/><stop offset=".3" stop-color="#7a3a3a"/><stop offset="1" stop-color="#3a1c24"/></linearGradient>
-<radialGradient id="pol"><stop offset="0" stop-color="#a87462" stop-opacity=".6"/><stop offset="1" stop-color="#a87462" stop-opacity="0"/></radialGradient>
+<radialGradient id="pol"><stop offset="0" stop-color="#8a5a48" stop-opacity=".55"/><stop offset="1" stop-color="#8a5a48" stop-opacity="0"/></radialGradient>
 <filter id="fpv" x="-.5" y="-.5" width="2" height="2"><feGaussianBlur stdDeviation="3"/></filter>
 <g id="refl"><rect x="-20" y="690" width="1640" height="140" fill="url(#agua)"/><g transform="matrix(1 0 0 -1 0 1414)" opacity=".6"><use href="#vol" fill="#24121a"/><use href="#sal" fill="#4a2420"/><use href="#lom" fill="#2c1618"/></g><path class="pt" d="${ESTRELLAS_L}" stroke="#f6e8ec" stroke-opacity=".65" stroke-width="1.2"/><path d="${ONDAS_L}" fill="#ffd8c8" fill-opacity=".22"/></g>
 <filter id="fz" x="-2" y="-.05" width="5" height="1.1"><feGaussianBlur stdDeviation="3"/></filter>
@@ -442,16 +442,16 @@ export function atacama(s: Estado, ahoraMs: number): string {
 .pt{fill:none;stroke-linecap:round}
 .lz,.lp{animation-timing-function:ease-in-out;animation-iteration-count:infinite;animation-direction:alternate}.lz{animation-name:lz}.lp{animation-name:lp}
 @keyframes lz{from{transform:rotate(-1.6deg)}to{transform:rotate(1.6deg)}}@keyframes lp{from{opacity:.55}to{opacity:1}}
-.sa{opacity:0;animation:sa 2.6s linear 1 both}@keyframes sa{0%{opacity:0;transform:translate(0,0)}22%{opacity:.8}78%{opacity:.8}100%{opacity:0;transform:translate(260px,-74px)}}
+.sa{opacity:0;animation:sa 2.6s linear 1 both}@keyframes sa{0%{opacity:0;transform:translate(0,0)}22%{opacity:.8}78%{opacity:.8}100%{opacity:0;transform:translate(270px,-80px)}}
 .sf{opacity:0;animation:sf 2.6s ease-in-out 1 both}@keyframes sf{0%,32%{opacity:0;transform:scale(.4)}50%{opacity:1;transform:scale(1.3)}68%,100%{opacity:0;transform:scale(.4)}}
 .bx{animation:bx 2.7s linear 1 both}@keyframes bx{0%{transform:translateX(0)}46%,100%{transform:translateX(${L_BOLIDO}px)}}
 .bs{opacity:0;animation:bs 2.7s linear 1 both}@keyframes bs{0%{opacity:0;transform:scale(.5)}6%{opacity:1;transform:scale(.8)}40%{opacity:1;transform:scale(1)}47%{opacity:1;transform:scale(2.2)}56%,100%{opacity:0;transform:scale(.6)}}
 .bt{opacity:0;animation:bt 2.7s linear 1 both}@keyframes bt{0%{opacity:.9;transform:scaleX(0)}46%{opacity:.9;transform:scaleX(1)}60%{opacity:.6;transform:scaleX(1)}100%{opacity:0;transform:scaleX(1)}}
 .bf{opacity:0;animation:bf 2.7s ease-out 1 both}@keyframes bf{0%,46%{opacity:0;transform:translate(0,0)}48%{opacity:1;transform:translate(0,0)}76%,100%{opacity:0;transform:translate(var(--dx),var(--dy))}}
 .bg{opacity:0;animation:bg 2.7s linear 1 both}@keyframes bg{0%,40%{opacity:0}48%{opacity:1}72%,100%{opacity:0}}
-.tm{animation:tm 2.4s linear 1 both}@keyframes tm{0%,60%,100%{transform:translate(0,0)}4%{transform:translate(-4px,1px)}8%{transform:translate(4px,-1px)}12%{transform:translate(-3px,1px)}17%{transform:translate(3px,0)}23%{transform:translate(-2px,1px)}30%{transform:translate(2px,-1px)}39%{transform:translate(-1px,0)}48%{transform:translate(1px,0)}}
-.pv{opacity:0;animation:pv 1.9s ease-out 1 both}@keyframes pv{0%{opacity:0;transform:translate(0,0) scale(.4)}25%{opacity:.75}100%{opacity:0;transform:translate(var(--dx),-28px) scale(1.7)}}
-.an{opacity:0;animation:an 1.6s ease-out 1 both}@keyframes an{0%{opacity:0;transform:scale(.2)}15%{opacity:1}100%{opacity:0;transform:scale(3)}}
+.tm{transform-origin:119px 176px;animation:tm 2.4s linear 1 both}@keyframes tm{0%,62%,100%{transform:rotate(0)}5%{transform:rotate(-2.2deg)}10%{transform:rotate(2deg)}16%{transform:rotate(-1.6deg)}23%{transform:rotate(1.3deg)}31%{transform:rotate(-.9deg)}40%{transform:rotate(.6deg)}50%{transform:rotate(-.3deg)}}
+.pv{opacity:0;animation:pv 2.2s ease-out 1 both}@keyframes pv{0%{opacity:0;transform:translateY(6px)}25%{opacity:.85}100%{opacity:0;transform:translateY(-14px)}}
+.an{opacity:0;animation:an 1.6s ease-out 1 both}@keyframes an{0%{opacity:0;transform:scale(.2)}15%{opacity:1}100%{opacity:0;transform:scale(2.3)}}
 .et{font:700 13px ${ET_FONT};letter-spacing:1.6px;fill:#efe6cf}.va{font:800 22px ${ET_FONT};fill:#fbf3dc;text-anchor:end}
 ${reglas.join('')}
 ${ESQUINA}
@@ -462,7 +462,7 @@ ${ESQUINA}
 <path class="pt" d="${CAMPO[0]}" stroke="#d8dcf0" stroke-opacity=".5" stroke-width=".8"/><path class="pt" d="${CAMPO[1]}" stroke="#eef0ff" stroke-opacity=".7" stroke-width="1.2"/>
 <g class="xv" opacity="${vMW.toFixed(4)}"><g mask="url(#mmw)"><rect x="-200" y="-200" width="2000" height="900" fill="url(#mwg)" fill-opacity=".3"/><rect x="900" y="150" width="760" height="560" fill="url(#bul)"/><g class="pt" stroke="#fff">${COPIAS.map((t, i) => `<use href="#${i % 4 === 3 ? 'gb' : 'gr'}" transform="${t}" stroke-width="${i % 4 === 3 ? 1.6 : 1.1}"/>`).join('')}</g></g></g>
 ${titilan}${satelite}${bolido}
-<g${temblor ? ` class="tm" ${ret}` : ''}><use href="#vol" fill="url(#gv)"/><g clip-path="url(#cvol)"><path d="${LUZ_V}" fill="url(#lv)"/><path d="${SURCOS}" fill="#0a0608" fill-opacity=".22"/><path d="${NIEVE}" fill="#e6d6d6" fill-opacity=".35"/></g>
+<g><use href="#vol" fill="url(#gv)"/><g clip-path="url(#cvol)"><path d="${LUZ_V}" fill="url(#lv)"/><path d="${SURCOS}" fill="#0a0608" fill-opacity=".22"/><path d="${NIEVE}" fill="#e6d6d6" fill-opacity=".35"/></g>
 <rect y="560" width="1600" height="160" fill="url(#bru)"/>
 <use href="#sal" fill="url(#gs0)"/><g clip-path="url(#csal)"><path d="${ESCARPES}" fill="#0e0608" fill-opacity=".45"/><path d="${VETAS}" fill="#e2d8d4" fill-opacity=".38"/></g>
 <use href="#lom" fill="url(#gl)"/><g clip-path="url(#clom)">${CARAS_LOMA.map(f => `<path d="${f.d}" fill="${f.fill}" fill-opacity="${f.op}"/>`).join('')}</g>
