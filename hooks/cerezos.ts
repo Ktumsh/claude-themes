@@ -416,8 +416,8 @@ ${RACIMOS.map((h, i) => `<g id="r${i}">${h}</g>`).join('')}${VARIANTES}
 .rm{animation:rm 2.4s cubic-bezier(.3,.2,.5,1) 1 forwards}@keyframes rm{from{transform:translate(0,0)}to{transform:translate(150px,-380px)}}
 .rg{animation:rg 2.4s linear 1 forwards}@keyframes rg{from{transform:rotate(0)}to{transform:rotate(600deg)}}
 .rs{opacity:0;animation:rs 2.4s ease-out 1 forwards}@keyframes rs{0%{opacity:0;transform:scale(.4)}15%{opacity:.95}65%{opacity:.8}100%{opacity:0;transform:scale(2.2)}}
-.cl{opacity:0;animation:cl 2.8s cubic-bezier(.35,.1,.6,1) 1 forwards}@keyframes cl{0%{opacity:0;transform:translate(0,0) scale(1)}12%{opacity:1}70%{opacity:.95}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.4)}}
-.cw{animation:cw 2.8s ease-in-out 1 forwards}@keyframes cw{0%,50%,100%{transform:rotate(0)}25%{transform:rotate(6deg)}75%{transform:rotate(-6deg)}}
+.cl{opacity:0;animation:cl 2s cubic-bezier(.35,.1,.6,1) 1 forwards}@keyframes cl{0%{opacity:0;transform:translate(0,0) scale(1)}12%{opacity:1}70%{opacity:.95}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.4)}}
+.cw{animation:cw 2s ease-in-out 1 forwards}@keyframes cw{0%,50%,100%{transform:rotate(0)}25%{transform:rotate(6deg)}75%{transform:rotate(-6deg)}}
 .pb{opacity:0;animation:pb 2.2s cubic-bezier(.2,.7,.4,1) 1 forwards}@keyframes pb{0%{opacity:0;transform:translate(0,0)}12%{opacity:1}70%{opacity:.9}100%{opacity:0;transform:translate(var(--dx),var(--dy))}}
 .vd{animation:vd 1.9s cubic-bezier(.4,.1,.7,.9) 1 forwards}@keyframes vd{from{transform:translate(0,0)}to{transform:translate(2140px,-60px)}}
 .ro{opacity:0;animation:ro 2.2s 1}@keyframes ro{0%{opacity:0}15%{opacity:.5}60%{opacity:.25}100%{opacity:0}}

@@ -165,7 +165,7 @@ export const register: Register = (on, options) => {
   for (const command of ['tema', 'theme']) {
     on('command.run', { command }, async ($, e) => {
       const i = await idioma($, options.language)
-      const arg = e.args.trim().toLowerCase()
+      const arg = e.args.trim().toLowerCase().replace(/\s+/g, '-')
       if (arg === '') {
         await abrirPanel($, i)
         return {}

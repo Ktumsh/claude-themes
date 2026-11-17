@@ -45,7 +45,6 @@ const mancha = (cx: number, cy: number, rx: number, ry: number, k = 8, desv = 0.
     }),
   )
 
-// Nube con base en y=0: domos elípticos de tamaño muy desigual, textura menuda encima y base con jirones.
 function nube(w: number, h: number, pico: number, plano = 1) {
   const xp = w * pico
   const env = (x: number) => Math.pow(Math.max(0, 1 - ((x - xp) / (x < xp ? xp : w - xp)) ** 2), 0.7)
@@ -376,7 +375,7 @@ ${ev === 'rayo' ? `<linearGradient id="nrF" x1="0" y1="62" x2="0" y2="118" gradi
 .px{animation:px 1.3s linear 1 both}@keyframes px{from{transform:translateX(1238px)}to{transform:translateX(1304px)}}
 .py{animation:py 1.3s 1 both}@keyframes py{0%{transform:translateY(726px);animation-timing-function:cubic-bezier(.2,.6,.4,1)}50%{transform:translateY(664px);animation-timing-function:cubic-bezier(.6,0,.8,.4)}100%{transform:translateY(728px)}}
 .pr{animation:pr 1.3s linear 1 both}@keyframes pr{from{transform:rotate(-60deg)}to{transform:rotate(60deg)}}
-.ar{fill:none;stroke:#c6d2f5;stroke-width:1.2;transform-box:fill-box;transform-origin:center;animation:ar 1.5s ease-out 1 both}@keyframes ar{0%{opacity:0;transform:scale(.1)}12%{opacity:.8}100%{opacity:0;transform:scale(1)}}
+.ar{fill:none;stroke:#c6d2f5;stroke-width:1.2;transform-box:fill-box;transform-origin:center;animation:ar 1.2s ease-out 1 both}@keyframes ar{0%{opacity:0;transform:scale(.1)}12%{opacity:.8}100%{opacity:0;transform:scale(1)}}
 .go{fill:#d6e0ff;animation:go .8s ease-out 1 both}@keyframes go{0%{opacity:0;transform:translate(0,0)}10%{opacity:1}50%{transform:translate(calc(var(--dx)*.6),-18px)}100%{opacity:0;transform:translate(var(--dx),4px)}}
 .hl{transform-box:fill-box;transform-origin:center;animation:hl 2.7s ease-out 1 both}@keyframes hl{0%{opacity:0;transform:scale(.8)}30%{opacity:1;transform:scale(1)}70%{opacity:.85}100%{opacity:0;transform:scale(1.04)}}
 .me{animation:me 1.1s ease-out 1 both}@keyframes me{0%{opacity:0;transform:translate(0,0)}15%{opacity:1}100%{opacity:0;transform:translate(-300px,156px)}}

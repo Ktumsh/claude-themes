@@ -361,7 +361,7 @@ export function lavanda(s: Estado, ahoraMs: number): string {
       pasoC('xs1', `d:path("${antes.esp[1]}")`),
       pasoC('xo', `opacity:${opFlor(cA)}`),
       pasoC('xp', `opacity:${opEsp(cA)}`),
-      pasoC('xm', `transform:scaleY(${(altoMata(cA) / altoMata(c)).toFixed(4)})`),
+      pasoC('xm', `transform:scaleY(${altoMata(cA).toFixed(4)})`),
     )
   }
 

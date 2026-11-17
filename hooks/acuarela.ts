@@ -168,6 +168,10 @@ const ESQUINA = esquina('ind', 132)
 const visible = (t: number, c: number) => sm(c, t - 0.03, t + 0.04)
 const tamano = (t: number, c: number) => (c <= t - 0.03 ? 0 : 0.2 + 0.95 * sm(c, t, t + 0.45))
 
+const TINTE_ROSA = mancha(-14, -72, 30, 16, 0.3, 0.3, 9)
+const TINTE_AZUL = mancha(18, -36, 26, 13, -0.2, 0.3, 9)
+const FONDO_IND = mancha(140, 50, 210, 92, 0.05, 0.1, 10)
+
 export function acuarela(s: Estado, ahoraMs: number): string {
   const etq = etiquetas(s)
   const fase = relojFase(s, ahoraMs)
@@ -259,7 +263,7 @@ export function acuarela(s: Estado, ahoraMs: number): string {
   const pincelVivo = ev === 'cometa' ? `<g class="pc" style="transform-origin:20px -12px;${con(0)}">${pincel}</g>` : pincel
   const jarra = `<g transform="translate(${JARRA[0]} ${JARRA[1]})"><g${ev === 'rayo' ? ` class="vu" style="transform-origin:-60px 0;${con(0)}"` : ''}>
 <path d="M-60 -205V-8Q-60 6 0 6Q60 6 60 -8V-205Z" fill="#c6d2e6" fill-opacity=".05"/>${pincelVivo}
-<path d="M-57 -118V-7Q-57 3 0 3Q57 3 57 -7V-118Z" fill="url(#agua)"/><path d="${mancha(-14, -72, 30, 16, 0.3, 0.3, 9)}" fill="#ee6a9a" fill-opacity=".16"/><path d="${mancha(18, -36, 26, 13, -0.2, 0.3, 9)}" fill="#5d80f2" fill-opacity=".2"/>
+<path d="M-57 -118V-7Q-57 3 0 3Q57 3 57 -7V-118Z" fill="url(#agua)"/><path d="${TINTE_ROSA}" fill="#ee6a9a" fill-opacity=".16"/><path d="${TINTE_AZUL}" fill="#5d80f2" fill-opacity=".2"/>
 <ellipse cx="0" cy="-118" rx="57" ry="9" fill="#9cc0d6" fill-opacity=".22" stroke="#d6e8f4" stroke-opacity=".45" stroke-width="1.2"/>${ondas}
 <path d="M-60 -205V-8Q-60 6 0 6Q60 6 60 -8V-205" fill="none" stroke="#c6d2e6" stroke-opacity=".5" stroke-width="2.2"/><path d="M-56 -4Q0 12 56 -4" stroke="#c6d2e6" stroke-opacity=".3" stroke-width="5" fill="none"/>
 <ellipse cx="0" cy="-205" rx="60" ry="10" fill="none" stroke="#dbe5f3" stroke-opacity=".6" stroke-width="2"/>
@@ -284,7 +288,7 @@ export function acuarela(s: Estado, ahoraMs: number): string {
       const d = 0.55 + i * 0.165
       return `<g transform="translate(${l.x} ${l.y})"><g class="wa" style="animation-duration:${(2.75 - d).toFixed(3)}s;${con(d)}"><path d="${l.cuerpo}" fill="url(#w${l.c})" stroke="${aclara(BASE[l.c]!, 0.5)}" stroke-opacity=".5" stroke-width="1.6"/><path d="${l.flor}" fill="url(#w${l.c})"/></g></g>`
     }).join('')
-    const salpica = SALPICADURA.map((p, j) => `<circle class="sp" cx="1436" cy="274" r="${p.r}" fill="${aclara(BASE[p.c]!, 0.15)}" style="--dx:${p.dx}px;--dy:${p.dy}px;${con(1.55 + j * 0.012)}"/>`).join('')
+    const salpica = SALPICADURA.map((p, j) => `<circle class="sp" cx="1436" cy="274" r="${p.r}" fill="${aclara(BASE[p.c]!, 0.15)}" style="--dx:${p.dx}px;--dy:${p.dy}px;${con(1.48 + j * 0.012)}"/>`).join('')
     evento = `<ellipse class="gl" style="${con(0.6)}" cx="1300" cy="262" rx="260" ry="130" fill="url(#cg)"/>${lavado}${salpica}`
   } else if (ev === 'rayo') {
     defsEvento = `<radialGradient id="rm" fx=".46" fy=".44"><stop offset="0" stop-color="#5e0c1a" stop-opacity=".42"/><stop offset=".7" stop-color="#761222" stop-opacity=".58"/><stop offset=".93" stop-color="#9c2334" stop-opacity=".78"/><stop offset="1" stop-color="#761222" stop-opacity=".3"/></radialGradient>
@@ -313,7 +317,7 @@ export function acuarela(s: Estado, ahoraMs: number): string {
 <g transform="translate(2 ${y + 22})"><path${mueve ? ` class="xs${i}"` : ''} d="${TRAZO_IND}" fill="url(#sw${i})" style="transform-origin:0 0;transform:scaleX(${f01(v)})"/><path d="M-2 21C50 22.5 130 20 204 21.5M0 18V24M102 18.5V23.5M202 18V24" stroke="#b9b5c9" stroke-opacity=".45" stroke-width="1.1" fill="none" stroke-linecap="round"/></g>
 <text x="222" y="${y + 40}" class="iv${cruce ? ` xi${i}` : ''}">${pct(v)}</text>${cruce ? `<text x="222" y="${y + 40}" class="iv xo${i}" opacity="0">${pct(txtAntes)}</text>` : ''}`
   }
-  const indicador = `<g class="ind"><path d="${mancha(140, 50, 210, 92, 0.05, 0.1, 10)}" fill="url(#fi)"/>${fila(0, etq.contexto, s.contexto, s.contextoTxt, 0, mueveC, fundeC)}${fila(56, etq.limite, s.limite, s.limiteTxt, 1, mueveL, fundeL)}</g>`
+  const indicador = `<g class="ind"><path d="${FONDO_IND}" fill="url(#fi)"/>${fila(0, etq.contexto, s.contexto, s.contextoTxt, 0, mueveC, fundeC)}${fila(56, etq.limite, s.limite, s.limiteTxt, 1, mueveL, fundeL)}</g>`
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice"><defs>
 <radialGradient id="papel" cx="820" cy="460" r="1000" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#1c1c2a"/><stop offset=".6" stop-color="#14141e"/><stop offset="1" stop-color="#0b0b11"/></radialGradient>
