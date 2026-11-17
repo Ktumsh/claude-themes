@@ -51,7 +51,7 @@ const tema = (id: keyof typeof TEXTOS.en.temas, escena: Tema['escena'], p: Palet
       escena,
       look: {
         colors: theme,
-        backdrop: { scene: id, glass: { blur: 18, tint: p.tinte, opacity: 0.6 } },
+        backdrop: { scene: id, glass: { blur: 12, tint: p.tinte, opacity: 0.45 } },
         overrideColorScheme: 'dark',
       },
       problems,

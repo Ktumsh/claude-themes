@@ -23,7 +23,7 @@ Each scene answers the same signals in its own way. Events last under three seco
 | **Ocean** (`oceano`) | The water rises | The plankton fades | Currents speed up, more fish and bubbles | A dolphin leaps | A whale tail breaks the surface | A shark passes under a red tint |
 | **Neon** (`neon`) | The windows light up | The signs lose power and flicker | More traffic and heavier rain | A train passes | Fireworks | Lightning and the signs black out |
 | **Volcano** (`volcan`) | The lava grows | Ash covers the sky | More embers, a brighter glow | Lava bombs | A lava fountain | Lightning in the ash cloud |
-| **Storm** (`tormenta`) | The clouds thicken | The moonlit gap closes | The rain slants | Heat lightning inside the clouds | The clouds part and moonbeams fall | A lightning bolt |
+| **Storm** (`tormenta`) | The clouds thicken, the rain and distant lightning grow | The moonlit gap closes and the farmhouse window dims | The rain slants and a second window lights up | Heat lightning inside the clouds | The clouds part and moonbeams fall | A lightning bolt and the farm loses power |
 | **Snowfall** (`nevada`) | Snow piles on pines and ground | The campfire dies | The wind picks up | An owl flies by | A fox runs through the snow | A block of snow slides down |
 | **Forest** (`bosque`) | The fog thickens | The fireflies fade | The fireflies glow brighter | A bat flies by | A swarm of fireflies rises | Red eyes open in the dark |
 
@@ -86,7 +86,7 @@ Cada escena responde a las mismas señales a su manera. Los eventos duran menos 
 | **Océano** (`oceano`) | El agua sube | El plancton se apaga | Corrientes más rápidas, más peces y burbujas | Un delfín salta | Una cola de ballena rompe la superficie | Un tiburón pasa bajo un tinte rojo |
 | **Neón** (`neon`) | Las ventanas se encienden | Los carteles pierden potencia y parpadean | Más tráfico y lluvia más intensa | Pasa un tren | Fuegos artificiales | Un rayo y los carteles se apagan |
 | **Volcán** (`volcan`) | La lava crece | La ceniza cubre el cielo | Más brasas y más resplandor | Bombas de lava | Una fuente de lava | Un rayo en la nube de ceniza |
-| **Tormenta** (`tormenta`) | Las nubes se espesan | El claro de luna se cierra | La lluvia se inclina | Relámpagos dentro de las nubes | Las nubes se abren y caen haces de luna | Un rayo |
+| **Tormenta** (`tormenta`) | Las nubes se espesan, crecen la lluvia y los relámpagos lejanos | El claro de luna se cierra y la ventana de la granja se apaga | La lluvia se inclina y se enciende otra ventana | Relámpagos dentro de las nubes | Las nubes se abren y caen haces de luna | Un rayo y la granja se queda sin luz |
 | **Nevada** (`nevada`) | La nieve se acumula en pinos y suelo | La fogata se apaga | El viento arrecia | Pasa un búho | Un zorro corre por la nieve | Un bloque de nieve se desliza |
 | **Bosque** (`bosque`) | La niebla se espesa | Las luciérnagas se apagan | Las luciérnagas brillan más | Pasa un murciélago | Un enjambre de luciérnagas se eleva | Se abren unos ojos rojos en la oscuridad |
 

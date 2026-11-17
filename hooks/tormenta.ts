@@ -187,15 +187,15 @@ const velo = (x: number, yb: number, w: number, ancho: number) => {
 }
 const VELOS = { A: [velo(250, 452, 150, 40), velo(470, 440, 90, 30)], D: [velo(1440, 536, 130, 30)], E3: [velo(760, 490, 110, 30)] }
 
-function colinas(base: number, amp: number, f0: number, f1_: number, dom: [number, number, number]) {
-  const pts: P[] = []
+function colinas(base: number, amp: number, f0: number, f1_: number, dom: [number, number, number], pts: P[] = []) {
   for (let x = -60; x <= 1700; x += n(55, 120)) {
     const h = 0.5 + 0.32 * Math.sin(x / 310 + f0) + 0.18 * Math.sin(x / 113 + f1_) + dom[2] * Math.exp(-(((x - dom[0]) / dom[1]) ** 2))
     pts.push([x, base - amp * h + n(-3, 3)])
   }
   return suave(pts, false)
 }
-const CERROS = colinas(716, 34, 2.2, 5, [250, 190, 0.9])
+const PERFIL_CERROS: P[] = []
+const CERROS = colinas(716, 34, 2.2, 5, [250, 190, 0.9], PERFIL_CERROS)
 const LOMAS = colinas(752, 20, 4.4, 0.7, [1500, 240, 0.5])
 
 const bez = (a: P, b: P, c: P, t: number): P => {
@@ -348,14 +348,14 @@ const ESTRELLAS = Array.from({ length: 60 }, () => ({ x: n(0, 1600), y: n(10, 56
 const ESTRELLAS_POR_Y = [...ESTRELLAS].sort((a, b) => a.y - b.y)
 const MARES = [mancha(1238, 240, 13, 9, 8, 0.3), mancha(1262, 262, 10, 7, 8, 0.3), mancha(1266, 232, 7, 5, 7, 0.3)]
 
-const periodoLluvia = (ang: number) => (ang > 15 ? 150 : 250)
+const periodoLluvia = (ang: number) => (ang > 15 ? 450 : 750)
 const CELDA_LLUVIA = 200
 type Gota = [number, number, number]
 const RAFAGAS = Array.from({ length: 12 }, (_, i) => {
   const cerca = i % 2 === 1
   const k = i < 10 ? (cerca ? 27 : 45) : cerca ? 36 : 60
   const gotas: Gota[] = []
-  for (let j = 0; j < k; j++) gotas.push([q(n(-450, 2050)), q(n(-300, 1300)), q(cerca ? n(46, 84) : n(22, 42))])
+  for (let j = 0; j < k; j++) gotas.push([q(n(-450, 2050)), q(n(-300, 1300)), q(cerca ? n(28, 46) : n(14, 24))])
   return { gotas, cerca }
 })
 const REGION_LOCAL = { x0: -250, x1: 1850, y0: -360, y1: 1360 }
@@ -393,10 +393,10 @@ function gotasHorneadas(i: number, ang: number) {
   return d
 }
 
-const RAYO_PTS: P[] = [[318, 380]]
+const RAYO_PTS: P[] = [[226, 380]]
 for (let i = 1; i <= 13; i++) {
   const [px] = RAYO_PTS[i - 1]!
-  RAYO_PTS.push(i === 13 ? [262, 716] : [px + n(-26, 22) + (262 - px) * 0.1, 380 + (i * 336) / 13 + n(-7, 7)])
+  RAYO_PTS.push(i === 13 ? [168, 700] : [px + n(-26, 22) + (168 - px) * 0.1, 380 + (i * 336) / 13 + n(-7, 7)])
 }
 const RAMAS_RAYO = [3, 6, 9].map((v, j) => {
   const dir = j === 1 ? 1 : -1
@@ -410,6 +410,43 @@ const HACES = [[-32, 2.4, 0.7], [-21, 3.6, 1], [-12, 1.6, 0.6], [-4, 4.2, 0.9], 
   const t = Math.tan((g! * Math.PI) / 180)
   return `<path transform="rotate(${a})" d="M0 0L${-q(1000 * t)} 1000L${q(1000 * t * u(0.8, 1.3))} 1000Z" fill-opacity="${o}"/>`
 }).join('')
+
+const { r: r2, n: n2 } = azar(7310)
+const yCerro = (x: number) => {
+  const i = PERFIL_CERROS.findIndex(p => p[0] >= x)
+  const [a, b] = [PERFIL_CERROS[i - 1]!, PERFIL_CERROS[i]!]
+  return q(a[1] + ((b[1] - a[1]) * (x - a[0])) / (b[0] - a[0]))
+}
+const GRANERO: P = [340, yCerro(340)]
+const CASA: P = [380, yCerro(380)]
+const MOLINO: P = [302, yCerro(302)]
+const ASPAS = Array.from({ length: 12 }, (_, i) => {
+  const a = (i * Math.PI) / 6
+  return `M${f1(3 * Math.cos(a))} ${f1(3 * Math.sin(a))}L${f1(13 * Math.cos(a))} ${f1(13 * Math.sin(a))}`
+}).join('')
+const en = ([x, y]: P) => `transform="translate(${x} ${y})"`
+
+const RELAMPAGOS = [[1470, 470, 230, 110, 13.7, 2], [1600, 230, 200, 100, 17.3, 9], [850, 330, 240, 110, 11.1, 5]] as const
+
+for (const cx of [250, 1420]) {
+  const gotas: Gota[] = []
+  for (let j = 0; j < 11; j++) gotas.push([q(cx + (r2() + r2() + r2() - 1.5) * 90), q(n2(-300, 150)), q(n2(18, 32))])
+  RAFAGAS.push({ gotas, cerca: true })
+}
+
+function juncos(x0: number, y0: number, k: number, cabezas: number) {
+  let d = ''
+  for (let j = 0; j < k; j++) {
+    const [bx, h, dx] = [x0 + n2(-12, 12), n2(34, 70), n2(-12, 8)]
+    d += `M${q(bx - 1.5)} ${y0}Q${q(bx + dx * 0.3)} ${q(y0 - h * 0.55)} ${q(bx + dx)} ${q(y0 - h)}Q${q(bx + dx * 0.35 + 1)} ${q(y0 - h * 0.5)} ${q(bx + 1.5)} ${y0}Z`
+  }
+  for (let j = 0; j < cabezas; j++) {
+    const [bx, h, ld] = [q(x0 + n2(-8, 8)), q(n2(62, 84)), q(n2(-4, 3))]
+    d += `M${bx - 0.8} ${y0}L${bx + ld - 0.5} ${y0 - h + 12}h1L${bx + 0.8} ${y0}ZM${bx + ld - 2.2} ${y0 - h + 12}v-12a2.2 2.2 0 0 1 4.4 0v12a2.2 2.2 0 0 1-4.4 0Z`
+  }
+  return { x: x0, y: y0, d, dur: n2(2.8, 4.2), ex: n2(0, 3) }
+}
+const JUNCOS = [juncos(1488, 897, 9, 3), juncos(1192, 895, 6, 2)]
 
 function pluviometro(cx: number, etiqueta: string, v: number | null, txtAntes: number | null, i: number, mueve: boolean, fundeTexto: boolean, onda: string) {
   const marcas = Array.from({ length: 11 }, (_, j) => `M${cx + 20} ${(146 - j * 11.6).toFixed(1)}h${j % 5 === 0 ? 13 : 8}`).join('')
@@ -430,8 +467,9 @@ const d4 = (v: number) => v.toFixed(4)
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v))
 
 const K_NUBE = 2.6
-const K_LLUVIA = 1.6
+const K_LLUVIA = 1.15
 const K_VIENTO = 2
+const K_RELAMPAGO = 1.4
 
 const DEFS_FIJOS = `<linearGradient id="cielo" x1="0" y1="0" x2="0" y2="760" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#04070e"/><stop offset=".45" stop-color="#0a111e"/><stop offset=".78" stop-color="#16233a"/><stop offset="1" stop-color="#2a3a58"/></linearGradient>
 <radialGradient id="halo"><stop offset="0" stop-color="#b3c6f0" stop-opacity=".55"/><stop offset=".25" stop-color="#8ea6d8" stop-opacity=".22"/><stop offset=".6" stop-color="#6f88bd" stop-opacity=".08"/><stop offset="1" stop-color="#6f88bd" stop-opacity="0"/></radialGradient>
@@ -448,6 +486,7 @@ const DEFS_FIJOS = `<linearGradient id="cielo" x1="0" y1="0" x2="0" y2="760" gra
 <linearGradient id="velo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8b9ec2" stop-opacity=".3"/><stop offset=".55" stop-color="#8b9ec2" stop-opacity=".14"/><stop offset="1" stop-color="#8b9ec2" stop-opacity="0"/></linearGradient>
 <linearGradient id="hilo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c3d1e8" stop-opacity=".5"/><stop offset="1" stop-color="#c3d1e8" stop-opacity="0"/></linearGradient>
 <linearGradient id="charco" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a4d74"/><stop offset=".6" stop-color="#1d283e"/><stop offset="1" stop-color="#121a2a"/></linearGradient>
+<radialGradient id="tibia"><stop offset="0" stop-color="#ffc56e" stop-opacity=".6"/><stop offset="1" stop-color="#ffc56e" stop-opacity="0"/></radialGradient>
 <radialGradient id="brillo"><stop offset="0" stop-color="#4b6496" stop-opacity=".4"/><stop offset="1" stop-color="#4b6496" stop-opacity="0"/></radialGradient>
 <radialGradient id="fl"><stop offset="0" stop-color="#eef3ff" stop-opacity=".9"/><stop offset=".2" stop-color="#d0dcff" stop-opacity=".58"/><stop offset=".45" stop-color="#b9cbff" stop-opacity=".24"/><stop offset=".72" stop-color="#b9cbff" stop-opacity=".07"/><stop offset="1" stop-color="#b9cbff" stop-opacity="0"/></radialGradient>
 <radialGradient id="hg"><stop offset="0" stop-color="#000"/><stop offset=".55" stop-color="#000" stop-opacity=".92"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
@@ -470,6 +509,10 @@ const CSS_FIJO = `.e{fill:#dfe6ff;animation-name:tw;animation-timing-function:ea
 .ar{transform-origin:1306px 802px;animation-name:ar;animation-timing-function:ease-in-out;animation-iteration-count:infinite;animation-direction:alternate}@keyframes ar{from{transform:rotate(-1.2deg)}to{transform:rotate(1.2deg)}}
 .pa{animation-name:pa;animation-timing-function:ease-in-out;animation-iteration-count:infinite;animation-direction:alternate}@keyframes pa{from{transform:skewX(-3deg)}to{transform:skewX(3deg)}}
 .ri2{fill:none;stroke:#a9bde4;stroke-width:1;animation-name:ri2;animation-timing-function:ease-out;animation-iteration-count:infinite}@keyframes ri2{0%{transform:scale(.15);opacity:0}10%{opacity:.8}100%{transform:scale(1.4);opacity:0}}
+.mo{animation-name:mo;animation-timing-function:linear;animation-iteration-count:infinite}@keyframes mo{to{transform:rotate(360deg)}}
+.dl{opacity:0;animation-name:dl;animation-timing-function:linear;animation-iteration-count:infinite}@keyframes dl{0%,86%,100%{opacity:0}87.5%{opacity:.9}89%{opacity:.2}90.5%{opacity:.7}94%{opacity:0}}
+.rf{animation-name:rf;animation-timing-function:ease-in-out;animation-iteration-count:infinite;animation-direction:alternate}@keyframes rf{from{opacity:.05}to{opacity:1}}
+.pc{animation:pc 2.2s 1 forwards}@keyframes pc{0%{opacity:1}5%{opacity:0}8%{opacity:1}12%,58%{opacity:0}70%,100%{opacity:1}}
 .on{animation-name:on;animation-timing-function:linear;animation-iteration-count:infinite}@keyframes on{to{transform:translateX(-34px)}}
 .fb{opacity:0;animation:fb 1.7s 1 forwards}@keyframes fb{0%{opacity:0}5%{opacity:.9}11%{opacity:.15}19%{opacity:.75}30%{opacity:.3}44%{opacity:.5}100%{opacity:0}}
 .ro{opacity:0;animation:ro 2.2s 1 forwards}@keyframes ro{0%{opacity:0}4%{opacity:.34}9%{opacity:.06}14%{opacity:.26}24%{opacity:.1}45%{opacity:.04}100%{opacity:0}}
@@ -543,6 +586,13 @@ export function tormenta(s: Estado, ahoraMs: number): string {
   const posB = porL('xkB', v => `transform:translate(${(196 * v).toFixed(2)}px,${(-46 * v).toFixed(2)}px)`)
   const posC = porL('xkC', v => `transform:translate(${(-262 * v).toFixed(2)}px,${(14 * v).toFixed(2)}px)`)
   const hueco = porL('xm', v => `transform:scale(${(1 - 0.9 * v).toFixed(4)})`)
+  const opVentana = (v: number) => d4(0.12 + 0.88 * (1 - v))
+  porL('xl', v => `opacity:${opVentana(v)}`)
+  if (hayTrabajo) reglas.push(pasoT('xt', `opacity:${w0.toFixed(3)}`))
+  const opZ = (v: number) => d4(0.25 + 0.5 * v)
+  porC('xz', v => `opacity:${opZ(v)}`)
+  const opY = (v: number) => d4(clamp01((v - 0.15) / 0.4))
+  porC('xy', v => `opacity:${opY(v)}`)
 
   const nube = (nb: Nube) =>
     pintar(nb.cuerpo, CERCA_E, opR) + `<g clip-path="url(#${nb.cuerpo.id}c)">${nb.bultos.map(k => pintar(k, BULTO_E, opR)).join('')}</g><use href="#${nb.cuerpo.id}" class="xd" opacity="${opD(c)}" fill="#04060b"/>`
@@ -572,7 +622,7 @@ export function tormenta(s: Estado, ahoraMs: number): string {
 
   const rayo =
     ev === 'rayo'
-      ? `<g class="xNi" style="${subeN}"><g class="rb" ${ret}><path d="${RAYO}${RAMAS_RAYO}" fill="none" stroke="#9fbaff" stroke-width="12" stroke-opacity=".5" filter="url(#suave)"/><path d="${RAYO}" fill="none" stroke="#fff" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"/><path d="${RAMAS_RAYO}" fill="none" stroke="#dfe8ff" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></g><ellipse class="ri" ${ret} cx="262" cy="712" rx="190" ry="90" fill="url(#fl)"/></g>`
+      ? `<g class="xNi" style="${subeN}"><g class="rb" ${ret}><path d="${RAYO}${RAMAS_RAYO}" fill="none" stroke="#9fbaff" stroke-width="12" stroke-opacity=".5" filter="url(#suave)"/><path d="${RAYO}" fill="none" stroke="#fff" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"/><path d="${RAMAS_RAYO}" fill="none" stroke="#dfe8ff" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></g><ellipse class="ri" ${ret} cx="168" cy="700" rx="190" ry="90" fill="url(#fl)"/></g>`
       : ''
 
   const cerca = (orden: number, html: string) => extra(orden, html)
@@ -589,7 +639,7 @@ export function tormenta(s: Estado, ahoraMs: number): string {
   const ang = hayTrabajo ? 0 : 10 + 12 * w1
   const P_LLUVIA = periodoLluvia(ang)
   reglas.push(`@keyframes rl{to{transform:translate(${(-P_LLUVIA * Math.sin((ang * Math.PI) / 180)).toFixed(2)}px,${(P_LLUVIA * Math.cos((ang * Math.PI) / 180)).toFixed(2)}px)}}`)
-  const rafaga = (i: number) => `<g fill="none" stroke="#b9c8e2" stroke-opacity="${RAFAGAS[i]!.cerca ? 0.45 : 0.28}" stroke-width="${RAFAGAS[i]!.cerca ? 1.6 : 1}" stroke-linecap="round">${gotasHorneadas(i, ang)}</g>`
+  const rafaga = (i: number) => `<g fill="none" stroke="#b9c8e2" stroke-opacity="${RAFAGAS[i]!.cerca ? 0.5 : 0.32}" stroke-width="${RAFAGAS[i]!.cerca ? 1.1 : 0.7}" stroke-linecap="round">${gotasHorneadas(i, ang)}</g>`
   const opQ = (i: number, v: number) => clamp01((2 + 10 * v - i) / 3)
   const cortina = (cerca: boolean) => {
     const hijos = Array.from({ length: 10 }, (_, i) => {
@@ -601,8 +651,12 @@ export function tormenta(s: Estado, ahoraMs: number): string {
       return `<g class="xq${i}" opacity="${d4(o)}">${rafaga(i)}</g>`
     }).join('')
     const extra = s.trabajando || hayTrabajo ? `<g${hayTrabajo ? ' class="xex"' : ''} opacity="${w1}">${rafaga(cerca ? 11 : 10)}</g>` : ''
-    return `<g class="rl" style="${fase(P_LLUVIA / (cerca ? 1150 : 640), K_LLUVIA, 0)}">${hijos}${extra}</g>`
+    return `<g class="rl" style="${fase(P_LLUVIA / (cerca ? 1300 : 800), K_LLUVIA, 0)}">${hijos}${extra}${cerca ? rachas : ''}</g>`
   }
+  const rachas =
+    opY(c) === opY(cA) && +opY(c) === 0
+      ? ''
+      : `<g class="xy" opacity="${opY(c)}">${[12, 13].map((i, j) => `<g class="rf" style="${fase([4.6, 6.4][j]!, K_LLUVIA, j * 2.1, 2)}">${rafaga(i)}</g>`).join('')}</g>`
   const lluvia = cortina(false) + cortina(true)
   if (hayTrabajo) reglas.push(pasoT('xex', `opacity:${w0.toFixed(3)}`))
 
@@ -635,6 +689,14 @@ export function tormenta(s: Estado, ahoraMs: number): string {
 <use href="#madera1" fill="#06090e"/><g clip-path="url(#cm)"><use href="#madera1" fill="#253048"/><use href="#madera1" fill="#06090e" transform="translate(2.5 1.5)"/></g>
 <use href="#hojas" fill="#2a3856"/><g clip-path="url(#ch)"><use href="#hojas" ${xr} fill="#4a5e88"/><use href="#hojas" fill="#0a0f17" transform="translate(1 3.5)"/><path d="${HOJAS_IN}" fill="#1a2438"/><path d="${HOJAS_IN}" fill="#0a0f17" transform="translate(1 3)"/></g></g></g>`
 
+  const ventana = ([x, y]: P) => `<circle cx="${x}" cy="${y}" r="9" fill="url(#tibia)"/><rect x="${x - 2}" y="${y - 2.5}" width="4" height="5" fill="#ffd58a"/>`
+  const luces = `<g class="xl" opacity="${opVentana(l)}">${ventana([CASA[0] - 9, CASA[1] - 8.5])}</g><g class="xt" opacity="${w1}">${ventana([CASA[0] + 7, CASA[1] - 8.5])}</g>`
+  const granja = `<g fill="#0b1019"><path ${en(GRANERO)} d="M-13 14V-13H-15L-12-21L0-27L12-21L15-13H13V14Z"/><path ${en(CASA)} d="M-17 14V-15H-20L0-29L8-23.4V-31h4v10.4L20-15H17V14Z"/>
+<g ${en(MOLINO)}><path d="M-7 14L-1.6-44h3.2L7 14H4L.8-38h-1.6L-4 14ZM-3-49h6v6h-6ZM0-47h16l3-5v10l-3-4H0Z"/><path d="M-5.5 0L4.6-14M5.5 0L-4.6-14M-4.2-14L3.3-28M4.2-14L-3.3-28" fill="none" stroke="#0b1019"/><g transform="translate(0 -46)"><g class="mo" style="${fase(6, K_VIENTO, 0)}"><path d="${ASPAS}" fill="none" stroke="#0b1019" stroke-width="2.4"/><circle r="9" fill="none" stroke="#0b1019"/></g></g></g></g>
+<g ${xr} fill="none" stroke="#6a80aa" stroke-opacity=".35"><path ${en(GRANERO)} d="M0-27L12-21L15-13"/><path ${en(CASA)} d="M12-20.6L20-15V0"/></g>${ev === 'rayo' ? `<g class="pc" ${ret}>${luces}</g>` : luces}`
+  const relampagos = `<g class="xz" opacity="${opZ(c)}">${RELAMPAGOS.map(([x, y, rx, ry, D, ex]) => `<ellipse class="dl" style="${fase(D, K_RELAMPAGO, ex)}" cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="url(#fl)"/>`).join('')}</g>`
+  const juncos = JUNCOS.map(j => `<g class="xg" style="transform-origin:${j.x}px ${j.y}px;transform:rotate(${(-3 * w1).toFixed(2)}deg)"><path class="pa" style="transform-origin:0 ${j.y}px;${fase(j.dur, K_VIENTO, j.ex, 2)}" d="${j.d}" fill="#05070c"/></g>`).join('')
+
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice"><defs>${DEFS_FIJOS}
 <mask id="claro" maskUnits="userSpaceOnUse" x="-100" y="20" width="1800" height="360"><rect x="-100" y="20" width="1800" height="360" fill="#fff"/><g class="xm" style="transform-origin:1250px 250px;${hueco}"><circle cx="1250" cy="250" r="280" fill="url(#hg)"/></g></mask>
 </defs><style>
@@ -651,11 +713,14 @@ ${ESQUINA}
 ${capaLejana}
 <ellipse cx="950" cy="705" rx="1050" ry="80" fill="url(#horiz)"/>
 ${atras}${puertas}${frente}
+${relampagos}
+${granja}
 <use href="#cerros" fill="url(#cerro)"/><g ${xr}><path d="${CERROS}" fill="none" stroke="#6a80aa" stroke-opacity=".4" stroke-width="1.5"/></g><path d="${CERROS}V760H-60Z" fill="url(#bruma)"/>
 <use href="#lomas" fill="url(#suelo)"/><g ${xr}><path d="${LOMAS}" fill="none" stroke="#3e5076" stroke-opacity=".5" stroke-width="1.3"/><ellipse cx="1240" cy="808" rx="360" ry="34" fill="url(#brillo)"/></g>
 <g fill="#121a27" fill-opacity=".55">${LOMAS_SUELO.map(d => `<path d="${d}"/>`).join('')}</g>
 <path d="${CHARCO_IZQ}${CHARCO_DER}" fill="url(#charco)" opacity=".7"/><use href="#charco1" fill="url(#charco)" opacity=".85"/><g clip-path="url(#cc)"><g ${xr}><path d="${DESTELLO}" stroke="#dbe5ff" stroke-width="2" stroke-opacity=".7" stroke-linecap="round" filter="url(#nb)"/></g><use href="#charco1" fill="none" stroke="#6f86b3" stroke-opacity=".35" stroke-width="2" transform="translate(0 2)"/></g>
 ${ANILLOS.map(a => `<ellipse class="ri2" cx="${a.x}" cy="${a.y}" rx="${a.rx}" ry="${a.rx / 4}" style="transform-origin:${a.x}px ${a.y}px;${fase(a.dur, K_LLUVIA, a.ex)}"/>`).join('')}
+${juncos}
 ${cometa}
 <path d="${SOMBRA}" fill="#020306" fill-opacity=".6"/>
 <path d="${POSTES}" fill="#111827"/><path d="${ALAMBRE}" fill="none" stroke="#2c3a56" stroke-width="1.2"/><g ${xr}><path d="${POSTES}" fill="none" stroke="#5b6f98" stroke-opacity=".35" stroke-width="1"/></g>

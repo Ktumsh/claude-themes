@@ -155,6 +155,10 @@ Fill in the template. A theme pull request includes:
 - Texts in Spanish and English, and the theme registered in `temas.ts`.
 - If you want it in the README gallery, run `npm run render -- <id> --states medio --scale 0.75 --format jpeg --quality 90 --out docs/screenshots --plain`.
 
+## Releases
+
+Every version is an annotated tag `vX.Y.Z` on `main` with a GitHub Release of the same name, and the version in `package.json` and `.claude-plugin/plugin.json` matches it. Release notes are always bilingual: an `## English` section first and an `## Español` section after it, with the same content in both.
+
 ---
 
 ## Resumen en español
@@ -168,3 +172,4 @@ Este repositorio es un mod de Claude Code con diez fondos SVG animados que reacc
 - **Presupuesto:** hilo principal 10 ms/s o menos; capas y área son solo advertencias informativas.
 - **Verificar:** `npm run typecheck`, `npm run scan`, `npm run loops`, `npm run sheet -- <id>` (y `--transition`), `npm run perf -- <id>:medio <id>:trabajando`. Mira las capturas a tamaño real.
 - **PR:** usa la plantilla; adjunta la hoja de contacto, la transición y la medición de rendimiento.
+- **Releases:** cada versión es un tag anotado `vX.Y.Z` en `main` con su GitHub Release, y la versión de `package.json` y `.claude-plugin/plugin.json` coincide. Las notas van siempre en inglés y español: primero `## English`, luego `## Español`, con el mismo contenido.
