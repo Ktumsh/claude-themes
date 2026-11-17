@@ -6,13 +6,13 @@
   "galaxia|gi": "rotacion de 360deg exactos, lineal",
   "galaxia|gc": "contrarrotacion de 360deg exactos, lineal, sincronizada con gi",
   "galaxia|sc": "barrido de 40px parte sobre el panel (y -40..0) y termina bajo el (150..190 > alto 142), recortado por el clip",
-  "neon|rn": "traslado (-83.33, 500) = periodo del patron de lluvia (copias a +-periodo)",
+  "neon|rn": "traslado (-166.67, 1000) = periodo del patron de lluvia (copia a +periodo)",
   "tormenta|rl": "traslado (-P*sen(a), P*cos(a)) = periodo del patron de gotas de la cortina (P=450 o 750 segun el angulo a); las gotas se repiten cada P",
   "tormenta|mo": "rotacion de 360deg exactos, lineal (aspas del molino)",
-  "tormenta|on": "traslado -34px = periodo de la onda (2 tramos de 17px)",
   "tormenta|ri2": "escala .15 a 1.4 con opacidad 0 en ambos extremos, el salto no se ve",
   "nevada|co": "nube de copos con opacidad 0 en ambos extremos; nace sobre y=0 y termina bajo y=1000",
   "nevada|em": "chispa con opacidad 0 en ambos extremos",
   "nevada|hm": "voluta de humo con opacidad 0 en ambos extremos",
-  "neon|bl": "steps(1) blink: the on/off jump is the effect"
+  "neon|bl": "steps(1) blink: the on/off jump is the effect",
+  "volcan|gy": "coagulo de lava que sube y cae a la boca; su grupo .gx tiene opacidad 0 en ambos extremos, el salto no se ve"
 }
