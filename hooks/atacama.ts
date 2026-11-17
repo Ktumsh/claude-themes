@@ -86,12 +86,12 @@ function cinta(t0: number, t1: number, off: Fn, ancho: Fn, N = 36) {
   }
   return suavizar([...arriba, ...abajo.reverse()])
 }
-function mancha(c: P, ang: number, rx: number, ry: number, k = 12, v = 0.18) {
+function mancha(c: P, ang: number, rx: number, ry: number, k = 12, v = 0.18, rnd = r) {
   const [ca, sa] = [Math.cos(ang), Math.sin(ang)]
   return suavizar(
     Array.from({ length: k }, (_, i): P => {
       const a = (i / k) * Math.PI * 2
-      const f = 1 + al(v)
+      const f = 1 + (rnd() * 2 - 1) * v
       const [lx, ly] = [Math.cos(a) * rx * f, Math.sin(a) * ry * f]
       return [c[0] + lx * ca - ly * sa, c[1] + lx * sa + ly * ca]
     }),
@@ -310,20 +310,50 @@ for (const c of SITIOS) {
 
 const ESQUINA = esquina('ind', 176)
 const ET_FONT = "'Arial Narrow','Segoe UI',system-ui,sans-serif"
-const i3 = () => Math.floor(r() * 3)
-const BORDES = Array.from({ length: 22 }, () => {
-  const lado = Math.floor(r() * 4)
-  const x = lado === 2 ? n(2, 12) : lado === 3 ? n(240, 250) : n(4, 248)
-  const y = lado === 0 ? n(2, 12) : lado === 1 ? n(88, 98) : n(4, 96)
-  const c = ['#9a4a22', '#5a2410', '#c4682c'][i3()]!
-  return `<ellipse cx="${x}" cy="${y}" rx="${n(3, 10)}" ry="${n(2, 6)}" transform="rotate(${n(-40, 40)} ${x} ${y})" fill="${c}" fill-opacity="${n(0.35, 0.7)}"/>`
+// Movimiento en reposo, letrero y montículo: azar propio para no alterar la escena de arriba.
+const { r: r2, n: n2 } = azar(171)
+
+const BRILLOS = [9.4, 12.7, 15.3, 11.1, 17.9, 13.6].map(dur => ({
+  dur,
+  d0: n2(0, 20),
+  dx: n2(10, 30) * (r2() < 0.25 ? -1 : 1),
+  op: n2(0.35, 0.65),
+  items: Array.from({ length: 6 }, () => {
+    const u = -0.86 + r2() * 1.26
+    return { u, v: (r2() * 2 - 1) * 0.72 * Math.sqrt(1 - u * u), w: n2(4, 20), h: n2(0.45, 1) }
+  }),
+}))
+
+const SATELITES = [
+  { de: [600, 452], a: [-40, 176], dur: 140, d0: 37 },
+  { de: [1660, 236], a: [1070, 24], dur: 205, d0: 151 },
+]
+
+const POSTES = [62, 190]
+const PERNOS: P[] = POSTES.flatMap((x): P[] => [[x, 14], [x, 86]])
+const chorreo = (x: number, y: number, largo: number) => cuna(Array.from({ length: 5 }, (_, k): P => [x + (r2() * 2 - 1) * 0.7, y + (largo * k) / 4]), n2(0.8, 1.6))
+const OXIDO = [
+  ...PERNOS.map(([x, y]) => mancha([x + n2(-1.5, 1.5), y + n2(0.5, 2)], n2(-0.6, 0.6), n2(4.5, 8), n2(3, 5), 10, 0.45, r2)),
+  ...[n2(10, 40), n2(92, 128), n2(200, 240)].map(x => mancha([x, n2(96, 99)], n2(-0.08, 0.08), n2(7, 17), n2(2.5, 4.5), 12, 0.4, r2)),
+  mancha([2, n2(54, 74)], 1.55, n2(7, 12), n2(2, 3), 10, 0.4, r2),
+  mancha([n2(150, 200), 2.5], n2(-0.1, 0.1), n2(6, 11), n2(1.6, 2.4), 10, 0.4, r2),
+].join('')
+const CHORREOS = PERNOS.map(([x, y]) => chorreo(x + n2(-1, 1), y + 3, y < 50 ? n2(6, 16) : n2(3, 6))).join('')
+const DESCASCARADO = [n2(14, 36), n2(206, 236)].map(x => mancha([x, n2(97, 99)], n2(-0.1, 0.1), n2(2.5, 5), n2(1, 1.8), 7, 0.45, r2)).join('')
+const POLVO_PLACA = suavizar([...Array.from({ length: 10 }, (_, i): P => [-8 + i * 30, n2(66, 80)]), [270, 112], [-16, 112]])
+const RAYAS = Array.from({ length: 6 }, () => {
+  const [x, y, l] = [n2(14, 220), n2(10, 90), n2(6, 22)]
+  return `M${x} ${y}q${f1(l / 2)} ${n2(-1.2, 1.2)} ${l} ${n2(-3, 3)}`
 }).join('')
-const DESTENIDO = Array.from({ length: 12 }, () => {
-  const x = n(20, 232)
-  const y = n(14, 86)
-  return `<ellipse cx="${x}" cy="${y}" rx="${n(8, 26)}" ry="${n(4, 12)}" transform="rotate(${n(-30, 30)} ${x} ${y})" fill="${r() < 0.6 ? '#8fb5ac' : '#8a4a28'}" fill-opacity="${n(0.1, 0.24)}"/>`
-}).join('')
-const RAYAS = Array.from({ length: 9 }, () => `M${n(10, 236)} ${n(8, 92)}l${n(6, 22)} ${n(-4, 4)}`).join('')
+const [mf1, mf2] = [n2(0, 6), n2(0, 6)]
+const yMonticulo = (x: number) => 171 + 10 * (1 - Math.exp(-(((x - 126) / 170) ** 4))) - 11 * Math.exp(-(((x - 62) / 46) ** 2)) - 10 * Math.exp(-(((x - 190) / 42) ** 2)) - 3 * Math.exp(-(((x - 126) / 70) ** 2)) + 1.2 * Math.sin(x / 13 + mf1) + 0.7 * Math.sin(x / 5.3 + mf2)
+const MONTICULO_PTS: P[] = []
+for (let x = -40; x <= 300; x += 6) MONTICULO_PTS.push([x, yMonticulo(x)])
+const MONTICULO = `M${MONTICULO_PTS.map(([x, y]) => `${x} ${f1(y)}`).join('L')}L300 236L-40 236Z`
+const PIEDRAS = Array.from({ length: 11 }, () => {
+  const x = n2(4, 250)
+  return { d: mancha([x, yMonticulo(x) + n2(0.5, 7)], n2(0, 3), n2(1.4, 4.2), n2(1, 2.4), 6, 0.35, r2), c: r2() < 0.5 ? '#3e2a28' : '#563a34' }
+})
 
 const visibleMW = (l: number) => 1 - 0.88 * l
 
@@ -361,7 +391,16 @@ export function atacama(s: Estado, ahoraMs: number): string {
 
   const nivel = (v: number) => Math.round(v * (NIVELES - 1))
   const [nL, nA] = [nivel(c), nivel(cA)]
-  const laguna = (k: number) => `<path d="${COSTRA_L[k]}" fill="#a07c74" fill-opacity=".3" filter="url(#fpv)"/><path d="${BARRO[k]}" fill="#1a0c0e" fill-opacity=".55" filter="url(#fpv)"/><g clip-path="url(#lg${k})"><use href="#refl"/></g>`
+  const brillos = (k: number) => {
+    const e = k / (NIVELES - 1)
+    const [rx, ry] = [200 + 1230 * e, 44 * (0.4 + 0.6 * e)]
+    return BRILLOS.map(
+      g =>
+        `<g class="br" style="--dx:${g.dx}px;${fase(g.dur, K_NOCHE, g.d0)}"><path d="${g.items.map(b => lente(LX + b.u * rx, LY + b.v * ry, b.w * (0.6 + 0.4 * e), b.h)).join('')}" fill-opacity="${g.op}"/></g>`,
+    ).join('')
+  }
+  const laguna = (k: number) =>
+    `<path d="${COSTRA_L[k]}" fill="#a07c74" fill-opacity=".3" filter="url(#fpv)"/><path d="${BARRO[k]}" fill="#1a0c0e" fill-opacity=".55" filter="url(#fpv)"/><g clip-path="url(#lg${k})"><use href="#refl"/>${k === nL ? brillos(k) : ''}</g>`
   if (nL !== nA) reglas.push(nL > nA ? pasoC('xli', 'opacity:0') : pasoC('xlo', 'opacity:1'))
   const lagunaHtml = nL === nA ? laguna(nL) : nL > nA ? laguna(nA) + `<g class="xli">${laguna(nL)}</g>` : laguna(nL) + `<g class="xlo" opacity="0">${laguna(nA)}</g>`
   const recortesL = [...new Set([nL, nA])].map(k => `<clipPath id="lg${k}"><path d="${AGUA[k]}"/></clipPath>`).join('')
@@ -376,6 +415,9 @@ export function atacama(s: Estado, ahoraMs: number): string {
     : ''
 
   const ret = `style="animation-delay:${retraso()}"`
+  const satelites = SATELITES.map(
+    o => `<g transform="translate(${o.de[0]} ${o.de[1]})"><g class="st" style="--dx:${o.a[0]! - o.de[0]!}px;--dy:${o.a[1]! - o.de[1]!}px;${fase(o.dur, K_NOCHE, o.d0)}"><circle r="1.05" fill="#ece6ee"/></g></g>`,
+  ).join('')
   const satelite = ev === 'fugaz' ? `<g transform="translate(170 330)"><g class="sa" ${ret}><g class="sf" ${ret}><circle r="10" fill="url(#hs)"/></g><circle r="1.4" fill="#f4f1ff"/></g></g>` : ''
   const L_BOLIDO = 392
   const bolido =
@@ -395,10 +437,17 @@ export function atacama(s: Estado, ahoraMs: number): string {
   if (fundeL) reglas.push(textoL('xi1', 'opacity:0'), textoL('xo1', 'opacity:1'))
   const valor = (y: number, v: number | null, previo: number | null, i: number, cruce: boolean) =>
     `<text x="226" y="${y}" class="va${cruce ? ` xi${i}` : ''}">${pct(v)}</text>${cruce ? `<text x="226" y="${y}" class="va xo${i}" opacity="0">${pct(previo)}</text>` : ''}`
-  const remache = (x: number, y: number) =>
-    `<circle cx="${x}" cy="${y}" r="3.6" fill="#9aa2a6" stroke="#5a2a14" stroke-width="1.4"/><circle cx="${x - 1}" cy="${y - 1}" r="1.3" fill="#e4e8ea"/><path d="M${x} ${y + 4}v8" stroke="#7a3a1c" stroke-opacity=".6" stroke-width="1.8"/>`
-  const abrazadera = (y: number) => `<rect x="107" y="${y}" width="24" height="9" rx="2" fill="#4f565c" stroke="#2a2e32"/><circle cx="112" cy="${y + 4.5}" r="1.8" fill="#aab0b4"/><circle cx="126" cy="${y + 4.5}" r="1.8" fill="#aab0b4"/>`
-  const indicador = `<g class="ind"><g${temblor ? ` class="tm" ${ret}` : ''}><rect x="111" y="8" width="16" height="168" fill="url(#zn)"/>${abrazadera(104)}${abrazadera(130)}<path d="M113 150v26M124 156v20" stroke="#7a3a1c" stroke-opacity=".35" stroke-width="3"/><path d="M62 176C84 169 104 169 119 171C136 169 160 169 182 176Z" fill="#a69aa4" fill-opacity=".5"/><g transform="rotate(-1.2 126 50)"><rect x="2" y="2" width="248" height="96" rx="7" fill="url(#es)" stroke="#4a2a18" stroke-width="3"/><g clip-path="url(#pl)">${DESTENIDO}${BORDES}</g><path d="${RAYAS}" stroke="#d8e6e0" stroke-opacity=".2" stroke-width="1.2" fill="none"/><rect x="15" y="15" width="222" height="70" rx="4" fill="none" stroke="#f1e8cf" stroke-opacity=".7" stroke-width="2"/><path d="M20 50C80 48 160 52 232 50" stroke="#f1e8cf" stroke-opacity=".35" stroke-width="1.5" fill="none"/>${remache(8, 8)}${remache(244, 8)}${remache(8, 90)}${remache(244, 90)}<text x="26" y="37" class="et">${etq.contexto}</text>${valor(40, s.contexto, s.contextoTxt, 0, fundeC)}<text x="26" y="72" class="et">${etq.limite}</text>${valor(75, s.limite, s.limiteTxt, 1, fundeL)}</g></g></g>`
+  const perno = ([x, y]: P) => `<circle cx="${x}" cy="${y}" r="2.5" fill="#4e4644"/><circle cx="${x - 0.6}" cy="${y - 0.7}" r="1.3" fill="#a59c96" fill-opacity=".7"/>`
+  const postes = POSTES.map(x => `<path d="M${x - 4} 20H${x + 4}V190H${x - 4}Z" fill="url(#po)"/>`).join('')
+  const placa =
+    `<rect x="2" y="2" width="248" height="96" rx="6" fill="url(#es0)"/><rect x="3.2" y="3.2" width="245.6" height="93.6" rx="5" fill="url(#es)"/>` +
+    `<g clip-path="url(#pl)"><path d="M-10-10H160L-10 70Z" fill="url(#sol)"/><path d="${RAYAS}" stroke="#d6dccb" stroke-opacity=".13" stroke-width="1" fill="none"/>` +
+    `<rect x="8" y="8" width="236" height="84" rx="4" fill="none" stroke="#e8dfc6" stroke-opacity=".72" stroke-width="2.2"/><path d="M14 50H238" stroke="#e8dfc6" stroke-opacity=".5" stroke-width="1.4"/>` +
+    `<path d="${POLVO_PLACA}" fill="url(#pp)" filter="url(#fpv)"/><path d="${CHORREOS}" fill="#6a2e18" fill-opacity=".3"/><path d="${OXIDO}" fill="#66301a" fill-opacity=".62"/><path d="${DESCASCARADO}" fill="#9a958c" fill-opacity=".55"/></g>` +
+    PERNOS.map(perno).join('') +
+    `<text x="26" y="37" class="et">${etq.contexto}</text>${valor(40, s.contexto, s.contextoTxt, 0, fundeC)}<text x="26" y="72" class="et">${etq.limite}</text>${valor(75, s.limite, s.limiteTxt, 1, fundeL)}`
+  const monticulo = `<path d="${MONTICULO}" fill="url(#mo)"/>${PIEDRAS.map(p => `<path d="${p.d}" fill="${p.c}"/>`).join('')}`
+  const indicador = `<g class="ind"><g${temblor ? ` class="tm" ${ret}` : ''}><g transform="rotate(-1.1 126 176)">${postes}${placa}</g></g>${monticulo}</g>`
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice"><defs>
 <linearGradient id="cielo" x1="0" y1="0" x2="0" y2="${HZ}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#05040a"/><stop offset=".4" stop-color="#0e0a18"/><stop offset=".72" stop-color="#22121e"/><stop offset=".9" stop-color="#3c1c24"/><stop offset="1" stop-color="#562a2a"/></linearGradient>
@@ -429,8 +478,12 @@ export function atacama(s: Estado, ahoraMs: number): string {
 <radialGradient id="cab"><stop offset="0" stop-color="#f4fff0"/><stop offset=".18" stop-color="#b8ffd2" stop-opacity=".85"/><stop offset=".5" stop-color="#5fe6a6" stop-opacity=".25"/><stop offset="1" stop-color="#5fe6a6" stop-opacity="0"/></radialGradient>
 <linearGradient id="cola" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f0fff4" stop-opacity=".95"/><stop offset=".4" stop-color="#9ff2c4" stop-opacity=".55"/><stop offset="1" stop-color="#9ff2c4" stop-opacity="0"/></linearGradient>
 <linearGradient id="tren" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffb48a" stop-opacity="0"/><stop offset=".5" stop-color="#d9c8a0" stop-opacity=".3"/><stop offset="1" stop-color="#b8f5d0" stop-opacity=".6"/></linearGradient>
-<linearGradient id="es" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#436f70"/><stop offset="1" stop-color="#2b4d50"/></linearGradient><clipPath id="pl"><rect x="2" y="2" width="248" height="96" rx="7"/></clipPath>
-<linearGradient id="zn" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7d848a"/><stop offset=".4" stop-color="#d3d8db"/><stop offset="1" stop-color="#6f777e"/></linearGradient>
+<linearGradient id="es" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#32503d"/><stop offset="1" stop-color="#22372b"/></linearGradient><clipPath id="pl"><rect x="3.2" y="3.2" width="245.6" height="93.6" rx="5"/></clipPath>
+<linearGradient id="es0" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7c7a6e"/><stop offset=".5" stop-color="#3e4038"/><stop offset="1" stop-color="#1e1c1a"/></linearGradient>
+<linearGradient id="sol" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c9d2b8" stop-opacity=".16"/><stop offset=".6" stop-color="#c9d2b8" stop-opacity="0"/></linearGradient>
+<linearGradient id="pp" x1="0" y1="66" x2="0" y2="100" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#8e4e36" stop-opacity="0"/><stop offset=".45" stop-color="#8e4e36" stop-opacity=".22"/><stop offset="1" stop-color="#8e4e36" stop-opacity=".5"/></linearGradient>
+<linearGradient id="po" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6c6462"/><stop offset=".35" stop-color="#4c4544"/><stop offset="1" stop-color="#2a2426"/></linearGradient>
+<linearGradient id="mo" x1="0" y1="157" x2="0" y2="236" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#4c322e"/><stop offset=".08" stop-color="#3a2624"/><stop offset=".25" stop-color="#2c1c1c"/><stop offset=".55" stop-color="#261818"/><stop offset="1" stop-color="#261818" stop-opacity="0"/></linearGradient>
 <linearGradient id="agua" x1="0" y1="704" x2="0" y2="820" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#b45a4c"/><stop offset=".3" stop-color="#7a3a3a"/><stop offset="1" stop-color="#3a1c24"/></linearGradient>
 <radialGradient id="pol"><stop offset="0" stop-color="#8a5a48" stop-opacity=".55"/><stop offset="1" stop-color="#8a5a48" stop-opacity="0"/></radialGradient>
 <filter id="fpv" x="-.5" y="-.5" width="2" height="2"><feGaussianBlur stdDeviation="3"/></filter>
@@ -449,7 +502,9 @@ export function atacama(s: Estado, ahoraMs: number): string {
 .bt{opacity:0;animation:bt 2.7s linear 1 both}@keyframes bt{0%{opacity:.9;transform:scaleX(0)}46%{opacity:.9;transform:scaleX(1)}60%{opacity:.6;transform:scaleX(1)}100%{opacity:0;transform:scaleX(1)}}
 .bf{opacity:0;animation:bf 2.7s ease-out 1 both}@keyframes bf{0%,46%{opacity:0;transform:translate(0,0)}48%{opacity:1;transform:translate(0,0)}76%,100%{opacity:0;transform:translate(var(--dx),var(--dy))}}
 .bg{opacity:0;animation:bg 2.7s linear 1 both}@keyframes bg{0%,40%{opacity:0}48%{opacity:1}72%,100%{opacity:0}}
-.tm{transform-origin:119px 176px;animation:tm 2.4s linear 1 both}@keyframes tm{0%,62%,100%{transform:rotate(0)}5%{transform:rotate(-2.2deg)}10%{transform:rotate(2deg)}16%{transform:rotate(-1.6deg)}23%{transform:rotate(1.3deg)}31%{transform:rotate(-.9deg)}40%{transform:rotate(.6deg)}50%{transform:rotate(-.3deg)}}
+.br{fill:#ffe2d2;animation-name:br;animation-timing-function:linear;animation-iteration-count:infinite}@keyframes br{0%{opacity:0;transform:translateX(0)}30%,70%{opacity:1}100%{opacity:0;transform:translateX(var(--dx))}}
+.st{opacity:0;animation-name:st;animation-timing-function:linear;animation-iteration-count:infinite}@keyframes st{0%{opacity:0;transform:translate(0,0)}3%,20%{opacity:.7}24%,100%{opacity:0;transform:translate(var(--dx),var(--dy))}}
+.tm{transform-origin:126px 176px;animation:tm 2.4s linear 1 both}@keyframes tm{0%,62%,100%{transform:rotate(0)}5%{transform:rotate(-2.2deg)}10%{transform:rotate(2deg)}16%{transform:rotate(-1.6deg)}23%{transform:rotate(1.3deg)}31%{transform:rotate(-.9deg)}40%{transform:rotate(.6deg)}50%{transform:rotate(-.3deg)}}
 .pv{opacity:0;animation:pv 2.2s ease-out 1 both}@keyframes pv{0%{opacity:0;transform:translateY(6px)}25%{opacity:.85}100%{opacity:0;transform:translateY(-14px)}}
 .an{opacity:0;animation:an 1.6s ease-out 1 both}@keyframes an{0%{opacity:0;transform:scale(.2)}15%{opacity:1}100%{opacity:0;transform:scale(2.3)}}
 .et{font:700 13px ${ET_FONT};letter-spacing:1.6px;fill:#efe6cf}.va{font:800 22px ${ET_FONT};fill:#fbf3dc;text-anchor:end}
@@ -461,7 +516,7 @@ ${ESQUINA}
 <g class="xm" opacity="${l.toFixed(4)}"><rect x="-600" y="40" width="1400" height="700" fill="url(#luna)"/></g>
 <path class="pt" d="${CAMPO[0]}" stroke="#d8dcf0" stroke-opacity=".5" stroke-width=".8"/><path class="pt" d="${CAMPO[1]}" stroke="#eef0ff" stroke-opacity=".7" stroke-width="1.2"/>
 <g class="xv" opacity="${vMW.toFixed(4)}"><g mask="url(#mmw)"><rect x="-200" y="-200" width="2000" height="900" fill="url(#mwg)" fill-opacity=".3"/><rect x="900" y="150" width="760" height="560" fill="url(#bul)"/><g class="pt" stroke="#fff">${COPIAS.map((t, i) => `<use href="#${i % 4 === 3 ? 'gb' : 'gr'}" transform="${t}" stroke-width="${i % 4 === 3 ? 1.6 : 1.1}"/>`).join('')}</g></g></g>
-${titilan}${satelite}${bolido}
+${titilan}${satelites}${satelite}${bolido}
 <g><use href="#vol" fill="url(#gv)"/><g clip-path="url(#cvol)"><path d="${LUZ_V}" fill="url(#lv)"/><path d="${SURCOS}" fill="#0a0608" fill-opacity=".22"/><path d="${NIEVE}" fill="#e6d6d6" fill-opacity=".35"/></g>
 <rect y="560" width="1600" height="160" fill="url(#bru)"/>
 <use href="#sal" fill="url(#gs0)"/><g clip-path="url(#csal)"><path d="${ESCARPES}" fill="#0e0608" fill-opacity=".45"/><path d="${VETAS}" fill="#e2d8d4" fill-opacity=".38"/></g>
