@@ -307,12 +307,52 @@ const MATAS_SVG = MATAS.map(mata)
 
 const ORDEN = [5, 18, 12, 1, 21, 16, 8, 3, 19, 14, 10, 0, 7, 20, 15, 4, 11, 2, 17, 13, 9, 6]
 const RAMOS = [
-  ...[226, 240, 255, 268, 284, 299, 313, 330, 344, 358, 373, 388].map(x => ({ x: x + n(-2.5, 2.5), y: 574, l: n(22, 29) })),
-  ...[230, 246, 262, 277, 293, 309, 324, 340, 355, 368].map(x => ({ x: x + n(-2.5, 2.5), y: 604, l: n(19, 25) })),
-].map(b => ({ ...b, g: n(-7, 7) }))
+  ...[273, 283, 293, 303, 313, 323, 333, 343, 353, 363, 373, 383].map(x => ({ x: x + n(-1.5, 1.5), y: 569, l: n(19, 23) })),
+  ...[289, 299, 309, 319, 329, 339, 349, 359, 369, 379].map(x => ({ x: x + n(-1.5, 1.5), y: 601, l: n(17, 20) })),
+].map((b, i) => ({ ...b, g: n(-6, 6), v: (i * 7 + (i >> 2)) % 3 }))
 
-const ramo = (b: (typeof RAMOS)[number]) => `<use href="#rm" transform="translate(${b.x} ${b.y}) rotate(${b.g}) scale(1 ${(b.l / 24).toFixed(2)})"/>`
-const RAMO = `<g id="rm"><path d="M0 0V4" stroke="#2a1820"/><path d="M-2 4H2L5 12H-5Z" fill="#33402f"/><path d="M-3.5 6h7v2.4h-7Z" fill="#c9a77a"/><path d="M-5.5 11C-8.5 15-8 20-5.5 24l2-2.4 1.8 3 1.9-2.6 1.9 3 1.8-2.8 1.6 2.2C8 20 8.5 15 5.5 11Z" fill="#4c2f74" stroke="#a785e0" stroke-opacity=".5" stroke-width=".8"/></g>`
+const ramo = (b: (typeof RAMOS)[number]) => `<use href="#rm${b.v}" transform="translate(${b.x} ${b.y}) rotate(${b.g}) scale(.82 ${(b.l / 24).toFixed(2)})"/>`
+const RAMO = (() => {
+  const { r: a } = azar(63)
+  const f1 = (v: number) => v.toFixed(1)
+  return [0, 1, 2]
+    .map(v => {
+      const N = 9
+      const es = Array.from({ length: N }, (_, i) => {
+        const f = (i / (N - 1)) * 2 - 1
+        const b = f * 2.2 + (a() - 0.5) * 0.9
+        const y0 = 10 + a() * 2.5
+        const L = 9.5 + a() * 4.5 - Math.abs(f) * 1.5
+        return { f, b, y0, L, dx: f * 1.8 + (a() - 0.5) * 1.4, atras: i % 2 === 1 }
+      })
+      const espiga = (e: (typeof es)[number]) => {
+        const [tx, ty] = [e.b + e.dx, e.y0 + e.L]
+        const [mx, my] = [e.b + e.dx * 0.4, e.y0 + e.L * 0.4]
+        return `M${f1(e.b - 0.6)} ${f1(e.y0)}Q${f1(mx - 1.1)} ${f1(my)} ${f1(tx)} ${f1(ty)}Q${f1(mx + 1.1)} ${f1(my)} ${f1(e.b + 0.6)} ${f1(e.y0)}Z`
+      }
+      const tono = (e: (typeof es)[number]) => (e.atras ? (e.f > 0.3 ? '#7a58ad' : '#3a2562') : e.f > 0.35 ? '#b08ad6' : e.f > -0.35 ? '#7754b2' : '#53357f')
+      const tallos = es.map(e => `M${f1(e.b * 0.3)} 3.6L${f1(e.b)} ${f1(e.y0 + 1)}`).join('')
+      const capas = [...es.filter(e => e.atras), ...es.filter(e => !e.atras)].map(e => `<path d="${espiga(e)}" fill="${tono(e)}"/>`).join('')
+      return `<g id="rm${v}"><path d="M-.35 0h.7v2.2h-.7Z" fill="#2a1820"/><path d="M-1.3 .9H1.3L1.6 2.6H-1.6Z" fill="#34412f"/><path d="${tallos}" stroke="#3a4a32" stroke-width=".7"/><path d="M-1.7 2.2h3.4v1.6h-3.4Z" fill="#c9a77a"/>${capas}</g>`
+    })
+    .join('')
+})()
+
+const GRANERO = `<ellipse cx="356" cy="651" rx="142" ry="10" fill="url(#sombra)"/><ellipse cx="346" cy="657" rx="100" ry="11" fill="url(#farol)" opacity=".38"/>
+<path d="M251 558H430V652H251Z" fill="url(#calido)"/>
+<path d="M314 566V645M329 566V645M346 566V645M363 566V645M381 566V645M397 566V645M414 566V645" stroke="#2a1622" stroke-opacity=".28"/>
+<path d="M251 558L303 565V645L251 652Z" fill="#12090f" opacity=".38"/><path d="M251 652L303 645H430V652Z" fill="#160b10" opacity=".45"/>
+<path d="M266 567H420V569.5H266ZM282 599H420V601.5H282Z" fill="#24131b"/>
+<path d="M380 634h32v13h-32Z" fill="#24151d"/><path d="M382 634c6-6 11-6 15-2c5-5 11-5 15 0Z" fill="#4a2f70"/>`
+
+const GRANERO_FRENTE = `<path d="M426 652V556L445 521L464 558V645Z" fill="url(#lado)"/>
+<path d="M433 650V543M441 649V529M449 648V529M457 646V544" stroke="#140d19" stroke-opacity=".55"/>
+<path d="M440 554L457 513L479 560L464 559L445 521Z" fill="#1d1018"/>
+<path d="M234 554L258 513H457L440 554Z" fill="url(#teja)"/>
+<path d="M262 554L284 513M290 554L311 513M319 554L339 513M347 554L366 513M376 554L394 513M404 554L421 513" stroke="#1a0e16" stroke-opacity=".4"/>
+<path d="M232 553H441V558H232Z" fill="#1b0f16"/><path d="M238 558H432V564H238Z" fill="#1d1118"/>
+<path d="M244 558h7v95h-7ZM419 558h7v95h-7Z" fill="#1a0f17"/><path d="M251 648H419V652H251Z" fill="#26151c"/>
+<path d="M233 653c1-5 3-8 6-10c0 3 0 5 1 6c1-4 4-7 7-8c-1 4-2 8-1 12ZM421 653c1-4 3-7 6-8c0 3 0 4 1 5c2-4 4-6 7-6c-2 3-3 6-2 9ZM460 647c1-4 3-6 5-7c0 2 0 4 1 4c1-3 3-5 6-5c-2 3-3 5-2 8Z" fill="#17101e"/>`
 
 const nube = (x: number, y: number, w: number, h: number) =>
   `M${x} ${y}C${x + w * 0.18} ${y - h * 0.9} ${x + w * 0.42} ${y - h * 1.1} ${x + w * 0.6} ${y - h * 0.55}C${x + w * 0.72} ${y - h * 1.2} ${x + w * 0.9} ${y - h * 0.7} ${x + w} ${y - h * 0.1}C${x + w * 0.7} ${y + h * 0.3} ${x + w * 0.3} ${y + h * 0.35} ${x} ${y}Z`
@@ -320,6 +360,33 @@ const nube = (x: number, y: number, w: number, h: number) =>
 const POLILLA = 'M0 0C-4-7-13-10-15-4C-15 1-8 2 0 0ZM0 0C-3 5-9 9-11 5C-11 2-6 0 0 0Z'
 const GOLONDRINA = 'M-14 1C-8-1-3-1 0-2C3-1 6-1 8 0C5 1 2 2 0 2C-2 3-6 7-11 9C-8 5-6 3-5 2C-8 2-11 2-14 1Z'
 const ALA = 'M-2-1C-6-8-12-14-22-18C-16-10-10-4-6 1ZM2-1C4-7 8-12 15-16C11-9 8-4 5 0Z'
+
+const COPA = (() => {
+  const { r: a } = azar(62)
+  const [cx, cy, N] = [1494, 566, 15]
+  const pasos = Array.from({ length: N }, () => 0.45 + a() * 1.1)
+  const total = pasos.reduce((x, y) => x + y)
+  let t = 0
+  const pts = pasos.map((p): P => {
+    t += (p / total) * 2 * Math.PI
+    const ry = Math.sin(t) < 0 ? 46 : 28
+    const k = 1 + 0.13 * sen(t + 2.4) + 0.05 * sen(3 * t + 0.7) + (a() - 0.5) * 0.12
+    return [cx + Math.cos(t) * 74 * k, cy + Math.sin(t) * ry * k]
+  })
+  const d = trazo()
+  d.m(pts[0]!)
+  d.q(pts.map((p, i) => {
+    const q = pts[(i + 1) % N]!
+    const m = unir(p, q)
+    const nx = (m[0] - cx) / 74 ** 2
+    const ny = (m[1] - cy) / 40 ** 2
+    const l = Math.hypot(nx, ny) || 1
+    const b = Math.hypot(q[0] - p[0], q[1] - p[1]) * (m[1] > cy + 8 ? 0.08 : 0.2 + a() * 0.3)
+    return [[m[0] + (nx / l) * b, m[1] + (ny / l) * b], q] as [P, P]
+  }))
+  d.z()
+  return d.d
+})()
 
 const ESQUINA = esquina('ind', 122)
 
@@ -444,7 +511,11 @@ export function lavanda(s: Estado, ahoraMs: number): string {
 <linearGradient id="mata" x1="0" y1="600" x2="0" y2="1000" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#2a2638"/><stop offset=".4" stop-color="#232b28"/><stop offset="1" stop-color="#18221b"/></linearGradient>
 <linearGradient id="flor" x1="0" y1="600" x2="0" y2="1000" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#4f4475"/><stop offset=".3" stop-color="#553a8a"/><stop offset="1" stop-color="#5e379c"/></linearGradient>
 <linearGradient id="rafaga" x1="0" y1="${R(campo(0, 0.165)[1])}" x2="0" y2="${R(campo(0, 0.235)[1])}" gradientUnits="userSpaceOnUse" gradientTransform="rotate(-2.4 ${R(campo(0, 0.2)[0])} ${R(campo(0, 0.2)[1])})"><stop offset="0" stop-color="#e2d3ff" stop-opacity="0"/><stop offset=".5" stop-color="#e2d3ff" stop-opacity=".3"/><stop offset="1" stop-color="#e2d3ff" stop-opacity="0"/></linearGradient>
-<radialGradient id="calido" cx="392" cy="598" r="190" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#eea45e"/><stop offset=".22" stop-color="#a9583b"/><stop offset=".6" stop-color="#3f2130"/><stop offset="1" stop-color="#1e121b"/></radialGradient>
+<radialGradient id="calido" cx="404" cy="592" r="175" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#eea45e"/><stop offset=".2" stop-color="#a9583b"/><stop offset=".6" stop-color="#3f2130"/><stop offset="1" stop-color="#1e121b"/></radialGradient>
+<radialGradient id="sombra"><stop offset="0" stop-color="#07040a" stop-opacity=".9"/><stop offset=".6" stop-color="#07040a" stop-opacity=".5"/><stop offset="1" stop-color="#07040a" stop-opacity="0"/></radialGradient>
+<linearGradient id="lado" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f2639"/><stop offset="1" stop-color="#1b1421"/></linearGradient><linearGradient id="copa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d1529"/><stop offset=".45" stop-color="#140d1d"/></linearGradient>
+<linearGradient id="bruma1" x1="0" y1="470" x2="0" y2="610" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#4a3866" stop-opacity="0"/><stop offset="1" stop-color="#4a3866" stop-opacity=".55"/></linearGradient>
+<linearGradient id="bruma2" x1="0" y1="530" x2="0" y2="610" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#3d2f5a" stop-opacity="0"/><stop offset="1" stop-color="#3d2f5a" stop-opacity=".75"/></linearGradient>
 <radialGradient id="farol"><stop offset="0" stop-color="#ffd690" stop-opacity=".9"/><stop offset=".4" stop-color="#f2a35a" stop-opacity=".35"/><stop offset="1" stop-color="#f2a35a" stop-opacity="0"/></radialGradient>
 <radialGradient id="ventana"><stop offset="0" stop-color="#ffc874" stop-opacity=".55"/><stop offset="1" stop-color="#ffc874" stop-opacity="0"/></radialGradient>
 <linearGradient id="teja" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a3448"/><stop offset="1" stop-color="#2c1825"/></linearGradient>
@@ -462,7 +533,7 @@ export function lavanda(s: Estado, ahoraMs: number): string {
 .vi{transform-origin:${XV}px ${YV}px;animation-name:vi;animation-timing-function:cubic-bezier(.55,0,.85,.5);animation-iteration-count:infinite}@keyframes vi{0%{transform:scale(.62);opacity:0}20%{opacity:1}78%{opacity:1}100%{transform:scale(4.6);opacity:0}}
 .sw{animation-name:sw;animation-timing-function:ease-in-out;animation-iteration-count:infinite;animation-direction:alternate}@keyframes sw{from{transform:rotate(-2deg)}to{transform:rotate(2.6deg)}}
 .ss{animation-name:ss;animation-timing-function:ease-in-out;animation-iteration-count:infinite;animation-direction:alternate}@keyframes ss{from{transform:translateX(-1.5px)}to{transform:translateX(1.8px)}}
-.mx{animation:mx 2.6s linear 1 both}@keyframes mx{0%{transform:translate(1470px,1030px)}25%{transform:translate(1420px,880px)}50%{transform:translate(1380px,760px)}75%{transform:translate(1300px,640px)}100%{transform:translate(1262px,556px)}}
+.mx{animation:mx 2.6s linear 1 both}@keyframes mx{0%{transform:translate(1470px,1030px)}25%{transform:translate(1420px,880px)}50%{transform:translate(1380px,760px)}75%{transform:translate(1284px,640px)}100%{transform:translate(1240px,556px)}}
 .my{animation:my .65s ease-in-out 4 alternate both}@keyframes my{from{transform:translate(-12px,8px)}to{transform:translate(12px,-8px)}}
 .me{opacity:0;animation:me 2.6s ease-in 1 both}@keyframes me{0%{transform:scale(1.15);opacity:1}82%{opacity:1}100%{transform:scale(.3);opacity:0}}
 .mw{animation:mw .11s ease-in-out 24 alternate both}@keyframes mw{from{transform:scaleX(1)}to{transform:scaleX(.25)}}
@@ -481,47 +552,36 @@ ${ESQUINA}
 <rect width="1600" height="1000" fill="url(#cielo)"/><rect width="1600" height="700" fill="url(#ocaso)"/>${estrellas}
 <circle cx="318" cy="292" r="2.4" fill="#fff6e6"/><circle cx="318" cy="292" r="9" fill="#fff6e6" opacity=".12"/>
 <g class="nu" style="${fase(140, 1, 0, 2)}" fill="url(#nubeg)"><path d="${nube(980, 470, 420, 16)}" opacity=".85"/><path d="${nube(120, 436, 300, 12)}" opacity=".7"/><path d="${nube(1310, 410, 240, 10)}" opacity=".6"/></g>
-<path d="M-20 516C60 498 150 486 250 494C350 502 430 530 530 536C640 542 720 528 820 534C920 540 990 530 1080 512C1170 494 1230 474 1320 466C1410 458 1490 468 1560 486C1590 494 1610 494 1640 490V640H-20Z" fill="#2d2449"/>
-<path d="M-20 516C60 498 150 486 250 494C350 502 430 530 530 536C640 542 720 528 820 534C920 540 990 530 1080 512C1170 494 1230 474 1320 466C1410 458 1490 468 1560 486C1590 494 1610 494 1640 490" fill="none" stroke="#8c6aa8" stroke-opacity=".3" stroke-width="2"/>
-<path d="M-20 548C40 538 110 530 180 534C260 540 320 556 400 562C470 566 540 560 620 566C700 572 760 582 840 584C930 586 1000 576 1080 566C1160 556 1220 550 1290 552C1380 556 1450 548 1520 534C1570 526 1610 526 1640 528V660H-20Z" fill="#221a38"/>
-<path d="M-20 548C40 538 110 530 180 534C260 540 320 556 400 562C470 566 540 560 620 566C700 572 760 582 840 584C930 586 1000 576 1080 566C1160 556 1220 550 1290 552C1380 556 1450 548 1520 534C1570 526 1610 526 1640 528" fill="none" stroke="#6a5088" stroke-opacity=".25" stroke-width="1.5"/>
+<path d="M-20 516C60 498 150 486 250 494C350 502 430 530 530 536C640 542 720 528 820 534C920 540 990 530 1080 512C1170 494 1230 474 1320 466C1410 458 1490 468 1560 486C1590 494 1610 494 1640 490V640H-20Z" fill="#2d2449"/><rect y="470" width="1600" height="140" fill="url(#bruma1)"/>
+<path d="M-20 548C40 538 110 530 180 534C260 540 320 556 400 562C470 566 540 560 620 566C700 572 760 582 840 584C930 586 1000 576 1080 566C1160 556 1220 550 1290 552C1380 556 1450 548 1520 534C1570 526 1610 526 1640 528V660H-20Z" fill="#221a38"/><rect y="530" width="1600" height="90" fill="url(#bruma2)"/>
 <circle cx="168" cy="534" r="1.6" fill="#ffc874"/><circle cx="181" cy="535" r="1.2" fill="#ffc874" opacity=".7"/><circle cx="1458" cy="545" r="1.4" fill="#ffc874" opacity=".8"/>
-<g transform="translate(0 2)">
+<g transform="translate(-22 2)">
 <path d="M1216 600C1212 572 1214 540 1222 506C1230 540 1233 572 1229 600Z" fill="#130d1d"/><path d="M1400 600C1397 582 1398 560 1404 538C1410 560 1411 582 1408 600Z" fill="#130d1d"/>
 <path d="M1238 600V532H1338V600Z" fill="url(#piedra)"/><path d="M1338 600V556H1392V600Z" fill="#2f2639"/>
 <path d="M1230 535L1242 518H1334L1346 535Z" fill="url(#teja)"/><path d="M1333 558L1342 546H1390L1398 558Z" fill="url(#teja)"/><path d="M1300 518V508H1308V518Z" fill="#2c1825"/>
-<path d="M1230 535H1346M1333 558H1398" stroke="#170d16" stroke-width="2"/><path d="M1242 518H1334" stroke="#7a5270" stroke-opacity=".5"/>
+<path d="M1230 535H1346M1333 558H1398" stroke="#170d16" stroke-width="2"/>
 <path d="M1246 566h18M1270 584h22M1310 552h16M1252 590h12M1350 574h20M1322 590h10" stroke="#231b2d" stroke-width="1.5"/>
 <circle cx="1262" cy="554" r="30" fill="url(#ventana)"/><circle cx="1321" cy="584" r="24" fill="url(#ventana)"/>
 <path d="M1256 547h12v14h-12Z" fill="#ffcf7a"/><path d="M1262 547v14M1256 554h12" stroke="#7a4a2c" stroke-width="1.2"/>
 <path d="M1296 547h11v14h-11Z" fill="#1a1220"/><path d="M1316 578h10v12h-10Z" fill="#f5b862"/><path d="M1284 574h14v26h-14Z" fill="#150e1a"/>
 <path d="M1360 572h9v10h-9Z" fill="#1a1220"/>
 </g>
-<path d="M-20 600C60 594 140 588 230 596C320 604 400 612 480 612C560 612 640 606 720 606C820 606 920 604 1000 604C1080 604 1140 600 1200 599C1280 598 1360 599 1420 597C1490 595 1560 590 1640 584V1000H-20Z" fill="url(#suelo)"/>
-<path d="M-20 600C60 594 140 588 230 596C320 604 400 612 480 612C560 612 640 606 720 606" fill="none" stroke="#3d2f52" stroke-opacity=".6" stroke-width="1.5"/>
-<path d="M980 612C1100 606 1250 604 1420 603C1520 602 1600 598 1640 596V900H980Z" fill="url(#surco)"/>
+<path d="M-20 600C60 594 140 588 230 596C320 604 400 612 480 612C560 612 640 606 720 606C820 606 920 604 1000 604C1080 604 1140 600 1200 599C1280 598 1360 599 1420 597C1490 595 1560 590 1640 584V1000H-20Z" fill="url(#suelo)"/><path d="M980 612C1100 606 1250 604 1420 603C1520 602 1600 598 1640 596V900H980Z" fill="url(#surco)"/>
 <path class="xb" d="${campoHoy.bandas}" fill="url(#mata)"/><g class="xo" opacity="${opFlor(c)}"><path class="xg" d="${campoHoy.bflor}" fill="url(#flor)"/></g>
-<path d="M1495 646V590M1495 612L1478 592M1497 600L1514 584" stroke="#140d1b" stroke-width="7" stroke-linecap="round"/><ellipse cx="1494" cy="647" rx="40" ry="5" fill="#0d0912" opacity=".8"/>
-<path d="M1424 586C1412 574 1418 556 1436 552C1438 534 1460 524 1478 530C1490 514 1520 514 1532 528C1552 522 1574 536 1570 554C1588 562 1586 584 1568 592C1560 604 1536 604 1524 596C1508 606 1484 604 1474 596C1456 604 1430 600 1424 586Z" fill="#140d1d"/>
-<path d="M1436 552C1438 534 1460 524 1478 530C1490 514 1520 514 1532 528" fill="none" stroke="#5d4778" stroke-opacity=".45" stroke-width="2"/>
+<ellipse cx="1496" cy="647" rx="46" ry="7" fill="url(#sombra)"/><path d="M1484 649C1489 640 1491 626 1491 610C1486 602 1480 596 1475 590L1480 588C1485 593 1490 598 1493 602C1493 596 1494 590 1495 586H1499C1499 592 1499 598 1498 604C1503 597 1509 590 1513 584L1517 587C1512 594 1505 602 1501 610C1500 626 1502 640 1508 649Z" fill="#140d1b"/>
+<path d="${COPA}" fill="url(#copa)"/>
 <path d="${SUELO}" fill="url(#surco)"/>
 <path d="${CAMINO}" fill="#3d3040"/><path d="${SURCOS}" fill="none" stroke="#2a1f2c" stroke-width="2"/>
-<path d="M${xy(campo(-BORDE - 0.6, 0.15))}C640 650 520 660 430 652L424 648C510 652 620 642 ${xy(campo(-BORDE - 0.6, 0.13))}Z" fill="#3a2d3c"/>
+<path d="M${xy(campo(-BORDE - 0.6, 0.15))}C610 654 470 664 372 662C340 661 316 659 300 655L306 650C336 652 366 653 396 653C500 652 600 644 ${xy(campo(-BORDE - 0.6, 0.13))}Z" fill="#3a2d3c"/>
 <path class="xc" d="${campoHoy.cuerpo}" fill="url(#mata)"/>
 <g class="xo" opacity="${opFlor(c)}"><path class="xf" d="${campoHoy.flor}" fill="url(#flor)"/></g>
 <g class="xp" opacity="${opEsp(c)}" fill="none" stroke-linecap="round"><g class="ss" style="${fase(5.6, K_VIENTO, 0, 2)}"><path class="xs0" d="${campoHoy.esp[0]}" stroke="#a786e0" stroke-width="3"/></g><g class="ss" style="${fase(4.4, K_VIENTO, 1.3, 2)}"><path class="xs1" d="${campoHoy.esp[1]}" stroke="#9479c8" stroke-width="2"/></g></g>
 <path d="M640 616C648 606 662 604 672 608C684 598 702 600 708 610C724 604 744 606 752 612C770 602 794 604 806 612C822 600 850 600 862 610C884 604 904 606 914 612C930 596 962 596 976 610C996 604 1022 606 1030 614C1052 608 1078 608 1090 616C1110 610 1140 612 1160 618C1170 622 1160 626 1140 626H660C640 626 632 622 640 616Z" fill="#150f20"/>
 <path d="M934 612C930 590 934 572 940 556C946 574 949 592 946 612Z" fill="#150f20"/><path d="M952 612C950 598 952 584 956 574C960 586 962 598 960 612Z" fill="#150f20"/>
-<ellipse cx="318" cy="649" rx="140" ry="8" fill="#0b0711" opacity=".75"/><ellipse cx="330" cy="654" rx="130" ry="14" fill="url(#farol)" opacity=".35"/>
-<path d="M214 566H418V641H214Z" fill="url(#calido)"/>
-<path d="M232 566V641M251 566V641M267 566V641M288 566V641M306 566V641M327 566V641M345 566V641M362 566V641M383 566V641M401 566V641" stroke="#2a1622" stroke-opacity=".3"/>
-<path d="M206 647H426L418 640H214Z" fill="#3a2228"/><path d="M370 628h38v14h-38Z" fill="#24151d"/><path d="M372 628c6-6 12-6 17-2c5-5 12-5 17 0Z" fill="#4a2f70"/>
-<path d="M216 574H416M218 604H414" stroke="#1d1119" stroke-width="3"/>
+${GRANERO}
 ${ramos}
-<path d="M404 565V584" stroke="#1d1119" stroke-width="1.5"/><circle class="ll" style="${fase(3.2, 1, 0, 2)}" cx="404" cy="592" r="46" fill="url(#farol)"/><path d="M399 584h10l2 4v10h-14v-10Z" fill="#ffe0a0" stroke="#2a1720" stroke-width="1.5"/>
-<path d="M202 647V560h8v87ZM315 647V560h7v87ZM422 647V560h8v87Z" fill="#1a0f17"/><path d="M198 558h236v7H198Z" fill="#1a0f17"/>
-<path d="M188 562L444 560L430 524L204 526Z" fill="url(#teja)"/><path d="M226 526L214 561M262 526L254 561M300 525L294 561M338 525L336 561M374 525L377 561M410 524L420 560" stroke="#1a0e16" stroke-opacity=".45"/>
-<path d="M188 562L444 560" stroke="#140a12" stroke-width="3"/><path d="M204 526L430 524" stroke="#7a5270" stroke-opacity=".55" stroke-width="1.5"/>
+<path d="M403.3 564h1.4v18h-1.4Z" fill="#1d1119"/><circle class="ll" style="${fase(3.2, 1, 0, 2)}" cx="404" cy="590" r="44" fill="url(#farol)"/><path d="M400 584h8l2 3v10h-12v-10Z" fill="#ffe0a0"/><path d="M399 581h10v3h-10ZM398 596h12v2.5h-12Z" fill="#2a1720"/>
+${GRANERO_FRENTE}
 <g clip-path="url(#tierra)">${frentes}</g>
 ${matas}
 ${evento}
