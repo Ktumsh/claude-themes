@@ -1,212 +1,437 @@
-import { azar, enCurso, esquina, etiquetas, eventoVigente, mezcla, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, unidad, unionItems, type Estado } from './comun.ts'
+import { azar, enCurso, esquina, etiquetas, eventoVigente, mezcla, msTrabajados, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, unidad, unionItems, type Estado } from './comun.ts'
 
-const { r, n } = azar(53)
+const SUELO = 885
+const AGUA = 897
+const f1 = (v: number) => Math.round(v * 10) / 10
+const lado = (x: number) => Math.min(1, Math.max(0, (Math.abs(x - 800) - 350) / 250))
 
-type B = { x: number; w: number; top: number; l: number; corona?: boolean; plano?: boolean }
+type Estilo = { e: 0 | 1 | 2; gx: number; gy: number; ww: number; wh: number }
+type Edif = { x: number; w: number; t: [number, number][]; v: Estilo; pal: number; p: number; techo: string; hueco?: [number, number] }
 type V = { x: number; y: number; w: number; h: number; c: number; l: number; t: number }
 
-const lado = (x: number) => Math.min(1, Math.max(0, (Math.abs(x - 800) - 350) / 250))
-const NEAR: B[] = [
-  { x: -30, w: 130, top: 335 }, { x: 92, w: 112, top: 418 }, { x: 204, w: 184, top: 215, corona: true, plano: true }, { x: 378, w: 92, top: 400 },
-  { x: 1128, w: 76, top: 455 }, { x: 1170, w: 190, top: 270, plano: true }, { x: 1352, w: 110, top: 380 }, { x: 1446, w: 190, top: 310 },
-].map(b => ({ ...b, l: 2 }))
+const LUZ: [string, number][] = [['#ffc46b', 1], ['#ffad5a', 0.5], ['#ffe4b5', 0.9], ['#d4ecff', 0.7], ['#9ec6ff', 0.4], ['#ff70cf', 0.8], ['#62e9ff', 0.75]]
+const PALETA = [[0, 0, 1, 2, 2, 4, 1, 0], [3, 3, 3, 2, 4, 4, 6, 3], [0, 2, 3, 1, 4, 5, 6, 0], [0, 1, 2, 0, 5, 1, 4, 2]]
+const OPL = [0.5, 0.78, 1]
+const CAPA = [
+  { fondo: '#3a2462', cornisa: '', vidrio: '' },
+  { fondo: '#1c0f38', cornisa: '#28174a', vidrio: '#2a1a4c' },
+  { fondo: '#0a0512', cornisa: '#170d26', vidrio: '#120a20' },
+]
 
-function capa(l: number, wMin: number, wMax: number, centro: [number, number], lateral: [number, number]) {
-  const out: B[] = []
-  for (let x = -30; x < 1630; ) {
-    const w = n(wMin, wMax)
-    out.push({ x, w, top: Math.round(mezcla(n(...centro), n(...lateral), lado(x + w / 2))), l })
-    x += w - n(0, 4)
+const ROJAS: [number, number][] = []
+function techo(rr: () => number, x: number, w: number, top: number, k: number, seq: string) {
+  let d = ''
+  let cx = x + 3 + rr() * 6
+  const fin = x + w - 3
+  for (const tp of seq) {
+    if (tp === 't') {
+      const tw = Math.round((13 + rr() * 7) * k), th = Math.round(11 * k), lg = Math.round((5 + rr() * 4) * k)
+      if (cx + tw > fin) break
+      const x0 = Math.round(cx)
+      d += `M${x0 + 1} ${top}v-${lg}h2v${lg}zM${x0 + tw - 3} ${top}v-${lg}h2v${lg}zM${x0} ${top - lg}v-${th}h${tw}v${th}zM${x0 - 1} ${top - lg - th}q${f1(tw / 2 + 1)} -${Math.round(th * 0.7)} ${tw + 2} 0z`
+      cx += tw + 4 + rr() * 10
+    } else if (tp === 'a') {
+      const nA = 1 + Math.floor(rr() * 3)
+      for (let i = 0; i < nA; i++) {
+        const aw = Math.round((7 + rr() * 4) * k), ah = Math.round((5 + rr() * 3) * k)
+        if (cx + aw > fin) break
+        d += `M${Math.round(cx)} ${top}v-${ah}h${aw}v${ah}z`
+        cx += aw + 2
+      }
+      cx += 4 + rr() * 8
+    } else if (tp === 'c') {
+      const cw = Math.round((14 + rr() * 10) * k), ch = Math.round((9 + rr() * 6) * k)
+      if (cx + cw > fin) break
+      d += `M${Math.round(cx)} ${top}v-${ch}h${cw}v${ch}z`
+      cx += cw + 4 + rr() * 8
+    } else if (tp === 'm') {
+      const h = Math.round((20 + rr() * 30) * k), sw = f1(1.6 * k)
+      const x0 = Math.round(cx + 2)
+      d += `M${x0} ${top}v-${h}h${sw}v${h}zM${x0 - 3} ${Math.round(top - h * 0.55)}h${f1(6 + sw)}v1.4h-${f1(6 + sw)}z`
+      if (h > 30 && ROJAS.length < 3) ROJAS.push([f1(x0 + sw / 2), top - h])
+      cx += 10
+    } else cx += 6 + rr() * 12
+  }
+  return d
+}
+
+const VENT: V[] = []
+const VIDRIO = new Map<number, string>()
+let PATRONES = ''
+let PANOS = ''
+function edificio(b: Edif, l: number, rr: () => number) {
+  const k = [0.5, 0.75, 1][l]!
+  const cp = CAPA[l]!
+  let cuerpo = ''
+  let cornisa = ''
+  const T = b.t
+  for (let i = 0; i < T.length; i++) {
+    const [ins, top] = T[i]!
+    const x0 = b.x + ins
+    const w = b.w - 2 * ins
+    cuerpo += `M${x0} ${SUELO}V${top}H${x0 + w}V${SUELO}Z`
+    if (cp.cornisa) {
+      const sig = T[i + 1]
+      const ch = f1(2.5 * k)
+      if (!sig) cornisa += `M${x0 - 1} ${top}h${w + 2}v${ch}h-${w + 2}z`
+      else {
+        const a = sig[0] - ins + 1
+        cornisa += `M${x0 - 1} ${top}h${a}v${ch}h-${a}zM${x0 + w + 1} ${top}h-${a}v${ch}h${a}z`
+      }
+    }
+  }
+  const [insT, topT] = T[T.length - 1]!
+  cuerpo += techo(rr, b.x + insT, b.w - 2 * insT, topT, k, b.techo)
+
+  const sesgo = rr()
+  const centro = Math.abs(b.x + b.w / 2 - 800) < 360 ? 0.35 : 1
+  const pal = PALETA[b.pal]!
+  const { e, gx, gy } = b.v
+  const ww = f1(e === 0 ? b.v.ww : e === 1 ? gx - 2 : gx - 1.5)
+  const hh = e === 2 ? gy - (l === 2 ? 9 : 5) : b.v.wh
+  for (let i = 0; i < T.length; i++) {
+    const [ins, top] = T[i]!
+    const fondo = i === 0 ? SUELO - (l === 2 ? 34 : 4) : T[i - 1]![1]
+    const w = b.w - 2 * ins
+    const cols = Math.max(1, Math.floor((w - 8 * k) / gx))
+    const m = Math.round(b.x + ins + (w - cols * gx) / 2 + gx / 2)
+    let tramo: number | null = null
+    const cierra = (y: number) => {
+      if (l !== 2 || tramo === null) return
+      const id = `v${PANOS.length}`
+      PATRONES += `<pattern id="${id}" patternUnits="userSpaceOnUse" x="${m - gx / 2}" y="${tramo}" width="${gx}" height="${gy}"><path d="M${gx / 2} 0v${hh}" stroke="${cp.vidrio}" stroke-width="${ww}"/></pattern>`
+      PANOS += `<rect x="${m - gx / 2}" y="${tramo}" width="${cols * gx}" height="${y - tramo}" fill="url(#${id})"/>`
+      tramo = null
+    }
+    let y = top + Math.round(gy * 0.5)
+    for (; y + hh < fondo - 3; y += gy) {
+      if (b.hueco && y + hh > b.hueco[0] && y < b.hueco[1]) {
+        cierra(y)
+        continue
+      }
+      tramo ??= y
+      let col = 0
+      while (col < cols) {
+        const largo = e === 0 ? 1 + Math.floor(rr() * 3) : Math.max(1, Math.ceil(cols / (1 + Math.floor(rr() * 3))))
+        const on = rr() < b.p * centro
+        const t = sesgo * 0.45 + rr() * 0.55
+        const cc = pal[Math.floor(rr() * pal.length)]!
+        for (let j = col; j < Math.min(cols, col + largo); j++) {
+          const x = m + j * gx
+          if (l === 2) {
+            if (e === 0 && rr() < 0.12) cornisa += `M${f1(x - 4)} ${y + hh + 2}h8v5h-8z`
+          }
+          if (on) VENT.push({ x, y, w: ww, h: hh, c: rr() < 0.12 ? (cc < 3 ? 1 : 4) : cc, l, t: t + rr() * 0.003 })
+        }
+        col += largo
+      }
+    }
+    cierra(y)
+  }
+  if (l === 2) {
+    const nS = b.w > 110 ? 2 : 1
+    const sw = Math.round((b.w - 16 - (nS - 1) * 10) / nS)
+    for (let s = 0; s < nS; s++) {
+      const np = Math.max(2, Math.round(sw / 14))
+      const pw = f1((sw - (np - 1) * 2) / np)
+      const c = [2, 1, 5, 6, 4][Math.floor(rr() * 5)]!
+      const t = rr()
+      for (let q = 0; q < np; q++) {
+        const x = f1(b.x + 8 + s * (sw + 10) + q * (pw + 2) + pw / 2)
+        VIDRIO.set(pw, (VIDRIO.get(pw) ?? '') + `M${x} ${SUELO - 22}v15`)
+        VENT.push({ x, y: SUELO - 22, w: pw, h: 15, c, l, t: t + q * 0.001 })
+      }
+    }
+  }
+  return { cuerpo, cornisa }
+}
+
+function fila(semilla: number, l: number, wMin: number, wMax: number, centro: [number, number], lat: [number, number]) {
+  const { r } = azar(semilla)
+  const out: Edif[] = []
+  const k = l ? 0.75 : 0.5
+  for (let x = -24; x < 1630; ) {
+    const w = Math.round(wMin + r() * (wMax - wMin))
+    const top = Math.round(mezcla(centro[0] + r() * (centro[1] - centro[0]), lat[0] + r() * (lat[1] - lat[0]), lado(x + w / 2)))
+    const nT = w < 56 ? 1 : r() < 0.4 ? 1 : r() < 0.6 ? 2 : 3
+    const hs = Array.from({ length: nT }, () => Math.round((22 + r() * 40) * k))
+    const t: [number, number][] = []
+    let ins = 0
+    for (let i = 0; i < nT; i++) {
+      t.push([ins, top + hs.slice(i + 1).reduce((a, c) => a + c, 0)])
+      ins += Math.round(w * (0.07 + r() * 0.07))
+    }
+    const q = r()
+    const v: Estilo =
+      l === 0
+        ? { e: 0, gx: 6, gy: 9, ww: 2, wh: 2 }
+        : q < 0.5
+          ? { e: 0, gx: Math.round(11 + r() * 3), gy: Math.round(16 + r() * 3), ww: Math.round(4 + r() * 2), wh: Math.round(6 + r() * 3) }
+          : q < 0.75
+            ? { e: 1, gx: 9, gy: Math.round(15 + r() * 3), ww: 7, wh: 5 }
+            : { e: 2, gx: 7, gy: 16, ww: 5.5, wh: 11 }
+    const seq = l === 0 ? (r() < 0.3 ? 'm' : '') : ['ta', 'at', 'cm', 'a', 'tc', 'ma', 'x'][Math.floor(r() * 7)]!
+    out.push({ x, w, t, v, pal: Math.floor(r() * 4), p: l === 0 ? 0.12 : 0.22 + r() * 0.18, techo: seq })
+    x += w - Math.round(r() * 6)
   }
   return out
 }
 
-const ESTILO = [
-  { fondo: '#3d2566', rim: '', ww: 4, hh: 6, gx: 9, gy: 13, p: 0.03, panel: '', k: 0.6 },
-  { fondo: '#1f1040', rim: '#9a68d0', ww: 6, hh: 8, gx: 13, gy: 19, p: 0.08, panel: '#2d1858', k: 0.85 },
-  { fondo: '#08040f', rim: '#ff6ad5', ww: 10, hh: 14, gx: 22, gy: 30, p: 0.34, panel: '#1a0d2e', k: 1 },
+const MASTIL = (x: number, base: number, tip: number) =>
+  `M${x - 10} ${base}v-7h20v7zM${x - 1.5} ${base - 7}V${tip}h3V${base - 7}zM${x - 7} ${f1(base - (base - tip) * 0.45)}h14v1.6h-14zM${x - 5} ${f1(base - (base - tip) * 0.72)}h10v1.4h-10z`
+const MX = 1318
+const MY = 226
+const CERCA: Edif[] = [
+  { x: -30, w: 138, t: [[0, 334], [14, 300]], v: { e: 0, gx: 20, gy: 28, ww: 9, wh: 14 }, pal: 0, p: 0.5, techo: 'ta' },
+  { x: 108, w: 108, t: [[0, 432]], v: { e: 0, gx: 18, gy: 27, ww: 8, wh: 13 }, pal: 3, p: 0.5, techo: 'aca' },
+  { x: 214, w: 138, t: [[0, 350], [12, 322], [34, 302]], v: { e: 0, gx: 17, gy: 27, ww: 8, wh: 14 }, pal: 1, p: 0.45, techo: '' },
+  { x: 352, w: 96, t: [[0, 468]], v: { e: 1, gx: 12, gy: 26, ww: 10, wh: 9 }, pal: 2, p: 0.45, techo: 'xta' },
+  { x: 448, w: 64, t: [[0, 566]], v: { e: 0, gx: 16, gy: 26, ww: 7, wh: 12 }, pal: 0, p: 0.5, techo: 'a' },
+  { x: 1046, w: 60, t: [[0, 584]], v: { e: 0, gx: 16, gy: 26, ww: 7, wh: 12 }, pal: 3, p: 0.5, techo: 'c' },
+  { x: 1104, w: 92, t: [[0, 472], [8, 458]], v: { e: 1, gx: 12, gy: 26, ww: 10, wh: 10 }, pal: 2, p: 0.45, techo: 'aa', hueco: [500, 558] },
+  { x: 1210, w: 162, t: [[0, 330], [16, 300]], v: { e: 0, gx: 21, gy: 28, ww: 9, wh: 15 }, pal: 0, p: 0.5, techo: '' },
+  { x: 1372, w: 92, t: [[0, 422]], v: { e: 0, gx: 18, gy: 27, ww: 8, wh: 13 }, pal: 3, p: 0.5, techo: 'xt' },
+  { x: 1464, w: 170, t: [[0, 334], [22, 292]], v: { e: 1, gx: 12, gy: 27, ww: 10, wh: 10 }, pal: 1, p: 0.45, techo: 'cxa' },
 ]
-const WIN = ['#ffd27a', '#4ff0ff', '#ff6ac8']
-const EDIF: B[][] = [capa(0, 55, 105, [540, 620], [370, 490]), capa(1, 70, 120, [570, 680], [300, 440]), NEAR]
-
-const VENT: V[] = []
-const ROJAS: [number, number][] = []
-const CAPAS_SVG = EDIF.map((lista, l) => {
-  const e = ESTILO[l]!
-  const k = e.k
+const FILAS = [fila(531, 0, 30, 80, [520, 610], [380, 500]), fila(53, 1, 46, 110, [560, 670], [300, 450]), CERCA]
+const CUERPOS = FILAS.map((lista, l) => {
+  const { r } = azar(540 + l)
   let cuerpo = ''
-  let rims = ''
+  let cornisa = ''
   for (const b of lista) {
-    const nT0 = b.w < 60 ? 1 : r() < 0.35 ? 1 : r() < 0.55 ? 2 : 3
-    const nT = b.plano ? 1 : nT0
-    const hs = Array.from({ length: nT0 }, () => Math.round(n(28, 66) * k))
-    const ins = [0]
-    for (let i = 1; i < nT0; i++) ins.push(ins[i - 1]! + Math.round(b.w * n(0.08, 0.13)))
-    const tops = Array.from({ length: nT }, (_, i) => b.top + hs.slice(i + 1, nT).reduce((a, c) => a + c, 0))
-    const cuerpos: [number, number, number, number][] = []
-    for (let i = 0; i < nT; i++) {
-      const x = b.x + ins[i]!
-      const w = b.w - 2 * ins[i]!
-      cuerpo += `M${x} 1000V${tops[i]}H${x + w}V1000Z`
-      rims += `M${x} ${tops[i]}h${w}v1.6h-${w}Z`
-      cuerpos.push([x, w, tops[i]!, i === 0 ? 870 : tops[i - 1]!])
-    }
-    const xs = b.x + ins[nT - 1]!
-    const ws = b.w - 2 * ins[nT - 1]!
-    const t = b.top
-    const cx = Math.round(xs + ws / 2)
-    if (b.corona) {
-      cuerpo += `M${cx - 16} ${t}V${t - 12}H${cx + 16}V${t}ZM${cx - 9} ${t - 12}V${t - 22}H${cx + 9}V${t - 12}ZM${cx - 3} ${t - 22}L${cx - 1} ${t - 80}H${cx + 1}L${cx + 3} ${t - 22}Z`
-      ROJAS.push([cx, t - 80])
-    } else {
-      const rf = r()
-      if (rf < 0.5) {
-        const len = Math.round(n(18, 46) * k)
-        cuerpo += `M${cx} ${t}V${t - len}h2V${t}Z`
-        if (l === 2 && len > 30 && ROJAS.length < 4) ROJAS.push([cx + 1, t - len])
-      } else if (rf < 0.8 && ws > 44) {
-        const x0 = Math.round(xs + ws * 0.22)
-        cuerpo += `M${x0} ${t - 26}h18v13h-18ZM${x0 - 1} ${t - 26}L${x0 + 9} ${t - 34}L${x0 + 19} ${t - 26}ZM${x0 + 2} ${t - 13}h2v13h-2ZM${x0 + 14} ${t - 13}h2v13h-2Z`
-      } else if (ws > 30) {
-        cuerpo += `M${xs + 6} ${t - 7}h12v7h-12ZM${xs + ws - 20} ${t - 5}h9v5h-9Z`
-      }
-    }
-    const centro = lado(b.x + b.w / 2) === 0 ? 0.35 : 1
-    for (const [x, w, y0, y1] of cuerpos)
-      for (let y = y0 + 14; y + e.hh < y1; y += e.gy)
-        for (let xx = x + 8; xx + e.ww <= x + w - 8; xx += e.gx)
-          if (r() < e.p * centro) VENT.push({ x: Math.round(xx), y: Math.round(y), w: e.ww, h: e.hh, c: r() < 0.55 ? 0 : r() < 0.55 ? 1 : 2, l, t: r() })
+    const e = edificio(b, l, r)
+    cuerpo += e.cuerpo
+    cornisa += e.cornisa
   }
-  return `<path d="${cuerpo}" fill="${e.fondo}"/>` + (e.rim ? `<path d="${rims}" fill="${e.rim}" fill-opacity="${l === 1 ? 0.35 : 0.3}"/>` : '')
+  if (l === 2) {
+    cuerpo += MASTIL(283, 302, 240) + MASTIL(MX, 300, MY)
+    ROJAS.push([283, 240], [MX, MY])
+  }
+  const cp = CAPA[l]!
+  return `<path d="${cuerpo}" fill="${cp.fondo}"/>` + (cornisa ? `<path d="${cornisa}" fill="${cp.cornisa}"/>` : '')
 })
 VENT.sort((a, b) => a.t - b.t)
 const NV = VENT.length
 
-const PANES = [0, 1, 2].map(l => {
-  const d = VENT.filter(v => v.l === l).map(v => `M${v.x} ${v.y}h${v.w}v${v.h}h-${v.w}Z`).join('')
-  return ESTILO[l]!.panel && d ? `<path d="${d}" fill="${ESTILO[l]!.panel}"/>` : ''
-})
+const VIDRIOS = ['', '', PANOS + [...VIDRIO].map(([w, d]) => `<path d="${d}" stroke="${CAPA[2]!.vidrio}" stroke-width="${w}"/>`).join('')]
 
-const luces = (l: number, ini: number, fin: number) =>
-  [0, 1, 2]
-    .map(c => {
-      const d = VENT.slice(ini, fin).filter(v => v.l === l && v.c === c).map(v => `M${v.x} ${v.y}h${v.w}v${v.h}h-${v.w}Z`).join('')
-      return d ? `<path d="${d}" fill="${WIN[c]}"${l > 0 ? ` stroke="${WIN[c]}" stroke-opacity=".22" stroke-width="3" stroke-linejoin="round"` : ''}/>` : ''
+const luces = (l: number, ini: number, fin: number) => {
+  const g = new Map<string, string>()
+  for (const v of VENT.slice(ini, fin)) if (v.l === l) g.set(`${v.c}|${v.w}`, (g.get(`${v.c}|${v.w}`) ?? '') + `M${v.x} ${v.y}v${v.h}`)
+  return [...g]
+    .map(([key, d]) => {
+      const [c, w] = key.split('|')
+      const [col, op] = LUZ[+c!]!
+      return `<path d="${d}" stroke="${col}" stroke-opacity="${f1(op * OPL[l]!)}" stroke-width="${w}"/>`
     })
     .join('')
+}
 
-const reflejosVentanas = (ini: number, fin: number) =>
-  [0, 1, 2]
-    .map(c => {
-      const bins = new Set<number>()
-      for (const v of VENT.slice(ini, fin)) if (v.l >= 1 && v.c === c && (v.x < 470 || v.x > 1130)) bins.add(Math.round(v.x / 12) * 12)
-      return bins.size ? `<path d="${[...bins].map(x => `M${x} 884V1000`).join('')}" stroke="url(#rc${c})" stroke-width="6" stroke-opacity=".6" fill="none"/>` : ''
-    })
-    .join('')
+const reflejosVentanas = (ini: number, fin: number) => {
+  const g = LUZ.map(() => '')
+  for (const v of VENT.slice(ini, fin))
+    if (v.l === 2 && v.y > 700) {
+      const y = f1(AGUA + 4 + (SUELO - v.y - v.h) * 0.5)
+      const j = Math.round((v.x * 7 + v.y * 3) % 5) - 2
+      g[v.c] += `M${f1(v.x - v.w / 2 - 1 + j)} ${y}h${f1(v.w + 2)}m${f1(-v.w * 0.8 - 2 - j)} ${f1(3 + v.h * 0.2)}h${f1(v.w * 0.6)}`
+    }
+  return g.map((d, c) => (d ? `<path d="${d}" stroke="${LUZ[c]![0]}" stroke-opacity="${f1(LUZ[c]![1] * 0.55)}" stroke-width="1.6"/>` : '')).join('')
+}
 
 const yv = (x: number) => 742 - 28 * (1 - ((x - 800) / 800) ** 2)
 const ctl = (a: number) => (2 * (yv(800) + a) - (yv(-40) + a)).toFixed(1)
 const linea = (a: number) => `M-40 ${(yv(-40) + a).toFixed(1)}Q800 ${ctl(a)} 1640 ${(yv(1640) + a).toFixed(1)}`
 const banda = (a: number, b: number) => `${linea(a)}V${(yv(1640) + b).toFixed(1)}Q800 ${ctl(b)} -40 ${(yv(-40) + b).toFixed(1)}Z`
-const PILARES = [70, 235, 405, 610, 930, 1010, 1215, 1360, 1555]
-const FAROLAS = [110, 280, 520, 700, 900, 1080, 1320, 1490]
-const AUTOPISTA =
-  PILARES.map(x => {
-    const yt = (yv(x) + 36).toFixed(1)
-    return `<path d="M${x - 40} ${yt}h80v9h-80ZM${x - 13} ${(yv(x) + 45).toFixed(1)}H${x + 13}L${x + 10} 935H${x - 10}Z" fill="#07030d" stroke="#5a3a90" stroke-opacity=".25"/>`
-  }).join('') +
-  `<path d="${banda(26, 40)}" fill="#0c0619"/><path d="${banda(0, 26)}" fill="#1d1032"/>` +
-  `<path d="${linea(0)}" stroke="#ff4fb4" stroke-opacity=".55" stroke-width="1.6" fill="none"/><path d="${linea(26)}" stroke="#35e4ff" stroke-opacity=".4" stroke-width="1.4" fill="none"/>` +
-  `<path d="${linea(-2)}" stroke="#4a3070" stroke-width="10" stroke-dasharray="2.5 15" fill="none"/><path d="${linea(-7)}" stroke="#6a4aa0" stroke-width="1.8" fill="none"/>` +
-  FAROLAS.map((x, i) => {
-    const y = yv(x)
-    return `<path d="M${x} ${(y - 2).toFixed(1)}V${(y - 46).toFixed(1)}q0-9 13-11" stroke="#3a2a58" stroke-width="2.6" fill="none"/><circle cx="${x + 13}" cy="${(y - 58).toFixed(1)}" r="15" fill="url(#${i % 2 ? 'hp' : 'hc'})"/><circle cx="${x + 13}" cy="${(y - 57).toFixed(1)}" r="2.4" fill="#fff"/>`
-  }).join('')
-const BRILLO_CARRIL = `<path d="${linea(0)}" stroke="#ff4fb4" stroke-opacity=".3" stroke-width="6" fill="none"/><path d="${linea(26)}" stroke="#35e4ff" stroke-opacity=".25" stroke-width="5" fill="none"/>`
+const BASE = 930
+const PILAS: [number, number][] = [[58, 0], [236, 1], [421, 0], [640, 2], [958, 2], [1172, 0], [1338, 1], [1546, 0]]
+const PILARES = PILAS.map(([x, t]) => {
+  const yb = f1(yv(x) + 30)
+  const alto = (d: number) => f1(BASE - yb - d)
+  const pie = `<path d="M${x - 30} ${BASE - 4}h60v8h-60z" fill="#120a1e"/>`
+  if (t === 0) return `<path d="M${x - 34} ${yb}h68l-20 15h-28z" fill="#0b0614"/><path d="M${x - 12} ${f1(yb + 15)}h24l3 ${alto(15)}h-30z" fill="url(#pil)"/>${pie}`
+  if (t === 1) return `<path d="M${x - 36} ${yb}h72v10h-72z" fill="#0b0614"/><path d="M${x - 26} ${f1(yb + 10)}h13l1 ${alto(10)}h-15z" fill="url(#pil)"/><path d="M${x + 13} ${f1(yb + 10)}h13l1 ${alto(10)}h-15z" fill="url(#pil)"/>${pie}`
+  return `<path d="M${x - 24} ${yb}h48v${alto(0)}h-48z" fill="url(#pil)"/>${pie}`
+}).join('')
+const ESPUMA = `<path d="${PILAS.map(([x]) => `M${x - 36} ${BASE + 5}h18m6 0h26m5 0h16`).join('')}" stroke="#8a78c0" stroke-opacity=".22" stroke-width="1.2" fill="none"/>`
+const CALZADA =
+  `<path d="${banda(0, 22)}" fill="#1a0e2e"/><path d="${banda(22, 30)}" fill="#0a0514"/>` +
+  `<g fill="none"><path d="${linea(1.5)}" stroke="#ff4fb4" stroke-opacity=".18" stroke-width="5"/><path d="${linea(1.5)}" stroke="#ff8fd0" stroke-opacity=".55" stroke-width="1.2"/>` +
+  `<path d="${linea(20.5)}" stroke="#35e4ff" stroke-opacity=".14" stroke-width="5"/><path d="${linea(20.5)}" stroke="#8ff2ff" stroke-opacity=".4" stroke-width="1.1"/></g>`
+const BARRERA = `<path d="${banda(-5, 0)}" fill="#120a20"/><path d="${linea(-5)}" stroke="#33244f" stroke-width="1.2" fill="none"/>`
+const FAROLAS = [128, 306, 512, 694, 902, 1088, 1270, 1462]
+const POSTES = FAROLAS.map(x => {
+  const y = yv(x)
+  return `<path d="M${x} ${f1(y - 4)}V${f1(y - 70)}q0-8 12-9h6" stroke="#2e2248" stroke-width="2.6" fill="none"/><path d="M${x + 14} ${f1(y - 81)}h10l-2 4h-6z" fill="#3a2c58"/>`
+}).join('')
+const LUCES_FAROL =
+  `<g filter="url(#cono)">${FAROLAS.map(x => { const y = yv(x); return `<path d="M${x + 16} ${f1(y - 77)}L${x - 8} ${f1(y - 4)}H${x + 46}L${x + 22} ${f1(y - 77)}z" fill="url(#conog)"/>` }).join('')}</g>` +
+  FAROLAS.map(x => { const y = yv(x); return `<circle cx="${x + 19}" cy="${f1(y - 77)}" r="14" fill="url(#hl)"/><circle cx="${x + 19}" cy="${f1(y - 76.5)}" r="2" fill="#fff6e0"/>` }).join('')
 
-const PASOS = Array.from({ length: 12 }, (_, i) => {
-  const f = i / 11
-  const x = -60 + 1720 * f
-  return { f, tr: `translate(${x.toFixed(0)}px,${(yv(x) - yv(0)).toFixed(1)}px)` }
+const X0 = -130
+const X1 = 1730
+const PASOS = Array.from({ length: 13 }, (_, i) => {
+  const f = i / 12
+  const x = X0 + (X1 - X0) * f
+  return { f, tr: `translate(${Math.round(x)}px,${f1(yv(x) - yv(0))}px)` }
 })
-const KF_CARS =
-  `@keyframes cu{${PASOS.map(p => `${(p.f * 100).toFixed(1)}%{transform:${p.tr}}`).join('')}0%{opacity:0}4%{opacity:1}96%{opacity:1}100%{opacity:0}}` +
-  `@keyframes cd{${[...PASOS].reverse().map(p => `${((1 - p.f) * 100).toFixed(1)}%{transform:${p.tr}}`).join('')}0%{opacity:0}4%{opacity:1}96%{opacity:1}100%{opacity:0}}`
+const KF_AUTOS =
+  `@keyframes cu{${PASOS.map(p => `${f1(p.f * 100)}%{transform:${p.tr}}`).join('')}0%{opacity:0}3%{opacity:1}97%{opacity:1}100%{opacity:0}}` +
+  `@keyframes cd{${[...PASOS].reverse().map(p => `${f1((1 - p.f) * 100)}%{transform:${p.tr}}`).join('')}0%{opacity:0}3%{opacity:1}97%{opacity:1}100%{opacity:0}}`
+const CARRILES = [
+  { n: 12, D: 15, y: -1, cls: 'cu' },
+  { n: 10, D: 19, y: -3, cls: 'cd' },
+]
+const traficoR = azar(55)
+const AUTOS = CARRILES.flatMap((c, ci) => Array.from({ length: c.n }, (_, i) => ({ ci, d: f1(((i + (traficoR.r() - 0.5) * 0.36) / c.n) * c.D), fu: traficoR.r() < 0.25, base: i % 2 === 0 })))
 
-const COCHES = Array.from({ length: 20 }, (_, i) => ({ rojo: i % 2 === 0, lane: r() < 0.5 ? 0 : 1, dur: n(11, 17), d: n(0, 17), e: n(0.8, 1.3) }))
-
-const lluvia = (k: number, largo: [number, number]) =>
-  Array.from({ length: k }, () => {
-    const L = n(...largo)
-    return `M${n(-150, 1850)} ${n(0, 500)}l${-(L / 6).toFixed(1)} ${L}`
-  }).join('')
-const LLUVIAS = [lluvia(56, [14, 22]), lluvia(20, [30, 46]), lluvia(40, [18, 30])]
-const capaLluvia = (i: number, estilo: string, estiloFase: string) =>
-  `<g class="rn" style="${estiloFase}" fill="none" stroke-linecap="round" ${estilo}><use href="#r${i}" transform="translate(83.33 -500)"/><use href="#r${i}"/><use href="#r${i}" transform="translate(-83.33 500)"/></g>`
+const lluviaR = azar(54)
+const gotas = (n: number, a: number, b: number) => {
+  const g = ['', '', '']
+  for (let i = 0; i < n; i++) {
+    const L = a + lluviaR.r() * (b - a)
+    g[i % 3] += `M${Math.round(-200 + lluviaR.r() * 2000)} ${Math.round(lluviaR.r() * 1000)}l${f1(-L / 6)} ${Math.round(L)}`
+  }
+  return g
+}
+const LLUVIA = [
+  { g: gotas(150, 10, 18), col: '#a99cff', w: [0.7, 0.8, 0.9], op: [0.1, 0.16, 0.24], D: 2.1 },
+  { g: gotas(60, 22, 36), col: '#c4b8ff', w: [1, 1.1, 1.3], op: [0.14, 0.22, 0.32], D: 1.4 },
+  { g: gotas(22, 46, 72), col: '#ddd5ff', w: [1.5, 1.9, 2.2], op: [0.12, 0.18, 0.26], D: 1 },
+  { g: gotas(64, 24, 40), col: '#c9bfff', w: [1, 1.2, 1.3], op: [0.16, 0.24, 0.32], D: 1.2 },
+]
+const DEFS_LLUVIA = LLUVIA.map((L, i) => `<g id="r${i}" fill="none" stroke="${L.col}" stroke-linecap="round">${L.g.map((d, j) => `<path d="${d}" stroke-width="${L.w[j]}" stroke-opacity="${L.op[j]}"/>`).join('')}</g>`).join('')
 
 type Seg = { d: string; c: number }
-type Cartel = { x: number; y: number; esc: number; w: number; h: number; cx: number; cy: number; ry: number; halo: string; gap: number; down: boolean; fach: [number, number, number, number, string]; segs: Seg[] }
+type Cartel = { x: number; y: number; esc: number; w: number; h: number; rx: number; halo: string; caja: boolean; segs: Seg[] }
 const marco = (w: number, h: number) => `M18 8H${w - 18}Q${w - 8} 8 ${w - 8} 18V${h - 18}Q${w - 8} ${h - 8} ${w - 18} ${h - 8}H18Q8 ${h - 8} 8 ${h - 18}V18Q8 8 18 8Z`
+const estrella = (cx: number, cy: number, R: number, r: number) =>
+  'M' + Array.from({ length: 10 }, (_, i) => { const a = -Math.PI / 2 + (i * Math.PI) / 5; const q = i % 2 ? r : R; return `${f1(cx + q * Math.cos(a))} ${f1(cy + q * Math.sin(a))}` }).join('L') + 'Z'
 const CARTELES: Cartel[] = [
-  { x: 212, y: 250, esc: 1.4, w: 120, h: 112, cx: 296, cy: 330, ry: 170, halo: 'hp', gap: 25, down: false, fach: [204, 300, 184, 250, 'wp'], segs: [{ d: marco(120, 112), c: 1 }, { d: 'M26 56H86', c: 0 }, { d: 'M70 34L96 56L70 78', c: 0 }] },
-  { x: 212, y: 432, esc: 1.4, w: 120, h: 84, cx: 296, cy: 490, ry: 130, halo: 'hc', gap: 18, down: true, fach: [204, 490, 184, 260, 'wc'], segs: [{ d: marco(120, 84), c: 2 }, { d: 'M18 32Q28.5 15 39 32T60 32T81 32T102 32', c: 1 }, { d: 'M18 54Q28.5 37 39 54T60 54T81 54T102 54', c: 0 }] },
-  { x: 1175, y: 300, esc: 1.4, w: 128, h: 128, cx: 1265, cy: 390, ry: 200, halo: 'hc', gap: 21, down: true, fach: [1170, 380, 190, 330, 'wc'], segs: [{ d: 'M104 64A40 40 0 1 1 24 64A40 40 0 1 1 104 64Z', c: 1 }, { d: 'M84 64A20 20 0 1 1 44 64A20 20 0 1 1 84 64Z', c: 0 }, { d: 'M64 8V16M64 112V120M8 64H16M112 64H120', c: 2 }] },
+  { x: 222, y: 462, esc: 1.05, w: 110, h: 132, rx: 8, halo: 'hc', caja: true, segs: [{ d: marco(110, 132), c: 1 }, { d: 'M30 38H80L55 72ZM55 72V102M41 106Q55 100 69 106', c: 0 }, { d: 'M37 46H73', c: 1 }, { d: 'M68.5 53a5.5 5.5 0 1 1-11 0a5.5 5.5 0 1 1 11 0M66 48L79 26', c: 2 }] },
+  { x: 222, y: 360, esc: 1, w: 124, h: 84, rx: 8, halo: 'hp', caja: false, segs: [{ d: marco(124, 84), c: 0 }, { d: 'M50 21.5A22 22 0 1 0 50 62.5A26 26 0 0 1 50 21.5Z', c: 2 }, { d: estrella(86, 40, 14, 6), c: 1 }, { d: 'M104 20v8M100 24h8', c: 2 }] },
+  { x: 1212, y: 338, esc: 1.18, w: 132, h: 132, rx: 66, halo: 'hc', caja: false, segs: [{ d: 'M122 66A56 56 0 1 1 10 66A56 56 0 1 1 122 66Z', c: 1 }, { d: 'M30 72H102Q100 102 66 104Q32 102 30 72ZM54 109H78', c: 0 }, { d: 'M72 66L102 30M80 68L108 38', c: 2 }, { d: 'M46 62Q40 54 46 46T46 30M60 62Q54 54 60 46T60 30', c: 1 }] },
 ]
 const NUCLEO = ['#ff4fb4', '#35e4ff', '#ffd36b']
-const CALIDO = ['#ffd9ef', '#d6fbff', '#fff4d2']
+const CALIDO = ['#ffe0f2', '#dcfcff', '#fff6dc']
+const HALOS = ['hp', 'hc', 'hy']
 const DEFS_SEGS = CARTELES.flatMap((c, i) => c.segs.map((s, j) => `<path id="s${i}${j}" d="${s.d}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`)).join('')
-
-const soportes = (k: Cartel) => {
-  const { w, h, gap: g } = k
-  const m = w / 2
-  let s = `<g fill="none" stroke="#5a4a80" stroke-linecap="round"><path d="M16 0Q10 ${-g / 2} 18 ${-g}M${w - 16} 0Q${w - 10} ${-g / 2} ${w - 18} ${-g}" stroke-width="1.8"/><path d="M13 ${-g}h10M${w - 23} ${-g}h10" stroke-width="3.5" stroke="#33264f"/>`
-  s += `<path d="M${w * 0.25} ${h}v7M${w * 0.75} ${h}v7" stroke-width="3"/><path d="M${w * 0.15} ${h + 7}H${w * 0.85}" stroke-width="4" stroke="#33264f"/>`
-  if (k.down) s += `<path d="M${m} ${h + 8}C${m + 8} ${h + 36} ${m - 18} ${h + 46} ${m - 10} ${h + 66}" stroke-width="2"/><rect x="${m - 18}" y="${h + 66}" width="16" height="11" rx="2" fill="#1a1026" stroke="#5a4380" stroke-width="1.2"/><circle cx="${m - 10}" cy="${h + 71}" r="1.6" fill="#ff3b4e" stroke="none"/>`
-  return s + '</g>'
+const soporte = (k: Cartel) => {
+  const { w, h } = k
+  let s = `<g fill="none" stroke-linecap="round"><path d="M16 0V-12M${w - 16} 0V-12" stroke="#2c2142" stroke-width="3"/><path d="M9 -12h14M${w - 23} -12h14" stroke="#1d1530" stroke-width="4"/>`
+  if (k.caja) s += `<path d="M${w - 12} ${h - 4}c10 4 13 14 8 24" stroke="#3d2f5c" stroke-width="1.6"/></g><path d="M${w - 10} ${h + 20}h12v10h-12z" fill="#160f22"/><circle cx="${w - 4}" cy="${h + 25}" r="1.4" fill="#ff3b4e"/>`
+  else s += `<path d="M${w - 6} ${h / 2}c10 0 14-8 14-20" stroke="#3d2f5c" stroke-width="1.6"/></g>`
+  return s
 }
-
-const TREN = (() => {
-  let s = `<ellipse cx="-266" cy="262" rx="340" ry="70" fill="url(#hlz)"/><path d="M0 220L190 194V262L0 238Z" fill="url(#haz)"/>`
-  for (let i = 0; i < 7; i++) {
-    const x = 4 - (i + 1) * 76
-    s += `<rect x="${x}" y="208" width="72" height="40" rx="8" fill="#241238" stroke="#b99cff" stroke-opacity=".55"/>`
-    s += `<path d="${[0, 1, 2, 3, 4].map(k => `M${x + 8 + k * 12.5} 216h9v12h-9Z`).join('')}" fill="#ffe29a"/><path d="M${x + 5} 238h62" stroke="#35e4ff" stroke-width="2.4"/>`
-    s += `<path d="${[0, 1, 2, 3, 4].map(k => `M${x + 8 + k * 12.5} 253h9v6h-9Z`).join('')}" fill="#ffe29a" fill-opacity=".22"/>`
+const reflR = azar(58)
+const columna = (cx: number, ancho: number, y0: number, paso: number) => {
+  let d = ''
+  for (let y = y0; y < 1000; y += paso * (0.7 + reflR.r() * 0.7)) {
+    const w = ancho * (0.35 + reflR.r() * 0.65) * (1 - (0.4 * (y - y0)) / (1000 - y0))
+    d += `M${f1(cx - w / 2 + (reflR.r() - 0.5) * 8)} ${f1(y)}h${f1(w)}`
   }
-  return s + `<circle cx="-2" cy="238" r="4.5" fill="#fff"/>`
-})()
-const VIADUCTO =
-  `<path d="M1100 250H1640V272H1100Z" fill="#150a28"/><path d="M1100 272H1640V280H1100Z" fill="#0b0618"/><path d="M1100 250H1640" stroke="#35e4ff" stroke-opacity=".5" stroke-width="1.6"/><path d="M1100 268H1640" stroke="#ff4fb4" stroke-opacity=".3" stroke-width="1.4"/>` +
-  `<path d="M1100 246H1640" stroke="#4a3070" stroke-width="8" stroke-dasharray="2.5 14" fill="none"/><path d="M1100 242H1640" stroke="#6a4aa0" stroke-width="1.8"/>` +
-  [1400, 1522].map(x => `<path d="M${x - 30} 280h60v8h-60ZM${x - 11} 288H${x + 11}L${x + 8} 700H${x - 8}Z" fill="#0b0618" stroke="#5a3a90" stroke-opacity=".3"/>`).join('')
-const ESTACION =
-  `<path d="M1030 1000V238H1182V1000Z" fill="#150a28"/><path d="M1182 252V208H1204V252Z" fill="#07030d" stroke="#5a3a90" stroke-opacity=".6"/><path d="M1182 208H1206" stroke="#35e4ff" stroke-opacity=".6" stroke-width="2"/><path d="M1018 238H1194L1182 224H1030Z" fill="#241238"/><path d="M1030 240H1182" stroke="#35e4ff" stroke-opacity=".55" stroke-width="2"/><path d="M1030 238h152v1.8h-152Z" fill="#9a68d0" fill-opacity=".35"/>`
-const ESTACION_LUCES = `<path d="${[258, 296, 334, 372, 410].map(y => [0, 1, 2, 3, 4, 5].map(k => `M${1042 + k * 22} ${y}h10v16h-10Z`).join('')).join('')}" fill="#ffd27a" fill-opacity=".75"/><path d="M1060 244h96v8h-96Z" fill="#ff4fb4" fill-opacity=".7"/>`
+  return d
+}
+const UMBRAL = [[0.94, 1.08, 0.76, 0.6], [1.06, 0.88, 0.72, 0.54], [0.97, 1.1, 0.82, 0.66]]
+const PESO = [0.4, 0.3, 0.15, 0.15]
+const REFLEJO_CARTELES = CARTELES.map(k => {
+  const cx = k.x + (k.w * k.esc) / 2
+  return [columna(cx, k.w * k.esc * 0.8, AGUA + 4, 5), columna(cx, k.w * k.esc * 0.4, AGUA + 6, 7)].map((d, j) => `<path d="${d}" stroke="url(#rf${k.segs[j]!.c})" stroke-width="2.2"/>`)
+})
+const REFLEJO_FAROLES = `<path d="${FAROLAS.map(x => columna(x + 19, 10, AGUA + 12, 6)).join('')}" stroke="url(#rl)" stroke-width="1.8"/>`
+const HOYUELOS = `<path d="${Array.from({ length: 70 }, () => `M${Math.round(reflR.r() * 1600)} ${Math.round(AGUA + 6 + reflR.r() * (1000 - AGUA))}h${f1(2 + reflR.r() * 4)}`).join('')}" stroke="#9a8ad0" stroke-opacity=".2" stroke-width="1"/>`
 
+const RIEL =
+  ([[1290, 0], [1508, 1]] as const)
+    .map(([x, t]) =>
+      t === 0
+        ? `<path d="M${x - 20} 566h40l-10 10h-20z" fill="#0b0614"/><path d="M${x - 8} 576h16l2 ${SUELO - 575}h-20z" fill="url(#pil)"/>`
+        : `<path d="M${x - 24} 566h48v8h-48z" fill="#0b0614"/><path d="M${x - 19} 574h9l1 ${SUELO - 573}h-11zM${x + 10} 574h9l1 ${SUELO - 573}h-11z" fill="url(#pil)"/>`,
+    )
+    .join('') +
+  `<path d="M1150 550H1640V566H1150Z" fill="#160c28"/><path d="M1150 566H1640V570H1150Z" fill="#0a0514"/><path d="M1150 549H1640" stroke="#3a2c58" stroke-width="1.6"/>` +
+  `<g fill="none"><path d="M1196 553H1640" stroke="#35e4ff" stroke-opacity=".14" stroke-width="5"/><path d="M1196 553H1640" stroke="#8ff2ff" stroke-opacity=".4" stroke-width="1.1"/></g>`
+const ANDEN = `<path d="M1150 508h46v42h-46z" fill="url(#anden)"/><path d="M1163 509h2.5v41h-2.5zM1181 509h2.5v41h-2.5z" fill="#2a1a3a"/><path d="M1152 512h42" stroke="#fff0d0" stroke-opacity=".8" stroke-width="1.4"/><path d="M1146 504h54v5h-54z" fill="#1d1230"/><path d="M1150 550h46v3h-46z" fill="#2a1c40"/>`
+
+const TL = 168
+const TH = 30
+const TREN = (() => {
+  let cuerpo = ''
+  let ventanas = ''
+  let franja = ''
+  let oscuro = ''
+  for (let i = 0; i < 3; i++) {
+    const x0 = -(i + 1) * TL - i * 6
+    cuerpo += i === 0 ? `M${x0} 0V${-TH + 4}q0-4 4-4H${x0 + TL - 26}q16 0 26 20V0z` : `M${x0} 0V${-TH + 4}q0-4 4-4H${x0 + TL - 4}q4 0 4 4V0z`
+    for (let w = 0; w < 7; w++) ventanas += `M${x0 + 14 + w * 20} -23v10`
+    franja += `M${x0 + 2} -9h${TL - 6}v2h-${TL - 6}z`
+    oscuro += `M${x0 + 18} 0h26v3h-26zM${x0 + TL - 44} 0h26v3h-26z` + (i ? `M${x0 + TL} -20h6v14h-6z` : '')
+  }
+  return `<path d="M0 -10L230 -26V8Z" fill="url(#haz)"/><ellipse cx="-258" cy="2" rx="300" ry="16" fill="url(#hlz)"/><path d="${cuerpo}" fill="url(#vagon)"/><path d="${ventanas}" stroke="#ffe2a8" stroke-opacity=".9" stroke-width="13"/><path d="${franja}" fill="#35e4ff" fill-opacity=".7"/><path d="${oscuro}" fill="#07030d"/><circle cx="-3" cy="-8" r="11" fill="url(#hw)"/><circle cx="-2.5" cy="-8" r="1.8" fill="#fff"/>`
+})()
+
+const nubeR = azar(59)
+const blob = (cx: number, cy: number, rx: number, ry: number) => {
+  const pts: [number, number][] = Array.from({ length: 11 }, (_, i) => {
+    const a = (i / 11) * Math.PI * 2
+    const arriba = Math.sin(a) < 0
+    const k = (0.78 + 0.4 * nubeR.r()) * (arriba ? 0.85 + 0.45 * nubeR.r() : 0.55)
+    return [cx + Math.cos(a) * rx * k, cy + Math.sin(a) * ry * k]
+  })
+  const m = pts.map((p, i) => { const q = pts[(i + 1) % pts.length]!; return `${Math.round((p[0] + q[0]) / 2)} ${Math.round((p[1] + q[1]) / 2)}` })
+  return `M${m[m.length - 1]}` + pts.map((p, i) => `Q${Math.round(p[0])} ${Math.round(p[1])} ${m[i]}`).join('') + 'Z'
+}
+const banco = (x: number, y: number, w: number, h: number) =>
+  Array.from({ length: 4 + Math.floor(nubeR.r() * 3) }, () => blob(x + (nubeR.r() - 0.5) * w * 0.75, y + (nubeR.r() - 0.5) * h * 0.5, w * (0.16 + nubeR.r() * 0.16), h * (0.5 + nubeR.r() * 0.5))).join('')
+const NUBES_D = [[200, 100, 620, 80], [660, 60, 640, 70], [1110, 90, 600, 85], [1470, 130, 460, 80], [380, 235, 420, 50], [1250, 225, 440, 55], [860, 185, 460, 45], [110, 295, 300, 40], [1510, 315, 280, 40]].map(([x, y, w, h]) => banco(x!, y!, w!, h!))
+const NUBES = `<g filter="url(#nbf)"><use href="#nbd" fill="#a03e8e" fill-opacity=".22" transform="translate(0 14)"/><use href="#nbd" fill="#2b1752" fill-opacity=".62"/></g>`
+
+const rayoR = azar(57)
+type P = [number, number]
+const zig = (x0: number, y0: number, x1: number, y1: number, n: number, amp: number) => {
+  const p: P[] = [[x0, y0]]
+  for (let i = 1; i <= n; i++) {
+    const t = i / n
+    p.push(i === n ? [x1, y1] : [x0 + (x1 - x0) * t + (rayoR.r() - 0.5) * 2 * amp, y0 + (y1 - y0) * t + (rayoR.r() - 0.5) * amp * 0.6])
+  }
+  return p
+}
+const TRONCO = zig(1236, 50, MX, MY, 11, 20)
+const RAMAS = [zig(TRONCO[3]![0], TRONCO[3]![1], TRONCO[3]![0] - 84, TRONCO[3]![1] + 66, 5, 12), zig(TRONCO[6]![0], TRONCO[6]![1], TRONCO[6]![0] + 62, TRONCO[6]![1] + 48, 4, 10), zig(TRONCO[4]![0], TRONCO[4]![1], TRONCO[4]![0] + 40, TRONCO[4]![1] + 30, 3, 8)]
+const dz = (p: P[]) => 'M' + p.map(q => `${f1(q[0])} ${f1(q[1])}`).join('L')
+const RAYO = `<g fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="${dz(TRONCO)}" stroke="#a590ff" stroke-width="11" stroke-opacity=".28"/><path d="${RAMAS.map(dz).join('')}" stroke="#a590ff" stroke-width="5" stroke-opacity=".22"/><path d="${dz(TRONCO)}" stroke="#f4f0ff" stroke-width="2.6"/><path d="${RAMAS.map(dz).join('')}" stroke="#e6deff" stroke-width="1.2" stroke-opacity=".8"/></g><circle cx="${MX}" cy="${MY}" r="30" fill="url(#hrayo)"/>`
+
+const fuegoR = azar(56)
 const FUEGOS = [
-  { x: 330, y: 150, c: 0, d: 0 },
-  { x: 1280, y: 140, c: 1, d: 0.3 },
-  { x: 1480, y: 340, c: 2, d: 0.55 },
-  { x: 120, y: 310, c: 1, d: 0.8 },
+  { x: 392, y: 300, R: 88, c: 0, d: 0, y0: 480 },
+  { x: 1192, y: 312, R: 90, c: 1, d: 0.3, y0: 470 },
+  { x: 1430, y: 330, R: 76, c: 2, d: 0.6, y0: 430 },
+  { x: 474, y: 345, R: 64, c: 1, d: 0.85, y0: 570 },
 ].map(f => {
-  const pt = (a: number, R: number) => `${(R * Math.cos(a)).toFixed(1)} ${(R * Math.sin(a)).toFixed(1)}`
-  const rayos = Array.from({ length: 22 }, (_, i) => ({ a: (i / 22) * Math.PI * 2 + n(-0.08, 0.08), R: n(100, 190) }))
-  const chispas = Array.from({ length: 20 }, () => `M${pt(n(0, 6.28), n(40, 170))}h.1`).join('')
-  return { ...f, rayos: rayos.map(({ a, R }) => `M${pt(a, 18)}L${pt(a, R)}`).join(''), puntas: rayos.map(({ a, R }) => `M${pt(a, R + 3)}h.1`).join(''), chispas }
+  const pt = (a: number, R: number, q: number) => `${f1(Math.cos(a) * R * q)} ${f1(Math.sin(a) * R * q + f.R * 0.24 * q * q)}`
+  const capas = ['', '', '']
+  for (let i = 0; i < 34; i++) {
+    const a = (i / 34) * Math.PI * 2 + (fuegoR.r() - 0.5) * 0.2
+    const R = f.R * (0.7 + 0.3 * fuegoR.r())
+    capas[i % 2] += `M${pt(a, R, 0.5)}Q${pt(a, R, 0.78)} ${pt(a, R, 1)}`
+    capas[2] += `M${pt(a, R, 1)}h.1`
+  }
+  return { ...f, capas }
 })
 
-const NUBES = [[260, 150, 330, 70], [700, 90, 380, 60], [1250, 170, 340, 75], [1500, 300, 260, 60], [140, 320, 240, 55], [950, 250, 300, 50], [480, 260, 240, 45]]
-  .map(([x, y, rx, ry]) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="url(#nb)"/>`)
-  .join('')
-
-const K_TRAFICO = 3
+const K_TRAFICO = 2
 const K_LLUVIA = 1.5
 const ESQUINA = esquina('ind', 160)
 
 const tubo = (clase: string, x: number, y: number, txt: string, color: string, calido: string) =>
-  `<text class="${clase} tg" x="${x}" y="${y}" stroke="${color}">${txt}</text><text class="${clase}" x="${x}" y="${y}" fill="${calido}" stroke="${color}" stroke-width="1.2">${txt}</text>`
-const marcoTubo = (rect: string, color: string, calido: string) =>
-  `<g fill="none" stroke="${color}"><rect ${rect} stroke-width="9" stroke-opacity=".16"/><rect ${rect} stroke-width="4" stroke-opacity=".35"/><rect ${rect} stroke-width="1.8" stroke="${calido}"/></g>`
+  `<text class="${clase}" x="${x}" y="${y}" fill="none" stroke="${color}" stroke-width="${clase === 'lb' ? 3 : 4}" stroke-opacity=".75" filter="url(#ib)">${txt}</text><text class="${clase}" x="${x}" y="${y}" fill="${calido}" stroke="${color}" stroke-width="1.1">${txt}</text>`
+const neonInd = (d: string, col: string, cal: string) => `<path d="${d}" stroke="${col}" stroke-width="6" stroke-opacity=".8" filter="url(#ib)"/><path d="${d}" stroke="${col}" stroke-width="3.2"/><path d="${d}" stroke="${cal}" stroke-width="1.2"/>`
+const IND_FIJO =
+  `<path d="M48 136V600M204 136V600" stroke="#0e0818" stroke-width="8"/><path d="M45 136V600M201 136V600" stroke="#2c2146" stroke-width="1.4"/>` +
+  `<rect x="3" y="5" width="252" height="140" rx="10" fill="#06030b"/><rect width="252" height="140" rx="10" fill="url(#metal)"/><path d="M12 1.5H240" stroke="#4a3a6c" stroke-opacity=".6" stroke-width="1.5" stroke-linecap="round"/>` +
+  `<rect x="9" y="9" width="234" height="122" rx="7" fill="#0b0615"/><rect x="9" y="9" width="234" height="122" rx="7" fill="url(#indw)"/><path d="M38 133h20v11h-20zM194 133h20v11h-20z" fill="#1d1430"/>` +
+  [[5, 5], [247, 5], [5, 135], [247, 135]].map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="2.6" fill="url(#perno)"/>`).join('') +
+  `<g fill="none" stroke-linecap="round">${neonInd('M46 126H224Q232 126 232 118V22Q232 14 224 14H28Q20 14 20 22V118Q20 126 28 126H32', '#ff4fb4', '#ffd0ec')}${neonInd('M42 70H210', '#35e4ff', '#d6fbff')}</g>` +
+  `<path d="M29 121.5h6v9h-6zM43 121.5h6v9h-6zM36 66h6v8h-6zM210 66h6v8h-6z" fill="#2c2340"/>`
 
 export function neon(s: Estado, ahoraMs: number): string {
   const etq = etiquetas(s)
@@ -218,6 +443,8 @@ export function neon(s: Estado, ahoraMs: number): string {
   const pasoT = pasada(s.trabajoMs, ahoraMs)
   const textoC = pasada(s.contextoMs, ahoraMs, TEXTO_MS, 'linear')
   const textoL = pasada(s.limiteMs, ahoraMs, TEXTO_MS, 'linear')
+  const msT = msTrabajados(s, ahoraMs)
+  const fraccion = (D: number, k: number, extra: number) => ((((ahoraMs / 1000 + extra + ((k - 1) * msT) / 1000) / D) % 1) + 1) % 1
 
   const hayC = enCurso(s.contextoMs, ahoraMs)
   const hayL = enCurso(s.limiteMs, ahoraMs)
@@ -239,42 +466,55 @@ export function neon(s: Estado, ahoraMs: number): string {
   const conFundido = (html: string) => (hayTrabajo ? `<g class="xe" opacity="${w1}">${html}</g>` : html)
   if (hayTrabajo) reglas.push(pasoT('xe', `opacity:${w0.toFixed(3)}`))
 
-  const conTransicion = (f: (ini: number, fin: number) => string, base: string) => {
+  const conTransicion = (f: (ini: number, fin: number) => string) => {
     const trans = vn.total > vn.desde ? (vn.sale ? `<g class="xfo" opacity="0">${f(vn.desde, vn.total)}</g>` : `<g class="xfi">${f(vn.desde, vn.total)}</g>`) : ''
-    return base + trans
+    return f(0, vn.desde) + trans
   }
-  const ventanas = (l: number) => apaga(conTransicion((a, b) => luces(l, a, b), PANES[l]! + luces(l, 0, vn.desde)))
-  const calle = apaga(conTransicion(reflejosVentanas, reflejosVentanas(0, vn.desde)))
+  const ventanas = (l: number) => `<g fill="none">${VIDRIOS[l]}${conTransicion((a, b) => luces(l, a, b))}</g>`
 
-  const P = (v: number | null) => 1 - unidad(v, 0)
-  const nucleo = (v: number | null) => 0.3 + 0.7 * P(v)
-  const brillo = (v: number | null) => P(v) ** 1.3
   const L = unidad(s.limite, 0)
-  const falla = L > 0.92 ? 2 : L > 0.8 ? 1 : 0
-  if (antesL !== s.limite) {
-    reglas.push(pasoL('xg', `opacity:${brillo(antesL).toFixed(3)}`), pasoL('xt', `opacity:${nucleo(antesL).toFixed(3)}`), pasoL('xh', `opacity:${brillo(antesL).toFixed(3)}`))
+  const LA = unidad(antesL, 0)
+  const estado = (u: number, v: number) => (v >= u ? 3 : v >= u - 0.05 ? 2 : v >= u - 0.12 ? 1 : 0)
+  const tL = Math.round(ahoraMs - s.limiteMs)
+  const cambia = hayL && tL < 1600
+  if (cambia)
+    reglas.push(
+      `.mu{animation:mu 1.6s linear -${tL}ms 1 both}@keyframes mu{0%{opacity:1}8%{opacity:.1}13%{opacity:1}26%{opacity:.15}31%{opacity:.9}44%{opacity:1}47%{opacity:.3}50%,100%{opacity:0}}` +
+        `.re{animation:re 1.6s linear -${tL}ms 1 both}@keyframes re{0%,20%{opacity:0}23%{opacity:.8}27%{opacity:0}40%{opacity:.6}44%{opacity:.1}52%{opacity:1}56%{opacity:.4}62%,100%{opacity:1}}`,
+    )
+  const vivo = (i: number, j: number, html: string) => {
+    const u = UMBRAL[i]![j]!
+    const e = estado(u, L)
+    const e0 = cambia ? estado(u, LA) : e
+    if (e === 3) return e0 < 3 ? `<g class="mu" opacity="0">${html}</g>` : ''
+    const f = e === 2 ? `<g class="fb" style="${fase(4.3 + i * 0.9 + j * 0.6, 1, i * 1.7 + j)}">${html}</g>` : e === 1 ? `<g class="fa" style="${fase(3.1 + i * 0.7 + j * 0.5, 1, i * 1.3 + j)}">${html}</g>` : html
+    return e0 === 3 ? `<g class="re">${f}</g>` : f
   }
+  const luzCartel = (i: number, v: number) => f1(UMBRAL[i]!.reduce((a, u, j) => a + PESO[j]! * [1, 0.75, 0.45, 0][estado(u, v)]!, 0))
+  const pasoH = pasada(s.limiteMs, ahoraMs, 1600)
+  if (cambia) CARTELES.forEach((_, i) => reglas.push(pasoH(`xh${i}`, `opacity:${luzCartel(i, LA)}`)))
   const cartel = (k: Cartel, i: number) => {
     const segs = k.segs
       .map((sg, j) => {
         const col = NUCLEO[sg.c]!
-        const cal = CALIDO[sg.c]!
-        const html = `<g class="xg" opacity="${brillo(s.limite).toFixed(3)}"><use href="#s${i}${j}" stroke="${col}" stroke-width="18" stroke-opacity=".12"/><use href="#s${i}${j}" stroke="${col}" stroke-width="9" stroke-opacity=".24"/></g><g class="xt" opacity="${nucleo(s.limite).toFixed(3)}"><use href="#s${i}${j}" stroke="${col}" stroke-width="4"/><use href="#s${i}${j}" stroke="${cal}" stroke-width="1.5" stroke-opacity=".9"/></g>`
-        if (j === 0 && falla === 2) return `<g class="fb" style="${fase(5 + i, 1, i * 1.7)}">${html}</g>`
-        if ((j === 0 && falla >= 1) || (j === 1 && falla === 2)) return `<g class="fa" style="${fase(3.1 + i * 0.7 + j, 1, i * 1.3 + j)}">${html}</g>`
-        return html
+        return `<use href="#s${i}${j}" stroke="#564c6e" stroke-opacity=".5" stroke-width="3.4"/><use href="#s${i}${j}" stroke="#b0a6cc" stroke-opacity=".22" stroke-width=".8"/>` + vivo(i, j, `<use href="#s${i}${j}" stroke="${col}" stroke-width="9" filter="url(#tb)"/><use href="#s${i}${j}" stroke="${col}" stroke-width="3.6"/><use href="#s${i}${j}" stroke="${CALIDO[sg.c]}" stroke-width="1.3"/>`)
       })
       .join('')
-    const placa = `<rect width="${k.w}" height="${k.h}" rx="8" fill="#0d0718" stroke="#3b2866" stroke-width="2"/>` + [[6, 6], [k.w - 6, 6], [6, k.h - 6], [k.w - 6, k.h - 6]].map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="2.2" fill="#5a4380"/>`).join('')
-    return `<g transform="translate(${k.x} ${k.y}) scale(${k.esc})">${soportes(k)}${placa}${segs}</g>`
+    return `<g transform="translate(${k.x} ${k.y}) scale(${k.esc})">${soporte(k)}<rect width="${k.w}" height="${k.h}" rx="${k.rx}" fill="url(#placa)"/>${segs}</g>`
   }
-  const ambiente = CARTELES.map(k => `<ellipse cx="${k.cx}" cy="${k.cy}" rx="${Math.round(k.ry * 1.2)}" ry="${k.ry}" fill="url(#${k.halo})"/>`).join('')
-  const fachadas = CARTELES.map(k => `<rect x="${k.fach[0]}" y="${k.fach[1]}" width="${k.fach[2]}" height="${k.fach[3]}" fill="url(#${k.fach[4]})"/>`).join('')
-  const reflejos = `<ellipse cx="296" cy="950" rx="64" ry="90" fill="url(#hp)"/><ellipse cx="1265" cy="950" rx="70" ry="90" fill="url(#hc)"/>`
+  const ambiente = CARTELES.map((k, i) => `<ellipse class="xh${i}" opacity="${luzCartel(i, L)}" cx="${f1(k.x + (k.w * k.esc) / 2)}" cy="${f1(k.y + (k.h * k.esc) / 2)}" rx="${Math.round(k.w * k.esc * 1.3)}" ry="${Math.round(k.h * k.esc * 1.2)}" fill="url(#${k.halo})"/>`).join('')
+  const reflejoCarteles = REFLEJO_CARTELES.map((par, i) => vivo(i, 0, par[0]!) + vivo(i, 1, par[1]!)).join('')
 
-  const coche = (k: (typeof COCHES)[number]) =>
-    `<g transform="translate(0 ${(yv(0) + 8 + k.lane * 9).toFixed(1)})"><g class="${k.rojo ? 'cu' : 'cd'}" style="${fase(k.dur, K_TRAFICO, k.d)}"><use href="#${k.rojo ? 'cr' : 'cw'}" transform="scale(${k.e})"/></g></g>`
-  const autopista = `${AUTOPISTA}${apaga(COCHES.slice(0, 10).map(coche).join(''))}${extras ? conFundido(BRILLO_CARRIL + apaga(COCHES.slice(10).map(coche).join(''))) : ''}`
+  const auto = (a: (typeof AUTOS)[number]) => {
+    const cr = CARRILES[a.ci]!
+    const fr = fraccion(cr.D, K_TRAFICO, a.d)
+    const x = a.ci === 0 ? X0 + (X1 - X0) * fr : X1 - (X1 - X0) * fr
+    return `<g class="${cr.cls}" transform="translate(${Math.round(x)} ${f1(yv(x) - yv(0))})" style="${fase(cr.D, K_TRAFICO, a.d)}"><use href="#${a.fu ? 'fu' : 'au'}"${a.ci ? ' transform="scale(-.86 .86)"' : ''}/></g>`
+  }
+  const carril = (ci: number, base: boolean) => `<g transform="translate(0 ${f1(yv(0) + CARRILES[ci]!.y)})"${ci ? ' opacity=".85"' : ''}>${AUTOS.filter(a => a.ci === ci && a.base === base).map(auto).join('')}</g>`
+  const trafico = carril(1, true) + carril(0, true) + (extras ? conFundido(carril(1, false) + carril(0, false)) : '')
+
+  const capaLluvia = (i: number) => `<g class="rn" style="${fase(LLUVIA[i]!.D, K_LLUVIA, i * 0.37)}"><use href="#r${i}"/><use href="#r${i}" transform="translate(166.67 -1000)"/></g>`
 
   const fundeC = enCurso(s.contextoMs, ahoraMs, TEXTO_MS) && pct(s.contexto) !== pct(s.contextoTxt)
   const fundeL = enCurso(s.limiteMs, ahoraMs, TEXTO_MS) && pct(s.limite) !== pct(s.limiteTxt)
@@ -282,91 +522,95 @@ export function neon(s: Estado, ahoraMs: number): string {
   if (fundeL) reglas.push(textoL('xi1', 'opacity:0'), textoL('xo1', 'opacity:1'))
   const valor = (y: number, v: number | null, previo: number | null, i: number, cruce: boolean) =>
     `<g${cruce ? ` class="xi${i}"` : ''}>${tubo('vl', 216, y, pct(v), '#ff4fb4', '#ffe0f2')}</g>${cruce ? `<g class="xo${i}" opacity="0">${tubo('vl', 216, y, pct(previo), '#ff4fb4', '#ffe0f2')}</g>` : ''}`
-  const indicador = `<g class="ind"><rect width="252" height="140" rx="10" fill="url(#metal)" stroke="#2a1d44" stroke-width="2"/>
-${[[12, 12], [240, 12], [12, 128], [240, 128]].map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="url(#perno)" stroke="#0a0614"/><path d="M${p[0]! - 2.6} ${p[1]! - 0.6}l5.2 1.2" stroke="#0a0614" stroke-width="1"/>`).join('')}
-${marcoTubo('x="20" y="14" width="212" height="112" rx="8"', '#ff4fb4', '#ffd0ec')}
-<g stroke="#35e4ff" fill="none" stroke-linecap="round"><path d="M36 70H216" stroke-width="7" stroke-opacity=".18"/><path d="M36 70H216" stroke-width="3.2" stroke-opacity=".4"/><path d="M36 70H216" stroke-width="1.4" stroke="#d6fbff"/></g>
+  const indicador = `<g class="ind">${IND_FIJO}
 ${tubo('lb', 34, 47, etq.contexto, '#35e4ff', '#d6fbff')}${valor(53, s.contexto, s.contextoTxt, 0, fundeC)}
 ${tubo('lb', 34, 103, etq.limite, '#35e4ff', '#d6fbff')}${valor(109, s.limite, s.limiteTxt, 1, fundeL)}</g>`
 
-  const fuego = (f: (typeof FUEGOS)[number]) => {
+  if (ev === 'cometa') FUEGOS.forEach((f, i) => reglas.push(`.fr${i}{opacity:0;animation:fr${i} .5s cubic-bezier(.2,.6,.4,1) 1 forwards}@keyframes fr${i}{0%{opacity:1;transform:translateY(${f.y0 - f.y}px)}80%{opacity:1}100%{opacity:0;transform:translateY(0)}}`))
+  const fuego = (f: (typeof FUEGOS)[number], i: number) => {
     const col = NUCLEO[f.c]!
-    return `<g transform="translate(${f.x} ${f.y})"><g class="fr" style="animation-delay:${retraso(f.d)}"><path d="M0 0V60" stroke="${col}" stroke-width="3.5" stroke-linecap="round"/></g><g class="fx" style="animation-delay:${retraso(f.d + 0.45)}"><circle r="130" fill="url(#${f.c === 1 ? 'hc' : f.c === 2 ? 'hy' : 'hp'})"/><path d="${f.rayos}" stroke="${col}" stroke-width="3.6" stroke-linecap="round" fill="none"/><g class="fc" style="animation-delay:${retraso(f.d + 0.7)}"><path d="${f.puntas}" stroke="${CALIDO[f.c]}" stroke-width="9" stroke-linecap="round" fill="none"/><path d="${f.chispas}" stroke="${col}" stroke-width="6" stroke-linecap="round" fill="none"/></g></g></g>`
+    return `<g transform="translate(${f.x} ${f.y})"><g class="fr${i}" style="animation-delay:${retraso(f.d)}"><path d="M0 0V30" stroke="url(#estela)" stroke-width="2.2" stroke-linecap="round"/><circle r="2.2" fill="#fff4e0"/></g><g class="fx" style="animation-delay:${retraso(f.d + 0.5)}"><circle r="${Math.round(f.R * 1.5)}" fill="url(#${HALOS[f.c]})"/><g class="fc" style="animation-delay:${retraso(f.d + 0.5)}"><g fill="none" stroke-linecap="round"><path d="${f.capas[0]}" stroke="${col}" stroke-width="1.4" stroke-opacity=".55"/><path d="${f.capas[1]}" stroke="${col}" stroke-width="1.8" stroke-opacity=".85"/><path d="${f.capas[2]}" stroke="${CALIDO[f.c]}" stroke-width="3.2"/></g></g></g></g>`
   }
-  const destellos = ev === 'cometa' ? FUEGOS.map(f => `<ellipse class="fg" style="animation-delay:${retraso(f.d + 0.45)}" cx="${f.x}" cy="${f.y}" rx="520" ry="340" fill="url(#${f.c === 1 ? 'hc' : f.c === 2 ? 'hy' : 'hp'})"/>`).join('') : ''
+  const destellos = ev === 'cometa' ? FUEGOS.map(f => `<ellipse class="fg" style="animation-delay:${retraso(f.d + 0.5)}" cx="${f.x}" cy="${f.y}" rx="420" ry="260" fill="url(#${HALOS[f.c]})"/>`).join('') : ''
   const fuegos = ev === 'cometa' ? FUEGOS.map(fuego).join('') : ''
-  const tren = ev === 'fugaz' ? `<g clip-path="url(#salida)"><g class="tr" ${ret}>${TREN}</g></g>` : ''
-  const portal = ev === 'fugaz' ? `<rect class="po" ${ret} x="1190" y="214" width="12" height="36" fill="#ffd27a"/>` : ''
-  const cielo =
-    ev === 'rayo'
-      ? `<g class="bo" ${ret}><path d="M1222 0L1198 92L1230 112L1194 214L1228 236L1202 340L1214 430" stroke="#a590ff" stroke-width="12" stroke-opacity=".3" fill="none" stroke-linejoin="round"/><path d="M1222 0L1198 92L1230 112L1194 214L1228 236L1202 340L1214 430" stroke="#f2ecff" stroke-width="3" fill="none" stroke-linejoin="round"/></g>`
-      : ''
+  const tren = ev === 'fugaz' ? `<g clip-path="url(#salida)"><g transform="translate(0 548)"><g class="tr" ${ret}>${TREN}</g></g></g>` : ''
+  const rayo = ev === 'rayo' ? `<g class="bo" ${ret}>${RAYO}</g>` : ''
+  const nubeLuz = ev === 'rayo' ? `<ellipse class="cf" ${ret} cx="1236" cy="80" rx="320" ry="130" fill="url(#hrayo)"/>` : ''
   const destello = ev === 'rayo' ? `<rect class="fl" ${ret} width="1600" height="1000" fill="#c9b8ff"/>` : ''
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice"><defs>
 <linearGradient id="cielo" x1="0" y1="0" x2="0" y2="1000" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#0a0616"/><stop offset=".3" stop-color="#150a2b"/><stop offset=".55" stop-color="#2f1252"/><stop offset=".72" stop-color="#6a2070"/><stop offset=".82" stop-color="#8a2a82"/><stop offset="1" stop-color="#3a1448"/></linearGradient>
 <radialGradient id="hz"><stop offset="0" stop-color="#ff5fc0" stop-opacity=".5"/><stop offset=".6" stop-color="#ff4fb4" stop-opacity=".16"/><stop offset="1" stop-color="#ff4fb4" stop-opacity="0"/></radialGradient>
-<radialGradient id="nb"><stop offset="0" stop-color="#5a3a9a" stop-opacity=".4"/><stop offset="1" stop-color="#5a3a9a" stop-opacity="0"/></radialGradient>
-<clipPath id="salida"><rect x="1204" y="150" width="600" height="200"/></clipPath>
-<filter id="neb"><feGaussianBlur stdDeviation="1.6"/></filter>
+<filter id="nbf" filterUnits="userSpaceOnUse" x="-100" y="-100" width="1800" height="600"><feGaussianBlur stdDeviation="14"/></filter>
+<filter id="neb"><feGaussianBlur stdDeviation="1.4"/></filter>
+<filter id="ib" filterUnits="userSpaceOnUse" x="-20" y="-20" width="300" height="190"><feGaussianBlur stdDeviation="3"/></filter>
+<radialGradient id="indw"><stop offset="0" stop-color="#ff4fb4" stop-opacity=".16"/><stop offset="1" stop-color="#ff4fb4" stop-opacity="0"/></radialGradient>
+<filter id="tb" filterUnits="userSpaceOnUse" x="-40" y="-40" width="220" height="220"><feGaussianBlur stdDeviation="4"/></filter>
+<filter id="cono" filterUnits="userSpaceOnUse" x="0" y="560" width="1600" height="220"><feGaussianBlur stdDeviation="3"/></filter>
+<clipPath id="salida"><rect x="1150" y="470" width="600" height="110"/></clipPath>
 <linearGradient id="bruma" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c03a9a" stop-opacity="0"/><stop offset="1" stop-color="#c03a9a" stop-opacity=".3"/></linearGradient>
-<linearGradient id="suelo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f0e34"/><stop offset="1" stop-color="#07030e"/></linearGradient>
+<linearGradient id="bruma2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b0358f" stop-opacity="0"/><stop offset="1" stop-color="#b0358f" stop-opacity=".18"/></linearGradient>
+<linearGradient id="agua" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#160a28"/><stop offset="1" stop-color="#05020a"/></linearGradient>
 <linearGradient id="metal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c2243"/><stop offset="1" stop-color="#140d22"/></linearGradient>
+<linearGradient id="placa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b1129"/><stop offset="1" stop-color="#0b0614"/></linearGradient>
+<linearGradient id="pil" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2a1742"/><stop offset=".35" stop-color="#120a20"/><stop offset="1" stop-color="#06030b"/></linearGradient>
+<linearGradient id="vagon" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a2758"/><stop offset=".5" stop-color="#1c1030"/><stop offset="1" stop-color="#120a20"/></linearGradient>
+<linearGradient id="anden" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd08a" stop-opacity=".7"/><stop offset="1" stop-color="#ff8a5a" stop-opacity=".3"/></linearGradient>
+<linearGradient id="conog" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe2b0" stop-opacity=".2"/><stop offset="1" stop-color="#ffe2b0" stop-opacity="0"/></linearGradient>
+<linearGradient id="estela" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="30"><stop offset="0" stop-color="#fff4e0"/><stop offset="1" stop-color="#ffb070" stop-opacity="0"/></linearGradient>
 <radialGradient id="perno" cx=".35" cy=".35"><stop offset="0" stop-color="#8a78b0"/><stop offset="1" stop-color="#2a1f40"/></radialGradient>
 <radialGradient id="hp"><stop offset="0" stop-color="#ff4fb4" stop-opacity=".5"/><stop offset="1" stop-color="#ff4fb4" stop-opacity="0"/></radialGradient>
 <radialGradient id="hc"><stop offset="0" stop-color="#35e4ff" stop-opacity=".45"/><stop offset="1" stop-color="#35e4ff" stop-opacity="0"/></radialGradient>
 <radialGradient id="hy"><stop offset="0" stop-color="#ffd36b" stop-opacity=".5"/><stop offset="1" stop-color="#ffd36b" stop-opacity="0"/></radialGradient>
-<radialGradient id="wp" cx=".5" cy=".25" r=".8"><stop offset="0" stop-color="#ff4fb4" stop-opacity=".32"/><stop offset="1" stop-color="#ff4fb4" stop-opacity="0"/></radialGradient>
-<radialGradient id="wc" cx=".5" cy=".25" r=".8"><stop offset="0" stop-color="#35e4ff" stop-opacity=".3"/><stop offset="1" stop-color="#35e4ff" stop-opacity="0"/></radialGradient>
-${WIN.map((col, i) => `<linearGradient id="rc${i}" gradientUnits="userSpaceOnUse" x1="0" y1="884" x2="0" y2="1000"><stop offset="0" stop-color="${col}" stop-opacity=".32"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient>`).join('')}
+<radialGradient id="hl"><stop offset="0" stop-color="#ffe2b0" stop-opacity=".7"/><stop offset="1" stop-color="#ffe2b0" stop-opacity="0"/></radialGradient>
+<radialGradient id="hrayo"><stop offset="0" stop-color="#e2d8ff" stop-opacity=".9"/><stop offset="1" stop-color="#b9a6ff" stop-opacity="0"/></radialGradient>
 <radialGradient id="hr"><stop offset="0" stop-color="#ff2d55" stop-opacity=".8"/><stop offset="1" stop-color="#ff2d55" stop-opacity="0"/></radialGradient>
-<radialGradient id="hw"><stop offset="0" stop-color="#d6f2ff" stop-opacity=".85"/><stop offset="1" stop-color="#d6f2ff" stop-opacity="0"/></radialGradient>
-<linearGradient id="gr" gradientUnits="userSpaceOnUse" x1="-70" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#ff2d55" stop-opacity="0"/><stop offset="1" stop-color="#ff5a6e"/></linearGradient>
-<linearGradient id="gw" gradientUnits="userSpaceOnUse" x1="70" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#cfeaff" stop-opacity="0"/><stop offset="1" stop-color="#fff"/></linearGradient>
-<radialGradient id="hlz"><stop offset="0" stop-color="#ffc766" stop-opacity=".4"/><stop offset="1" stop-color="#ffc766" stop-opacity="0"/></radialGradient>
-<linearGradient id="haz" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="190" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-<g id="cr"><path d="M-70 0L0 0" stroke="url(#gr)" stroke-width="3.2" stroke-linecap="round"/><circle r="8" fill="url(#hr)"/><circle r="1.8" fill="#ffd6d6"/></g>
-<g id="cw"><path d="M70 0L0 0" stroke="url(#gw)" stroke-width="3.2" stroke-linecap="round"/><circle r="9" fill="url(#hw)"/><circle r="2" fill="#fff"/></g>
-<path id="r0" d="${LLUVIAS[0]}"/><path id="r1" d="${LLUVIAS[1]}"/><path id="r2" d="${LLUVIAS[2]}"/>
+<radialGradient id="hw"><stop offset="0" stop-color="#e2f4ff" stop-opacity=".85"/><stop offset="1" stop-color="#e2f4ff" stop-opacity="0"/></radialGradient>
+<radialGradient id="hlz"><stop offset="0" stop-color="#ffc766" stop-opacity=".35"/><stop offset="1" stop-color="#ffc766" stop-opacity="0"/></radialGradient>
+<linearGradient id="haz" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff4dc" stop-opacity=".38"/><stop offset="1" stop-color="#fff4dc" stop-opacity="0"/></linearGradient>
+${NUCLEO.map((col, i) => `<linearGradient id="rf${i}" gradientUnits="userSpaceOnUse" x1="0" y1="${AGUA}" x2="0" y2="1000"><stop offset="0" stop-color="${col}" stop-opacity=".8"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient>`).join('')}
+<linearGradient id="rl" gradientUnits="userSpaceOnUse" x1="0" y1="${AGUA}" x2="0" y2="1000"><stop offset="0" stop-color="#ffe2b0" stop-opacity=".45"/><stop offset="1" stop-color="#ffe2b0" stop-opacity="0"/></linearGradient>
+<g id="au"><path d="M20 -7L64 -12V-1Z" fill="url(#haz)"/><path d="M-20 0v-5q0-2.5 3-3l6-1.2 4.5-4.3q1-.8 2.5-.8h9q1.6 0 2.8.9l5.2 4.2 5 .9q2 .4 2 2.4V0z" fill="#170d27"/><path d="M-7 -9.2l3.4-3.3h5.6v3.3zM3.6 -9.2v-3.3h3.4l3.6 3.3z" fill="#4a3a6a" fill-opacity=".6"/><circle cx="19" cy="-6.5" r="9" fill="url(#hw)"/><circle cx="19.5" cy="-6.5" r="1.5" fill="#fff"/><circle cx="-19.5" cy="-6.5" r="6" fill="url(#hr)"/><circle cx="-19.5" cy="-6.5" r="1.2" fill="#ffc9cf"/></g>
+<g id="fu"><path d="M24 -8L70 -13V-2Z" fill="url(#haz)"/><path d="M-24 0v-16q0-2 2-2h34q2 0 3.4 1.4l6 6.6q2.6.6 2.6 3V0z" fill="#150c24"/><path d="M13 -16h2l5.4 5.8H13z" fill="#4a3a6a" fill-opacity=".6"/><circle cx="23" cy="-7" r="9" fill="url(#hw)"/><circle cx="23.5" cy="-7" r="1.5" fill="#fff"/><circle cx="-23.5" cy="-8" r="6" fill="url(#hr)"/><circle cx="-23.5" cy="-8" r="1.2" fill="#ffc9cf"/></g>
+${DEFS_LLUVIA}
+<path id="nbd" d="${NUBES_D.join('')}"/>${PATRONES}
 ${DEFS_SEGS}
 </defs><style>
-.rn{animation-name:rn;animation-timing-function:linear;animation-iteration-count:infinite}@keyframes rn{to{transform:translate(-83.33px,500px)}}
+.rn{animation-name:rn;animation-timing-function:linear;animation-iteration-count:infinite}@keyframes rn{to{transform:translate(-166.67px,1000px)}}
 .cu,.cd{animation-timing-function:linear;animation-iteration-count:infinite}.cu{animation-name:cu}.cd{animation-name:cd}
-${KF_CARS}
+${KF_AUTOS}
+.sh{animation-name:sh;animation-timing-function:ease-in-out;animation-iteration-count:infinite;animation-direction:alternate}@keyframes sh{from{transform:translateX(-2.5px)}to{transform:translateX(2.5px)}}
 .bl{fill:#ff3b4e;animation-name:bl;animation-timing-function:steps(1);animation-iteration-count:infinite}@keyframes bl{0%{opacity:1}50%{opacity:.15}}
 .fa,.fb{animation-timing-function:linear;animation-iteration-count:infinite}.fa{animation-name:fa}.fb{animation-name:fb}
 @keyframes fa{0%,100%{opacity:1}6%{opacity:.15}9%{opacity:1}12%{opacity:.2}14%{opacity:.9}55%{opacity:1}58%{opacity:.1}61%{opacity:.8}64%{opacity:.1}67%{opacity:1}}
 @keyframes fb{0%,100%{opacity:.12}30%{opacity:.12}33%{opacity:.9}36%{opacity:.1}40%{opacity:.55}43%{opacity:.1}70%{opacity:.12}72%{opacity:.7}75%{opacity:.12}}
-.tr{animation:tr 2.6s linear 1 both}@keyframes tr{0%{transform:translateX(1200px);animation-timing-function:cubic-bezier(.333,0,.667,.333)}26.9%{transform:translateX(1352px)}100%{transform:translateX(2180px)}}
-.po{opacity:0;animation:po 2.6s ease-out 1 forwards}@keyframes po{0%{opacity:.95}30%{opacity:.8}100%{opacity:0}}
-.fr{opacity:0;animation:fr .5s ease-out 1 forwards}@keyframes fr{0%{opacity:1;transform:translateY(300px)}80%{opacity:1}100%{opacity:0;transform:translateY(0)}}
-.fx{opacity:0;animation:fx 1.5s ease-out 1 forwards}@keyframes fx{0%{opacity:0;transform:scale(.15)}6%{opacity:1}55%{opacity:1}100%{opacity:0;transform:scale(1.05)}}
-.fc{animation:fc 1.2s ease-in 1 both}@keyframes fc{0%{transform:translateY(0)}100%{transform:translateY(120px)}}
-.fg{opacity:0;animation:fg 1.1s ease-out 1 forwards}@keyframes fg{0%{opacity:0}10%{opacity:.85}100%{opacity:0}}
+.tr{animation:tr 2.7s cubic-bezier(.5,0,.9,.6) 1 both}@keyframes tr{from{transform:translateX(1150px)}to{transform:translateX(2160px)}}
+.fx{opacity:0;animation:fx 1.4s cubic-bezier(.15,.7,.3,1) 1 forwards}@keyframes fx{0%{opacity:1;transform:scale(.12)}45%{opacity:1}100%{opacity:0;transform:scale(1)}}
+.fc{animation:fc 1.4s ease-in 1 both}@keyframes fc{from{transform:translateY(0)}to{transform:translateY(26px)}}
+.fg{opacity:0;animation:fg 1.2s ease-out 1 forwards}@keyframes fg{0%{opacity:0}12%{opacity:.55}100%{opacity:0}}
 .ap{animation:ap 2.6s linear 1 both}@keyframes ap{0%{opacity:1}6%{opacity:.2}12%{opacity:1}20%{opacity:.1}26%{opacity:.8}34%,70%{opacity:0}78%{opacity:.6}84%{opacity:.05}92%{opacity:.9}100%{opacity:1}}
-.fl{opacity:0;animation:fl 1.6s 1}@keyframes fl{0%{opacity:0}5%{opacity:.3}12%{opacity:.02}20%{opacity:.22}32%,100%{opacity:0}}
+.fl{opacity:0;animation:fl 1.6s 1}@keyframes fl{0%{opacity:0}5%{opacity:.26}12%{opacity:.02}20%{opacity:.18}32%,100%{opacity:0}}
 .bo{opacity:0;animation:bo 1.6s 1}@keyframes bo{0%{opacity:0}4%{opacity:1}12%{opacity:.1}20%{opacity:.9}34%,100%{opacity:0}}
-.tg{fill:none;stroke-linejoin:round;stroke-width:9;stroke-opacity:.2}
+.cf{opacity:0;animation:cf 1.6s 1}@keyframes cf{0%{opacity:0}3%{opacity:.9}12%{opacity:.2}20%{opacity:.8}40%,100%{opacity:0}}
 .vl{font:700 30px 'Segoe UI',system-ui,sans-serif;text-anchor:end}.lb{font:700 12.5px 'Segoe UI',system-ui,sans-serif;letter-spacing:2px}
 ${reglas.join('')}
 ${ESQUINA}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
-<rect width="1600" height="1000" fill="url(#cielo)"/><ellipse cx="800" cy="700" rx="1050" ry="300" fill="url(#hz)"/><ellipse cx="800" cy="760" rx="800" ry="180" fill="url(#hz)"/>${NUBES}${destellos}${cielo}
-<g filter="url(#neb)">${CAPAS_SVG[0]}</g>${ventanas(0)}<rect y="420" width="1600" height="580" fill="url(#bruma)"/>
-${CAPAS_SVG[1]}${ventanas(1)}
-${capaLluvia(0, 'stroke="#a99cff" stroke-opacity=".22" stroke-width="1"', fase(0.95, K_LLUVIA))}
-${VIADUCTO}${tren}${ESTACION}${apaga(ESTACION_LUCES)}${portal}
-${CAPAS_SVG[2]}${ventanas(2)}
-${ROJAS.map((p, i) => `<g class="bl" style="${fase(2.2 + i * 0.3, 1, i * 0.7)}"><circle cx="${p[0]}" cy="${p[1]}" r="3.5"/></g>`).join('')}
-<path d="M0 880H1600V1000H0Z" fill="url(#suelo)"/><path d="M0 880H1600" stroke="#ff4fb4" stroke-opacity=".2" stroke-width="2"/>
-<g class="xh" opacity="${brillo(s.limite).toFixed(3)}">${fachadas}${reflejos}</g>
-<g class="xh" opacity="${brillo(s.limite).toFixed(3)}">${ambiente}</g>
-${calle}
-${apaga(CARTELES.map(cartel).join(''))}
-${autopista}
-${fuegos}
-${capaLluvia(1, 'stroke="#c9bfff" stroke-opacity=".32" stroke-width="1.6"', fase(0.62, K_LLUVIA))}${extras ? conFundido(capaLluvia(2, 'stroke="#b7acff" stroke-opacity=".3" stroke-width="1.2"', fase(0.8, K_LLUVIA))) : ''}
+<rect width="1600" height="1000" fill="url(#cielo)"/><ellipse cx="800" cy="700" rx="1050" ry="300" fill="url(#hz)"/><ellipse cx="800" cy="760" rx="800" ry="180" fill="url(#hz)"/>
+${NUBES}${nubeLuz}${destellos}
+<g filter="url(#neb)">${CUERPOS[0]}</g>${ventanas(0)}<rect y="420" width="1600" height="580" fill="url(#bruma)"/>
+${CUERPOS[1]}${ventanas(1)}<rect y="600" width="1600" height="290" fill="url(#bruma2)"/>
+${fuegos}${rayo}
+${capaLluvia(0)}
+${CUERPOS[2]}${apaga(ventanas(2))}
+${ROJAS.map((p, i) => `<g class="bl" style="${fase(2.2 + i * 0.3, 1, i * 0.7)}"><circle cx="${p[0]}" cy="${p[1]}" r="3"/></g>`).join('')}
+${apaga(ambiente + CARTELES.map(cartel).join(''))}
+${RIEL}${apaga(ANDEN)}${tren}
+<path d="M-10 ${SUELO}H1610V${AGUA}H-10Z" fill="#0d0718"/><path d="M-10 ${SUELO}H1610v2.5H-10Z" fill="#251738"/><rect y="${AGUA}" width="1600" height="${1000 - AGUA}" fill="url(#agua)"/>
+<g class="sh" style="${fase(7, 1, 0, 2)}">${apaga(`${reflejoCarteles}${REFLEJO_FAROLES}<g fill="none">${conTransicion(reflejosVentanas)}</g>`)}${HOYUELOS}</g>
+${PILARES}${ESPUMA}${CALZADA}${trafico}${BARRERA}${POSTES}${apaga(LUCES_FAROL)}
+${capaLluvia(1)}${capaLluvia(2)}${extras ? conFundido(capaLluvia(3)) : ''}
 ${destello}${indicador}
 </svg>`
 }
