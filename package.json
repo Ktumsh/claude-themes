@@ -1,6 +1,6 @@
 {
   "name": "claude-themes",
-  "version": "1.18.0",
+  "version": "1.18.1",
   "private": true,
   "type": "module",
   "description": "Living animated backdrops for the Claude Code desktop app",
@@ -14,7 +14,8 @@
     "sheet": "node tools/contact-sheet.mjs",
     "loops": "node tools/loops.mjs",
     "perf": "node tools/perf.mjs",
-    "icon": "node tools/icon.mjs"
+    "icon": "node tools/icon.mjs",
+    "miniaturas": "node tools/miniaturas.mjs"
   },
   "devDependencies": {
     "fast-xml-parser": "4.5.1",
