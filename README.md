@@ -17,7 +17,7 @@ Each scene answers the same signals in its own way. Events last under three seco
 | Theme | Context | 5-hour limit | Claude is working | End of turn | Commit | Tool error |
 | --- | --- | --- | --- | --- | --- | --- |
 | **Mountains** (`cordillera`) | The snow creeps down the peaks | The moon wanes and the hut window dims | Climbers' headlamps head up the ridge and a second window lights | A shooting star | Three shooting stars | A serac breaks off the summit and an avalanche runs down the couloir |
-| **Atacama** (`atacama`) | The dunes grow | The Milky Way fades | The observatory fires its laser | A satellite flares as it crosses | A comet crosses the sky | A dust devil |
+| **Atacama** (`atacama`) | The salt-flat lagoon grows | The Milky Way fades | The observatory fires its laser | A satellite flares as it crosses | A fireball streaks across the sky | An earthquake shakes the salt flat |
 | **Aurora** (`aurora`) | The curtains grow | The cabin loses its light and smoke | The curtains move faster | A pulse runs through the curtains | A corona bursts overhead | A red flare washes the sky |
 | **Galaxy** (`galaxia`) | The spiral arms sharpen | The nebulae fade | The core shoots jets | A star is born in a nebula | A supernova | A red shockwave |
 | **Ocean** (`oceano`) | The water rises up the cliff | The buoy light and the plankton fade | The lighthouse beam sweeps, currents speed up, more fish and bubbles | A dolphin leaps | A pod of dolphins leaps | A shark's fin cuts the surface |
@@ -93,7 +93,7 @@ Cada escena responde a las mismas señales a su manera. Los eventos duran menos 
 | Tema | Contexto | Límite de 5 h | Claude trabaja | Fin de turno | Commit | Error |
 | --- | --- | --- | --- | --- | --- | --- |
 | **Cordillera** (`cordillera`) | La nieve baja por las montañas | La luna mengua y se apaga la ventana del refugio | Suben las linternas de los andinistas y se enciende otra ventana | Una estrella fugaz | Tres estrellas fugaces | Se desprende un serac de la cumbre y un alud baja por la canaleta |
-| **Atacama** (`atacama`) | Las dunas crecen | La Vía Láctea se apaga | El observatorio enciende su láser | Un satélite destella al cruzar | Un cometa cruza el cielo | Un remolino de polvo |
+| **Atacama** (`atacama`) | La laguna del salar crece | La Vía Láctea se apaga | El observatorio enciende su láser | Un satélite destella al cruzar | Un bólido cruza el cielo | Un temblor sacude el salar |
 | **Aurora** (`aurora`) | Las cortinas crecen | La cabaña pierde luz y humo | Las cortinas se mueven más rápido | Un pulso recorre las cortinas | Una corona estalla en lo alto | Un destello rojo baña el cielo |
 | **Galaxia** (`galaxia`) | Los brazos espirales se afilan | Las nebulosas se apagan | El núcleo lanza chorros | Nace una estrella en una nebulosa | Una supernova | Una onda de choque roja |
 | **Océano** (`oceano`) | El agua sube por el acantilado | La luz de la boya y el plancton se apagan | El haz del faro barre, corrientes más rápidas, más peces y burbujas | Un delfín salta | Salta una manada de delfines | La aleta de un tiburón corta la superficie |
