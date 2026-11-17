@@ -35,7 +35,7 @@ export const TEXTOS: Record<Idioma, Textos> = {
     campos: { tema: 'Tema al iniciar', vidrio: 'Vidrio', animaciones: 'Animaciones', eventos: 'Eventos', indicador: 'Indicador' },
     valores: { random: 'Al azar', last: 'El último', este: 'Este', fijo: 'Fijo', off: 'Sin', light: 'Ligero', normal: 'Normal', strong: 'Fuerte', si: 'Sí', no: 'No' },
     temas: {
-      cordillera: { nombre: 'Cordillera', descripcion: 'La nieve baja con el contexto y la luna sigue tu límite' },
+      cordillera: { nombre: 'Cordillera', descripcion: 'La nieve baja por la cordillera con el contexto, la luna y la ventana del refugio se apagan con tu límite y suben andinistas cuando trabajas' },
       atacama: { nombre: 'Atacama', descripcion: 'Las dunas crecen con el contexto, la Vía Láctea se apaga con tu límite y el observatorio enciende su láser cuando trabajas' },
       aurora: { nombre: 'Aurora', descripcion: 'Las cortinas de aurora crecen con el contexto y la cabaña se queda sin luz ni humo según tu límite' },
       galaxia: { nombre: 'Galaxia', descripcion: 'Los brazos de la espiral se definen con el contexto, las nebulosas se apagan con tu límite y el núcleo lanza chorros cuando trabajas' },
@@ -61,7 +61,7 @@ export const TEXTOS: Record<Idioma, Textos> = {
     campos: { tema: 'Start theme', vidrio: 'Glass', animaciones: 'Motion', eventos: 'Events', indicador: 'Readout' },
     valores: { random: 'Random', last: 'Last used', este: 'This one', fijo: 'Fixed', off: 'None', light: 'Light', normal: 'Normal', strong: 'Strong', si: 'On', no: 'Off' },
     temas: {
-      cordillera: { nombre: 'Mountains', descripcion: 'The snow line drops with your context and the moon follows your limit' },
+      cordillera: { nombre: 'Mountains', descripcion: 'The snow creeps down the peaks with your context, the moon and the hut window fade with your limit and climbers head up when Claude works' },
       atacama: { nombre: 'Atacama', descripcion: 'The dunes grow with your context, the Milky Way fades with your limit and the observatory fires its laser when you work' },
       aurora: { nombre: 'Aurora', descripcion: 'The aurora curtains grow with your context and the cabin loses its light and smoke as your limit fills' },
       galaxia: { nombre: 'Galaxy', descripcion: 'The spiral arms sharpen with your context, the nebulae fade with your limit and the core shoots jets when you work' },

@@ -16,7 +16,7 @@ Each scene answers the same signals in its own way. Events last under three seco
 
 | Theme | Context | 5-hour limit | Claude is working | End of turn | Commit | Tool error |
 | --- | --- | --- | --- | --- | --- | --- |
-| **Mountains** (`cordillera`) | The snow line drops | The moon wanes | Motion speeds up | A shooting star | Three shooting stars | A lightning flash |
+| **Mountains** (`cordillera`) | The snow creeps down the peaks | The moon wanes and the hut window dims | Climbers' headlamps head up the ridge and a second window lights | A shooting star | Three shooting stars | Lightning strikes the summit, sets off an avalanche and cuts the hut's power |
 | **Atacama** (`atacama`) | The dunes grow | The Milky Way fades | The observatory fires its laser | A satellite flares as it crosses | A comet crosses the sky | A dust devil |
 | **Aurora** (`aurora`) | The curtains grow | The cabin loses its light and smoke | The curtains move faster | A pulse runs through the curtains | A corona bursts overhead | A red flare washes the sky |
 | **Galaxy** (`galaxia`) | The spiral arms sharpen | The nebulae fade | The core shoots jets | A star is born in a nebula | A supernova | A red shockwave |
@@ -92,7 +92,7 @@ Cada escena responde a las mismas señales a su manera. Los eventos duran menos 
 
 | Tema | Contexto | Límite de 5 h | Claude trabaja | Fin de turno | Commit | Error |
 | --- | --- | --- | --- | --- | --- | --- |
-| **Cordillera** (`cordillera`) | La nieve baja | La luna mengua | El movimiento se acelera | Una estrella fugaz | Tres estrellas fugaces | Un relámpago |
+| **Cordillera** (`cordillera`) | La nieve baja por las montañas | La luna mengua y se apaga la ventana del refugio | Suben las linternas de los andinistas y se enciende otra ventana | Una estrella fugaz | Tres estrellas fugaces | Un rayo cae en la cumbre, suelta un alud y corta la luz del refugio |
 | **Atacama** (`atacama`) | Las dunas crecen | La Vía Láctea se apaga | El observatorio enciende su láser | Un satélite destella al cruzar | Un cometa cruza el cielo | Un remolino de polvo |
 | **Aurora** (`aurora`) | Las cortinas crecen | La cabaña pierde luz y humo | Las cortinas se mueven más rápido | Un pulso recorre las cortinas | Una corona estalla en lo alto | Un destello rojo baña el cielo |
 | **Galaxia** (`galaxia`) | Los brazos espirales se afilan | Las nebulosas se apagan | El núcleo lanza chorros | Nace una estrella en una nebulosa | Una supernova | Una onda de choque roja |
