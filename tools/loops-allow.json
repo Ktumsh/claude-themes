@@ -13,5 +13,6 @@
   "nevada|co": "nube de copos con opacidad 0 en ambos extremos; nace sobre y=0 y termina bajo y=1000",
   "nevada|em": "chispa con opacidad 0 en ambos extremos",
   "nevada|hm": "voluta de humo con opacidad 0 en ambos extremos",
-  "neon|bl": "steps(1) blink: the on/off jump is the effect"
+  "neon|bl": "steps(1) blink: the on/off jump is the effect",
+  "volcan|gy": "coagulo de lava que sube y cae a la boca; su grupo .gx tiene opacidad 0 en ambos extremos, el salto no se ve"
 }
