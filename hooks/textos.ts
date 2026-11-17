@@ -2,7 +2,7 @@ import type { Idioma } from './comun.ts'
 
 type Par = { nombre: string; descripcion: string }
 
-type Id = 'cordillera' | 'atacama' | 'aurora' | 'galaxia' | 'oceano' | 'neon' | 'volcan' | 'tormenta' | 'nevada' | 'bosque'
+type Id = 'cordillera' | 'atacama' | 'aurora' | 'galaxia' | 'oceano' | 'neon' | 'volcan' | 'tormenta' | 'nevada' | 'bosque' | 'faro' | 'digital' | 'luna' | 'ocaso' | 'cerezos' | 'lavanda' | 'acuarela'
 
 type Textos = {
   comando: string
@@ -45,6 +45,13 @@ export const TEXTOS: Record<Idioma, Textos> = {
       tormenta: { nombre: 'Tormenta', descripcion: 'La tormenta arrecia con el contexto, la lluvia se inclina y la granja enciende otra luz cuando trabajas, y el claro de luna y su ventana se apagan con tu límite' },
       nevada: { nombre: 'Nevada', descripcion: 'La nieve carga los abetos, cubre el suelo y el letrero con el contexto, la fogata se consume con tu límite y el viento levanta nieve de las cumbres cuando Claude trabaja' },
       bosque: { nombre: 'Bosque', descripcion: 'La niebla se espesa con el contexto, las luciérnagas se apagan con tu límite y brillan más cuando trabajas' },
+      faro: { nombre: 'Faro', descripcion: 'El oleaje crece con el contexto y la espuma trepa por las rocas, el haz del faro se acorta y se apaga con tu límite, y gira más rápido con la casa del farero encendida cuando Claude trabaja' },
+      digital: { nombre: 'Lluvia digital', descripcion: 'La lluvia de caracteres cubre más pantalla con el contexto, el fósforo pierde brillo y deja columnas grises congeladas según tu límite, y la lluvia se acelera y enciende más cabezas cuando trabajas' },
+      luna: { nombre: 'Luna entre nubes', descripcion: 'La luna sube y se vuelve plateada con el contexto, las ninfeas del lago se cierran con tu límite y las nubes corren y el agua se ondula cuando trabajas' },
+      ocaso: { nombre: 'Dunas al ocaso', descripcion: 'El sol se hunde tras las dunas y las sombras se alargan con el contexto, el oasis se seca con tu límite y el viento levanta arena de las crestas cuando Claude trabaja' },
+      cerezos: { nombre: 'Cerezos', descripcion: 'Los cerezos florecen con el contexto, los faroles de papel se apagan uno a uno con tu límite y la brisa suelta más pétalos cuando Claude trabaja' },
+      lavanda: { nombre: 'Lavanda', descripcion: 'Las hileras de lavanda florecen con el contexto, los ramos que se secan en el galpón se descuelgan uno a uno con tu límite y ráfagas de viento recorren el campo cuando Claude trabaja' },
+      acuarela: { nombre: 'Acuarela', descripcion: 'Las manchas de pigmento se expanden y se funden con el contexto, la paleta se seca y la pintura nueva pierde color con tu límite, y el papel se moja y caen más gotas cuando Claude trabaja' },
     },
   },
   en: {
@@ -71,6 +78,13 @@ export const TEXTOS: Record<Idioma, Textos> = {
       tormenta: { nombre: 'Storm', descripcion: 'The storm builds with your context, the rain slants and the farmhouse lights another window while you work, and the moonlit gap and its window fade as your limit fills' },
       nevada: { nombre: 'Snowfall', descripcion: 'Snow weighs down the firs and covers the ground and the sign with your context, the campfire burns down as your limit fills and the wind blows snow off the peaks when Claude works' },
       bosque: { nombre: 'Forest', descripcion: 'The fog thickens with your context, the fireflies fade with your limit and glow brighter when you work' },
+      faro: { nombre: 'Lighthouse', descripcion: "The swell builds with your context and spray climbs the rocks, the lighthouse beam shortens and dims as your limit fills, and it turns faster with the keeper's house lit while Claude works" },
+      digital: { nombre: 'Digital Rain', descripcion: 'The glyph rain fills more of the screen with your context, the phosphor dims and leaves frozen grey columns as your limit runs down, and the rain speeds up with more glowing heads when you work' },
+      luna: { nombre: 'Moonlit Clouds', descripcion: 'The moon climbs and turns silver with your context, the water lilies close as your limit fills, and the clouds race and the lake ripples when you work' },
+      ocaso: { nombre: 'Dusk Dunes', descripcion: 'The sun sinks behind the dunes and the shadows stretch with your context, the oasis dries up as your limit fills and the wind lifts sand off the crests when Claude works' },
+      cerezos: { nombre: 'Cherry Blossoms', descripcion: 'The cherry trees bloom with your context, the paper lanterns go out one by one with your limit and the breeze sheds more petals while Claude works' },
+      lavanda: { nombre: 'Lavender', descripcion: 'The lavender rows bloom with your context, the bunches drying in the barn come down one by one as your limit fills, and gusts of wind roll across the field while Claude works' },
+      acuarela: { nombre: 'Watercolor', descripcion: 'The pigment blooms spread and merge with your context, the palette dries up and new paint loses its color as your limit fills, and the paper gets wetter with more drops when Claude works' },
     },
   },
 }
@@ -83,6 +97,13 @@ export const ALIAS: Record<string, string> = {
   forest: 'bosque',
   galaxy: 'galaxia',
   mountains: 'cordillera',
+  lighthouse: 'faro',
+  'digital-rain': 'digital',
+  moon: 'luna',
+  dusk: 'ocaso',
+  'cherry-blossoms': 'cerezos',
+  lavender: 'lavanda',
+  watercolor: 'acuarela',
 }
 
 export const textoTema = (i: Idioma, id: string): Par | undefined =>

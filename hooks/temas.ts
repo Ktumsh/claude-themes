@@ -11,6 +11,13 @@ import { galaxia } from './galaxia.ts'
 import { oceano } from './oceano.ts'
 import { tormenta } from './tormenta.ts'
 import { volcan } from './volcan.ts'
+import { faro } from './faro.ts'
+import { digital } from './digital.ts'
+import { luna } from './luna.ts'
+import { ocaso } from './ocaso.ts'
+import { cerezos } from './cerezos.ts'
+import { lavanda } from './lavanda.ts'
+import { acuarela } from './acuarela.ts'
 import { makeColors } from './make-colors.js'
 import { TEXTOS } from './textos.ts'
 
@@ -89,5 +96,26 @@ export const TEMAS: Record<string, Tema> = Object.fromEntries([
   }),
   tema('bosque', bosque, {
     superficies: ['#0f1712', '#152019', '#1b2820', '#213027'], textos: ['#e9f1ea', '#c0d0c3', '#94a898'], acento: '#8cc78a', tinte: '#0f1712',
+  }),
+  tema('faro', faro, {
+    superficies: ['#08121c', '#0d1925', '#13212f', '#192939'], textos: ['#edf3f8', '#c3d1dd', '#93a6b6'], acento: '#f2c46b', tinte: '#08121c',
+  }),
+  tema('digital', digital, {
+    superficies: ['#050d09', '#09140e', '#0e1b14', '#13231a'], textos: ['#e6f5ec', '#b8d6c3', '#86a893'], acento: '#4fe08a', tinte: '#050d09',
+  }),
+  tema('luna', luna, {
+    superficies: ['#0b1020', '#10172a', '#161e34', '#1c263f'], textos: ['#eef1fa', '#c6cde0', '#97a0b8'], acento: '#c9d6ff', tinte: '#0b1020',
+  }),
+  tema('ocaso', ocaso, {
+    superficies: ['#170c14', '#20121b', '#291823', '#321e2b'], textos: ['#fbeef0', '#e0c7cc', '#b4979e'], acento: '#ff9a5c', tinte: '#170c14',
+  }),
+  tema('cerezos', cerezos, {
+    superficies: ['#140c14', '#1c121c', '#241824', '#2c1e2d'], textos: ['#fbeef3', '#e0c6d2', '#b497a6'], acento: '#ff8fb8', tinte: '#140c14',
+  }),
+  tema('lavanda', lavanda, {
+    superficies: ['#100c1a', '#171223', '#1e182d', '#251e37'], textos: ['#f1ecfa', '#cdc3e0', '#a196b8'], acento: '#a98bf0', tinte: '#100c1a',
+  }),
+  tema('acuarela', acuarela, {
+    superficies: ['#0f0f16', '#16161f', '#1d1d28', '#242432'], textos: ['#f2f0f6', '#cbc8d8', '#9e9aae'], acento: '#7fd1c4', tinte: '#0f0f16',
   }),
 ])

@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for helping. This repository is a Claude Code mod: ten animated SVG backdrops for the desktop app that react to your session. The code, identifiers and some comments are in Spanish; everything you write for contributors can be in English or Spanish.
+Thanks for helping. This repository is a Claude Code mod: seventeen animated SVG backdrops for the desktop app that react to your session. The code, identifiers and some comments are in Spanish; everything you write for contributors can be in English or Spanish.
 
 A Spanish summary is at the end.
 
@@ -163,7 +163,7 @@ Every version is an annotated tag `vX.Y.Z` on `main` with a GitHub Release of th
 
 ## Resumen en español
 
-Este repositorio es un mod de Claude Code con diez fondos SVG animados que reaccionan al contexto, al límite de 5 horas, a cuando Claude trabaja y a tres eventos (fin de turno, commit y error).
+Este repositorio es un mod de Claude Code con diecisiete fondos SVG animados que reaccionan al contexto, al límite de 5 horas, a cuando Claude trabaja y a tres eventos (fin de turno, commit y error).
 
 - **Desarrollo:** `npm install` y luego `claude --plugin-dir <repo>`, o un junction/enlace en `~/.claude/skills/themes`. Usa `/tema <id>` para probar y `/reload-plugins` tras editar.
 - **Un tema nuevo:** `hooks/<id>.ts` con `(s: Estado, ahoraMs) => string`, registro en `hooks/temas.ts` (paleta de 4 superficies, 3 textos, acento y tinte) y textos en `hooks/textos.ts` (español e inglés). Parte de `oceano.ts`.
