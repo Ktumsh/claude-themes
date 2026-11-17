@@ -303,8 +303,6 @@ const CIRROS = [
   .join('')
 
 const PUAS = 'M0-130L2.4-2.4L130 0L2.4 2.4L0 130L-2.4 2.4L-130 0L-2.4-2.4Z'
-const CHORRO = 'M-3-8C-5-90-12-190-22-270C-10-290 10-290 22-270C12-190 5-90 3-8Z'
-const LOBULO = forma([0, -262], 46, 34, 0.3, 0.4, 14)
 
 const opNebulosa = (e: number) => 0.12 + 0.88 * e
 
@@ -383,14 +381,8 @@ export function galaxia(s: Estado, ahoraMs: number): string {
   const extras = s.trabajando || hayTrabajo
   if (hayTrabajo) reglas.push(pasoT('xw', `opacity:${w0.toFixed(3)}`))
   const claseW = hayTrabajo ? ' class="xw"' : ''
-  const nudos = () =>
-    [0, 0.33, 0.66]
-      .map((d, i) => `<g class="kn" style="${fase(2.6, 1, d * 2.6)};transform:translateY(-${50 + i * 70}px)"><circle r="${4 - i}" fill="url(#gk)"/></g>`)
-      .join('')
-  const chorro = (esc: number) =>
-    `<g transform="scale(1 ${esc})"><path d="${CHORRO}" fill="url(#jt)" fill-opacity=".6" filter="url(#bj)"/><path d="M-1.4-8C-2-60-2.6-130-.4-205L.4-205C2.6-130 2-60 1.4-8Z" fill="url(#jb)"/><path d="${LOBULO}" fill="#9a8cff" fill-opacity=".12" filter="url(#b10)"/>${nudos()}</g>`
   const trabajo = extras
-    ? `<g transform="translate(${C[0]} ${C[1]}) rotate(${INCL})"><g${claseW} opacity="${w1}"><g transform="scale(1 .62)"><circle r="120" fill="url(#bu1)" fill-opacity=".45"/></g>${chorro(1)}${chorro(-0.85)}</g></g>`
+    ? `<g transform="translate(${C[0]} ${C[1]}) rotate(${INCL})"><g${claseW} opacity="${w1}"><g transform="scale(1 .62)"><circle r="120" fill="url(#bu1)" fill-opacity=".45"/></g><g filter="url(#bj16)"><path d="M-30-8C-22-100-36-230-16-340C-2-362 12-362 20-340C38-230 22-100 30-8Z" fill="url(#jt)"/><path d="M-30 8C-22 100-36 230-16 340C-2 362 12 362 20 340C38 230 22 100 30 8Z" fill="url(#jt2)"/></g><g filter="url(#bj9)"><path d="M-9-8C-7-90-12-190-4-300C-1-308 1-308 4-300C12-190 7-90 9-8Z" fill="url(#jt)" fill-opacity=".7"/><path d="M-9 8C-7 90-12 190-4 300C-1 308 1 308 4 300C12 190 7 90 9 8Z" fill="url(#jt2)" fill-opacity=".7"/></g></g></g>`
     : ''
 
   const galaxiaSvg = `<g ${marco}><circle r="${RMAX + 190}" fill="url(#ha)"/><g class="gi" ${giro}><circle r="${RMAX + 50}" fill="url(#dg)"/><g fill="none" stroke-linecap="round">${DISCO}</g>${capaA}</g></g>
@@ -469,14 +461,14 @@ ${radial('gsh', [[0, '#7fe0d8', 0], [0.6, '#7fe0d8', 0.08], [0.82, '#ff9ac4', 0.
 ${radial('gr', [[0, '#ffe0d8', 0.95], [0.3, '#ff4a50', 0.6], [1, '#ff1a30', 0]])}
 ${radial('rojo', [[0, '#ff2a3c', 0.42], [0.45, '#c01830', 0.18], [1, '#7a0c22', 0]], ` cx="${C[0]}" cy="${C[1]}" r="760" gradientUnits="userSpaceOnUse"`)}
 ${radial('ond', [[0, '#ff2a3c', 0], [0.55, '#ff2a3c', 0.05], [0.84, '#ff4a5a', 0.55], [0.94, '#e02040', 0.2], [1, '#e02040', 0]])}
-<linearGradient id="jb" x1="0" y1="0" x2="0" y2="-205" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff8ec" stop-opacity=".85"/><stop offset=".35" stop-color="#e0e8ff" stop-opacity=".35"/><stop offset=".85" stop-color="#b8c8ff" stop-opacity="0"/></linearGradient>
-<linearGradient id="jt" x1="0" y1="0" x2="0" y2="-280" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff4e0" stop-opacity=".9"/><stop offset=".3" stop-color="#d4e2ff" stop-opacity=".45"/><stop offset="1" stop-color="#9cb4ff" stop-opacity="0"/></linearGradient>
+<linearGradient id="jt" x1="0" y1="0" x2="0" y2="-360" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff2d8" stop-opacity=".38"/><stop offset=".35" stop-color="#d6e4ff" stop-opacity=".18"/><stop offset="1" stop-color="#9cb8ff" stop-opacity="0"/></linearGradient>
+<linearGradient id="jt2" x1="0" y1="0" x2="0" y2="360" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff2d8" stop-opacity=".38"/><stop offset=".35" stop-color="#d6e4ff" stop-opacity=".18"/><stop offset="1" stop-color="#9cb8ff" stop-opacity="0"/></linearGradient>
 <linearGradient id="vidrio" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#140d33" stop-opacity=".55"/><stop offset="1" stop-color="#0a0820" stop-opacity=".36"/></linearGradient>
 <linearGradient id="barrido" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${ACENTO}" stop-opacity="0"/><stop offset=".6" stop-color="${ACENTO}" stop-opacity=".14"/><stop offset="1" stop-color="${ACENTO}" stop-opacity="0"/></linearGradient>
 <linearGradient id="bc" x1="18" y1="0" x2="282" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#8a5cff"/><stop offset="1" stop-color="#5fe0ff"/></linearGradient>
 <linearGradient id="bl" x1="18" y1="0" x2="282" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#5fe0ff"/><stop offset="1" stop-color="#ff6fc8"/></linearGradient>
 ${blur('bA', 16, -460, -460, 920, 920)}${blur('bB', 6, -440, -440, 880, 880)}${blur('bC', 5, -440, -440, 880, 880)}${blur('bD', 1.6, -420, -420, 840, 840)}${blur('bE', 3, -440, -440, 880, 880)}
-${blur('bci', 34, -300, -200, 2200, 1400)}${blur('b36', 36, -200, -100, 1000, 900)}${blur('b26', 26, -200, -100, 1000, 900)}${blur('b20', 20, -100, 0, 800, 800)}${blur('b16', 16, -100, 0, 800, 800)}${blur('b10', 16, -120, -360, 240, 200)}${blur('b6', 6, -120, 100, 800, 800)}${blur('b4', 4, -40, 100, 600, 400)}${blur('bj', 6, -60, -320, 120, 330)}
+${blur('bci', 34, -300, -200, 2200, 1400)}${blur('b36', 36, -200, -100, 1000, 900)}${blur('b26', 26, -200, -100, 1000, 900)}${blur('b20', 20, -100, 0, 800, 800)}${blur('b16', 16, -100, 0, 800, 800)}${blur('b6', 6, -120, 100, 800, 800)}${blur('b4', 4, -40, 100, 600, 400)}${blur('bj16', 16, -150, -420, 300, 840)}${blur('bj9', 9, -150, -420, 300, 840)}
 ${textura('tx1', '0.008 0.01', 7, '0 0 0 0 1  0 0 0 0 .62  0 0 0 0 .86')}${textura('tx2', '0.009 0.011', 9, '0 0 0 0 .55  0 0 0 0 .86  0 0 0 0 1')}
 ${mascara('memi', GAS)}${mascara('mref', REFLEJO)}
 ${mascaraBr}<clipPath id="pc"><path d="${MARCO}"/></clipPath>
@@ -485,7 +477,6 @@ ${mascaraBr}<clipPath id="pc"><path d="${MARCO}"/></clipPath>
 .gc{animation:gc linear infinite}@keyframes gc{to{transform:rotate(360deg)}}
 .tw{animation:tw ease-in-out infinite alternate}@keyframes tw{from{opacity:.35}to{opacity:1}}
 .lt{animation:lt ease-in-out infinite alternate}@keyframes lt{from{opacity:.65}to{opacity:1}}
-.kn{animation:kn linear infinite}@keyframes kn{0%{transform:translateY(-14px);opacity:0}12%{opacity:1}80%{opacity:.6}100%{transform:translateY(-240px);opacity:0}}
 .sc{animation:sc linear infinite}@keyframes sc{to{transform:translateY(190px)}}
 .nf{opacity:0;animation:nf 2.4s ease-out 1 both}@keyframes nf{0%{opacity:0;transform:scale(.15)}25%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.25)}}
 .s1{opacity:0;animation:s1 2.6s ease-out 1 both}@keyframes s1{0%{opacity:0;transform:scale(.1)}10%{opacity:1;transform:scale(.8)}100%{opacity:0;transform:scale(1.6)}}
