@@ -294,14 +294,6 @@ const LEJANAS = (
   })
   .join('')
 
-const CIRROS = [
-  [forma([620, 160], 360, 60, 0.12, 0.45, 20), 0.07],
-  [forma([140, 640], 260, 70, -0.6, 0.4, 20), 0.06],
-  [forma([760, 860], 300, 50, -0.08, 0.45, 20), 0.05],
-]
-  .map(([d, o]) => `<path d="${d}" fill="#8a78c0" fill-opacity="${o}"/>`)
-  .join('')
-
 const PUAS = 'M0-130L2.4-2.4L130 0L2.4 2.4L0 130L-2.4 2.4L-130 0L-2.4-2.4Z'
 
 const opNebulosa = (e: number) => 0.12 + 0.88 * e
@@ -348,11 +340,15 @@ export function galaxia(s: Estado, ahoraMs: number): string {
   const c = unidad(s.contexto, 3)
   const cA = unidad(antesC, 3)
   const mueveCtx = c !== cA
-  if (mueveCtx) reglas.push(pasoC('xr', `transform:scale(${rcDe(cA).toFixed(1)})`), pasoC('xa', `opacity:${opBrazos(cA).toFixed(3)}`))
-  const claseA = mueveCtx ? ' class="xa"' : ''
-  const capaA = `<g mask="url(#mbr)"><g${claseA} opacity="${opBrazos(c).toFixed(3)}">${BRAZOS_ABAJO}</g></g>`
-  const capaB = `<g mask="url(#mbr)"><g${claseA} opacity="${opBrazos(c).toFixed(3)}">${BRAZOS_ARRIBA}</g></g>`
-  const mascaraBr = `<mask id="mbr" maskUnits="userSpaceOnUse" x="-480" y="-480" width="960" height="960"><circle r="1" fill="url(#mr)"${mueveCtx ? ' class="xr"' : ''} style="transform:scale(${rcDe(c).toFixed(1)})"/></mask>`
+  if (mueveCtx) reglas.push(pasoC('xao', `opacity:${opBrazos(cA).toFixed(3)}`), pasoC('xan', 'opacity:0'))
+  const brazosEn = (id: string) =>
+    mueveCtx
+      ? `<g class="xao" opacity="0"><g mask="url(#mb0)"><use href="#${id}"/></g></g><g class="xan" opacity="${opBrazos(c).toFixed(3)}"><g mask="url(#mb1)"><use href="#${id}"/></g></g>`
+      : `<g opacity="${opBrazos(c).toFixed(3)}"><g mask="url(#mb1)"><use href="#${id}"/></g></g>`
+  const capaA = brazosEn('brA')
+  const capaB = brazosEn('brB')
+  const mascaraR = (id: string, rc: number) => `<mask id="${id}" maskUnits="userSpaceOnUse" x="-480" y="-480" width="960" height="960"><circle r="${rc.toFixed(1)}" fill="url(#mr)"/></mask>`
+  const mascaraBr = `${mueveCtx ? mascaraR('mb0', rcDe(cA)) : ''}${mascaraR('mb1', rcDe(c))}<g id="brA">${BRAZOS_ABAJO}</g><g id="brB">${BRAZOS_ARRIBA}</g>`
 
   const E = 1 - unidad(s.limite, 0)
   const Ea = 1 - unidad(antesL, 0)
@@ -453,7 +449,6 @@ ${radial('hii', [[0, '#ffe8f0', 0.95], [0.35, '#ff7aa8', 0.6], [1, '#e0407a', 0]
 ${radial('bu0', [[0, '#f2d9ac', 0.42], [0.45, '#d9b88a', 0.14], [1, '#b89870', 0]])}
 ${radial('bu1', [[0, '#fff1d6', 0.9], [0.55, '#f6dcae', 0.35], [1, '#f0cc96', 0]])}
 ${radial('bu2', [[0, '#fffaf0', 1], [0.5, '#fff4dc', 0.7], [1, '#fff2d8', 0]])}
-${radial('gk', [[0, '#fff', 0.95], [0.4, '#cfe0ff', 0.5], [1, '#9cb8ff', 0]])}
 ${radial('gp', [[0, '#fff', 0.95], [0.22, '#ffd0e2', 0.6], [0.6, '#ff7ab0', 0.18], [1, '#ff7ab0', 0]])}
 ${radial('gs', [[0, '#fff', 1], [0.12, '#eef6ff', 0.85], [0.4, '#a8ccff', 0.35], [1, '#6a96ff', 0]])}
 ${radial('gw', [[0, '#fff', 1], [0.5, '#fff', 0.8], [1, '#e2f0ff', 0]])}
@@ -468,7 +463,7 @@ ${radial('ond', [[0, '#ff2a3c', 0], [0.55, '#ff2a3c', 0.05], [0.84, '#ff4a5a', 0
 <linearGradient id="bc" x1="18" y1="0" x2="282" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#8a5cff"/><stop offset="1" stop-color="#5fe0ff"/></linearGradient>
 <linearGradient id="bl" x1="18" y1="0" x2="282" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#5fe0ff"/><stop offset="1" stop-color="#ff6fc8"/></linearGradient>
 ${blur('bA', 16, -460, -460, 920, 920)}${blur('bB', 6, -440, -440, 880, 880)}${blur('bC', 5, -440, -440, 880, 880)}${blur('bD', 1.6, -420, -420, 840, 840)}${blur('bE', 3, -440, -440, 880, 880)}
-${blur('bci', 34, -300, -200, 2200, 1400)}${blur('b36', 36, -200, -100, 1000, 900)}${blur('b26', 26, -200, -100, 1000, 900)}${blur('b20', 20, -100, 0, 800, 800)}${blur('b16', 16, -100, 0, 800, 800)}${blur('b6', 6, -120, 100, 800, 800)}${blur('b4', 4, -40, 100, 600, 400)}${blur('bj16', 16, -150, -420, 300, 840)}${blur('bj9', 9, -150, -420, 300, 840)}
+${blur('b36', 36, -200, -100, 1000, 900)}${blur('b26', 26, -200, -100, 1000, 900)}${blur('b20', 20, -100, 0, 800, 800)}${blur('b16', 16, -100, 0, 800, 800)}${blur('b6', 6, -120, 100, 800, 800)}${blur('bj16', 16, -150, -420, 300, 840)}${blur('bj9', 9, -150, -420, 300, 840)}
 ${textura('tx1', '0.008 0.01', 7, '0 0 0 0 1  0 0 0 0 .62  0 0 0 0 .86')}${textura('tx2', '0.009 0.011', 9, '0 0 0 0 .55  0 0 0 0 .86  0 0 0 0 1')}
 ${mascara('memi', GAS)}${mascara('mref', REFLEJO)}
 ${mascaraBr}<clipPath id="pc"><path d="${MARCO}"/></clipPath>
@@ -492,7 +487,7 @@ ${ESQUINA}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 <rect width="1600" height="1000" fill="url(#fg)"/><rect width="1000" height="1000" fill="url(#fn)"/>
-<g filter="url(#bci)">${CIRROS}</g>${LEJANAS}
+${LEJANAS}
 <g fill="none" stroke-linecap="round">${TENUES}</g>
 ${nebulosa}
 ${galaxiaSvg}
