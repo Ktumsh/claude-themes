@@ -548,6 +548,55 @@ const GRIETAS = compactar(
 )
 const DERIVA_PLACA = compactar(`M-160 270L-160 168${suavizar([[-100, 156], [-30, 148], [10, 141], [60, 145], [120, 139], [180, 144], [236, 140], [280, 148], [350, 160], [420, 170]] as P[]).replace(/^M[^Q]*/, '').replace(/Z$/, '')}L420 270Z`)
 
+// ---------- Eventos de git ----------
+
+// Corona: rayos que convergen en el cenit magnético, sobre la cabaña; los de abajo se ven más largos por perspectiva.
+// El borde bajo (verde, brillante) queda sobre un círculo desplazado hacia abajo: el foco del degradado es el cenit.
+const CORONA_C: P = [1296, 190]
+const CORONA_R = 220
+const CORONA_DY = 110
+const CORONA = (() => {
+  const { r: q } = azar(86)
+  const u = (a: number, b: number) => lerp(a, b, q())
+  const borde = (a: number) => {
+    const uy = Math.cos(a)
+    return CORONA_DY * uy + Math.sqrt((CORONA_DY * uy) ** 2 + CORONA_R ** 2 - CORONA_DY ** 2)
+  }
+  const p = (a: number, rr: number, o = 0): P => [Math.sin(a) * rr - Math.cos(a) * o, Math.cos(a) * rr + Math.sin(a) * o]
+  const abanicos = ['', '', '']
+  const rayos = ['', '']
+  for (let a = u(0, 0.3); a < 2 * Math.PI; ) {
+    const ancho = u(0.15, 0.5)
+    const peso = 0.15 + 0.85 * ((1 + Math.cos(a + ancho / 2)) / 2) ** 1.5
+    const nivel = q() < 0.15 ? -1 : clamp(Math.floor(peso * u(0.6, 3.4)), 0, 2)
+    if (nivel >= 0) {
+      const lote = u(0.72, 1)
+      const r0 = u(30, 50)
+      const nt = Math.ceil(ancho / 0.05)
+      const ts = Array.from({ length: nt + 1 }, (_, k) => a + (ancho * k) / nt)
+      abanicos[nivel] += `M${xy(p(a, r0))}L${linea(ts.map(t => p(t, borde(t) * lote * u(0.94, 1.04))))}L${xy(p(a + ancho, r0))}Z`
+      for (let k = Math.round(ancho * 40); k > 0; k--) {
+        const t = u(a, a + ancho)
+        const L = borde(t) * lote * u(0.9, 1.05)
+        const w = u(0.4, 1.4) * (0.4 + L / (CORONA_R + CORONA_DY))
+        rayos[q() < 0.5 ? 0 : 1] += `M${xy(p(t, u(r0 * 0.6, r0)))}L${xy1(p(t, L, -w))}L${xy1(p(t, L, w))}Z`
+      }
+    }
+    a += ancho + u(0.03, 0.25)
+  }
+  return { abanicos: abanicos.map(compactar), rayos: rayos.map(compactar) }
+})()
+
+// Arco quieto: banda lisa y ancha que cruza el cielo siguiendo la caída de las cortinas; más delgada hacia los extremos por la distancia.
+const ARCO = (() => {
+  const u = (x: number) => 1 - ((x - 800) / 900) ** 2
+  const base = (x: number) => 540 - (240 * (x + 60)) / 1720 - 170 * u(x)
+  const esp = (x: number) => 0.5 + 0.5 * u(x)
+  const xs = Array.from({ length: 44 }, (_, i) => -60 + i * 40)
+  const banda = (a: number, b: number) => compactar(`M${linea(xs.map((x): P => [x, base(x) - a * esp(x)]))}L${linea(xs.map((x): P => [x, base(x) - b * esp(x)]).reverse())}Z`)
+  return { capas: [banda(-6, 10), banda(-8, 26), banda(-10, 50)], velo: banda(-4, 90) }
+})()
+
 // ---------- Escena ----------
 
 const ESQUINA = esquina('ind', 214)
@@ -649,7 +698,8 @@ export function aurora(s: Estado, ahoraMs: number): string {
   }
   const cortinasHtml = CORT.map((_, k) => cortina(k)).join('')
   const capas = `<g filter="url(#bv)">${velos.join('')}</g>${cortinasHtml}`
-  const aurora_ = hayTrabajo ? `<g class="xt" opacity="${brillo(w1).toFixed(3)}">${capas}</g>` : capas
+  const aurora0 = hayTrabajo ? `<g class="xt" opacity="${brillo(w1).toFixed(3)}">${capas}</g>` : capas
+  const aurora_ = ev === 'compacta' ? `<g class="cd" ${ret}>${aurora0}</g>` : aurora0
 
   const rf = reflejo(c)
   const rfA = reflejo(cA)
@@ -696,7 +746,11 @@ ${LENA}
   const eventoCielo =
     ev === 'rayo'
       ? `<g class="rs" ${ret}><path d="${CORT.map((_, k) => (estadoC(k, c).ap > 0.05 ? VELOS[k]!(estadoC(k, c).hs)[2] : '')).join('')}" fill="#ff2a44" fill-opacity=".28" filter="url(#bR)"/></g>`
-      : ''
+      : ev === 'envio'
+        ? `<g transform="translate(${xy(CORONA_C)})"><g class="cr" ${ret}><g filter="url(#bCv)" fill="url(#co)">${CORONA.abanicos.map((d, i) => `<path d="${d}" fill-opacity="${[0.3, 0.55, 0.85][i]}"/>`).join('')}</g><g filter="url(#bC)" fill="url(#co)"><path d="${CORONA.rayos[0]}" fill-opacity=".35"/><path class="cp" ${ret} d="${CORONA.rayos[1]}" fill-opacity=".6"/></g></g></g>`
+        : ev === 'compacta'
+          ? `<g class="ac" ${ret}><g transform="translate(800 380)"><g class="aw" ${ret}><g transform="translate(-800 -380)" filter="url(#bA)"><path d="${ARCO.velo}" fill="url(#arH)" fill-opacity=".25"/></g></g></g><g filter="url(#bB)" fill="url(#arH)">${ARCO.capas.map((d, i) => `<path d="${d}" fill-opacity="${[0.4, 0.24, 0.14][i]}"/>`).join('')}</g></g>`
+          : ''
 
   const binGrad = (b: number, stops: [number, string, number][]) =>
     `<linearGradient id="b${b}" gradientUnits="userSpaceOnUse" x1="0" y1="-1" x2="0" y2="0">${stops.map(([o, col, a]) => `<stop offset="${o}" stop-color="${col}" stop-opacity="${f1(a * (OP_BIN[b] ?? 1) * 100) / 100}"/>`).join('')}</linearGradient>`
@@ -741,6 +795,12 @@ ${gradCortinas}
 <filter id="bs" x="-.2" y="-.5" width="1.4" height="2"><feGaussianBlur stdDeviation="2.4"/></filter>
 <filter id="bw" x="-.5" y="-.5" width="2" height="2"><feGaussianBlur stdDeviation="5"/></filter>
 <filter id="bh" x="-1" y="-.3" width="3" height="1.6"><feGaussianBlur stdDeviation="3"/></filter>
+<radialGradient id="co" gradientUnits="userSpaceOnUse" cx="0" cy="${CORONA_DY}" r="${CORONA_R}" fx="0" fy="0"><stop offset=".16" stop-color="#c8a8ff" stop-opacity="0"/><stop offset=".3" stop-color="#b08cff" stop-opacity=".35"/><stop offset=".52" stop-color="#6fa8e8" stop-opacity=".4"/><stop offset=".7" stop-color="#3ff0a8" stop-opacity=".8"/><stop offset=".85" stop-color="#6dffb6" stop-opacity="1"/><stop offset=".93" stop-color="#a8ffd2" stop-opacity=".35"/><stop offset="1" stop-color="#c4ffe0" stop-opacity="0"/></radialGradient>
+<linearGradient id="arH" gradientUnits="userSpaceOnUse" x1="-60" x2="1660" y1="0" y2="0">${[0, 0.35, 0.7, 0.55, 0.95, 0.75, 1, 0.8, 0.9, 0.45, 0].map((o, i) => `<stop offset="${i / 10}" stop-color="${i % 3 ? '#5cffb0' : '#a6ffd4'}" stop-opacity="${o}"/>`).join('')}</linearGradient>
+<filter id="bC" x="-.1" y="-.1" width="1.2" height="1.2"><feGaussianBlur stdDeviation="1"/></filter>
+<filter id="bCv" x="-.2" y="-.2" width="1.4" height="1.4"><feGaussianBlur stdDeviation="8"/></filter>
+<filter id="bA" filterUnits="userSpaceOnUse" x="-100" y="0" width="1800" height="700"><feGaussianBlur stdDeviation="10"/></filter>
+<filter id="bB" filterUnits="userSpaceOnUse" x="-100" y="140" width="1800" height="500"><feGaussianBlur stdDeviation="5"/></filter>
 <filter id="bg" filterUnits="userSpaceOnUse" x="-60" y="560" width="1720" height="520"><feGaussianBlur stdDeviation="2.4"/></filter>
 </defs><style>
 .nv{fill:url(#nvA)}.e{animation-name:tw;animation-timing-function:ease-in-out;animation-iteration-count:infinite}@keyframes tw{0%,100%{opacity:.2}50%{opacity:.95}}
@@ -752,6 +812,11 @@ ${gradCortinas}
 .fx{opacity:0;animation:fx 2.2s ease-out 1 both}@keyframes fx{0%{opacity:0}18%{opacity:1}100%{opacity:0}}
 .bk{animation:bk 2.4s cubic-bezier(.3,.6,.3,1) 1 both}@keyframes bk{0%{transform:scaleY(1)}22%{transform:scaleY(1.5)}55%{transform:scaleY(1.22)}100%{transform:scaleY(1)}}
 .rr,.rs{opacity:0;animation:rr 2.6s linear 1 both}@keyframes rr{0%{opacity:0}10%{opacity:1}24%{opacity:.55}36%{opacity:1}62%{opacity:.6}100%{opacity:0}}
+.cr{opacity:0;animation:cr 3s 1 both}@keyframes cr{0%{opacity:0;transform:scale(.62);animation-timing-function:cubic-bezier(.1,.7,.3,1)}13%{opacity:1}45%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(1.05)}}
+.cp{animation:cp 3s ease-in-out 1 both}@keyframes cp{0%,12%{opacity:1}24%{opacity:.45}36%{opacity:1}52%{opacity:.5}66%{opacity:.9}100%{opacity:.4}}
+.cd{animation:cd 3s ease-in-out 1 both}@keyframes cd{0%{opacity:1}30%{opacity:.3}62%{opacity:.35}100%{opacity:1}}
+.ac{opacity:0;animation:ac 3s ease-in-out 1 both}@keyframes ac{0%{opacity:0}28%{opacity:1}52%{opacity:1}100%{opacity:0}}
+.aw{animation:aw 3s cubic-bezier(.3,.6,.3,1) 1 both}@keyframes aw{0%{opacity:.4;transform:scaleY(2.4)}22%{opacity:1}62%{opacity:.6;transform:scaleY(1)}100%{opacity:.3;transform:scaleY(.92)}}
 .ie{font:600 11px 'Segoe UI',system-ui,sans-serif;letter-spacing:2.2px;fill:#c6f1e9}.iv{font:700 26px 'Segoe UI',system-ui,sans-serif;fill:#f2fffc;text-anchor:end;paint-order:stroke;stroke:#062630;stroke-width:3px;stroke-linejoin:round}
 ${reglas.join('')}
 ${ESQUINA}

@@ -296,6 +296,23 @@ const LEJANAS = (
 
 const PUAS = 'M0-130L2.4-2.4L130 0L2.4 2.4L0 130L-2.4 2.4L-130 0L-2.4-2.4Z'
 
+const ANILLOS = Array.from({ length: 7 }, (_, i) => {
+  const x = i / 6
+  return { r: 30 + x * (RMAX - 10), a: -q(6 + 58 * (1 - x) ** 1.6), s: q(1 - 0.1 * x) }
+})
+const MASCARAS_TW = ANILLOS.map(({ r }, i) => {
+  const o = (k: number) => q((ANILLOS[k]?.r ?? 480) / 4.8) / 100
+  const stops = i === 0 ? [[0, 1], [o(0), 1], [o(1), 0]] : i === ANILLOS.length - 1 ? [[o(i - 1), 0], [o(i), 1]] : [[o(i - 1), 0], [o(i), 1], [o(i + 1), 0]]
+  return `<radialGradient id="twg${i}" cx="0" cy="0" r="480" gradientUnits="userSpaceOnUse">${stops.map(([p, a]) => `<stop offset="${p}" stop-color="#fff" stop-opacity="${a}"/>`).join('')}</radialGradient><mask id="tw${i}" maskUnits="userSpaceOnUse" x="-480" y="-480" width="960" height="960"><rect x="-480" y="-480" width="960" height="960" fill="url(#twg${i})"/></mask>`
+}).join('')
+
+const COMETA_K: V = [1480, 690]
+const COLA_ION = 'M0-1.6L300-9L300 9L0 1.6Z'
+const HALO_ION = 'M0-5L290-30L290 30L0 5Z'
+const ESTELAS = 'M6-.8L270-26L272-21L6 .2ZM6 .2L280 18L278 23L6 1Z'
+const COLA_POLVO = 'M0-3C90-2 170 20 242 66L214 146C150 96 70 34 0 5Z'
+const NUCLEO_POLVO = 'M0-2C90 0 166 18 230 56L216 80C152 46 70 15 0 3Z'
+
 const opNebulosa = (e: number) => 0.12 + 0.88 * e
 
 const PW = 300
@@ -345,8 +362,12 @@ export function galaxia(s: Estado, ahoraMs: number): string {
     mueveCtx
       ? `<g class="xao" opacity="0"><g mask="url(#mb0)"><use href="#${id}"/></g></g><g class="xan" opacity="${opBrazos(c).toFixed(3)}"><g mask="url(#mb1)"><use href="#${id}"/></g></g>`
       : `<g opacity="${opBrazos(c).toFixed(3)}"><g mask="url(#mb1)"><use href="#${id}"/></g></g>`
-  const capaA = brazosEn('brA')
-  const capaB = brazosEn('brB')
+  const enrolla = (capa: string) =>
+    ev === 'compacta'
+      ? `<g style="isolation:isolate">${ANILLOS.map((a, i) => `<g mask="url(#tw${i})" style="mix-blend-mode:plus-lighter"><g class="tz" style="--a:${a.a}deg;--s:${a.s};animation-delay:${retraso()}">${capa}</g></g>`).join('')}</g>`
+      : capa
+  const capaA = enrolla(brazosEn('brA'))
+  const capaB = enrolla(brazosEn('brB'))
   const mascaraR = (id: string, rc: number) => `<mask id="${id}" maskUnits="userSpaceOnUse" x="-480" y="-480" width="960" height="960"><circle r="${rc.toFixed(1)}" fill="url(#mr)"/></mask>`
   const mascaraBr = `${mueveCtx ? mascaraR('mb0', rcDe(cA)) : ''}${mascaraR('mb1', rcDe(c))}<g id="brA">${BRAZOS_ABAJO}</g><g id="brB">${BRAZOS_ARRIBA}</g>`
 
@@ -382,7 +403,7 @@ export function galaxia(s: Estado, ahoraMs: number): string {
     : ''
 
   const galaxiaSvg = `<g ${marco}><circle r="${RMAX + 190}" fill="url(#ha)"/><g class="gi" ${giro}><circle r="${RMAX + 50}" fill="url(#dg)"/><g fill="none" stroke-linecap="round">${DISCO}</g>${capaA}</g></g>
-<g transform="translate(${C[0]} ${C[1]}) rotate(${INCL}) scale(1 .62)"><circle r="160" fill="url(#bu0)"/><circle r="66" fill="url(#bu1)"/><circle r="20" fill="url(#bu2)"/></g>
+<g transform="translate(${C[0]} ${C[1]}) rotate(${INCL}) scale(1 .62)"><circle r="160" fill="url(#bu0)"/><circle r="66" fill="url(#bu1)"/><circle r="20" fill="url(#bu2)"/>${ev === 'compacta' ? `<g class="cz" style="animation-delay:${retraso()}"><circle r="110" fill="url(#bu1)"/><circle r="40" fill="url(#bu2)"/></g>` : ''}</g>
 <g ${marco}><g class="gi" ${giro}>${capaB}</g></g>${trabajo}`
 
   const mueveC = s.contexto !== null && antesC !== s.contexto
@@ -414,6 +435,11 @@ export function galaxia(s: Estado, ahoraMs: number): string {
       : `<g transform="translate(${meta[0]} ${meta[1]})">${flash}</g>`
   } else if (ev === 'rayo')
     evento = `<g class="rw" ${ret}><rect x="300" y="-200" width="1500" height="1400" fill="url(#rojo)"/></g><g ${marco}><g class="rr" ${ret}><circle r="100" fill="url(#ond)"/></g><g class="rr" ${con(0.35)}><circle r="100" fill="url(#ond)" fill-opacity=".55"/></g></g><g transform="translate(${C[0]} ${C[1]})"><g class="rf" ${ret}><circle r="80" fill="url(#gr)"/></g></g>`
+  else if (ev === 'envio')
+    evento = `<g transform="translate(${COMETA_K[0]} ${COMETA_K[1]})"><g class="cm" ${ret}><g transform="rotate(-30)"><g class="ct" ${ret}>
+<path d="${COLA_POLVO}" fill="url(#kd)" fill-opacity=".72" filter="url(#bk6)"/><path d="${NUCLEO_POLVO}" fill="url(#kd)" fill-opacity=".9" filter="url(#bk3)"/>
+<path d="${HALO_ION}" fill="url(#ki)" fill-opacity=".35" filter="url(#bk6)"/><path d="${ESTELAS}" fill="url(#ki)" fill-opacity=".5" filter="url(#bk1)"/><path d="${COLA_ION}" fill="url(#ki)" filter="url(#bk2)"/></g>
+<circle r="26" fill="url(#kc)"/><circle r="1.6" fill="#fff"/></g></g></g>`
 
   const titilan = TITILAN.map(t => `<g class="tw" style="${fase(t.dur, K_ESTRELLAS, t.d0, 2)}">${t.d}</g>`).join('')
 
@@ -466,7 +492,9 @@ ${blur('bA', 16, -460, -460, 920, 920)}${blur('bB', 6, -440, -440, 880, 880)}${b
 ${blur('b36', 36, -200, -100, 1000, 900)}${blur('b26', 26, -200, -100, 1000, 900)}${blur('b20', 20, -100, 0, 800, 800)}${blur('b16', 16, -100, 0, 800, 800)}${blur('b6', 6, -120, 100, 800, 800)}${blur('bj16', 16, -150, -420, 300, 840)}${blur('bj9', 9, -150, -420, 300, 840)}
 ${textura('tx1', '0.008 0.01', 7, '0 0 0 0 1  0 0 0 0 .62  0 0 0 0 .86')}${textura('tx2', '0.009 0.011', 9, '0 0 0 0 .55  0 0 0 0 .86  0 0 0 0 1')}
 ${mascara('memi', GAS)}${mascara('mref', REFLEJO)}
-${mascaraBr}<clipPath id="pc"><path d="${MARCO}"/></clipPath>
+${ev === 'compacta' ? MASCARAS_TW : ''}${ev === 'envio' ? `${radial('kd', [[0, '#fffaf0', 0.95], [0.2, '#fff0d6', 0.6], [0.55, '#ffdcb0', 0.2], [1, '#ffd0a0', 0]], ' cx="0" cy="0" r="222" gradientUnits="userSpaceOnUse"')}${radial('kc', [[0, '#fff', 1], [0.1, '#f2fcff', 0.85], [0.38, '#b4f0dc', 0.3], [1, '#80dcd0', 0]])}
+<linearGradient id="ki" x1="0" y1="0" x2="300" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#eaf6ff" stop-opacity=".9"/><stop offset=".15" stop-color="#a8d0ff" stop-opacity=".55"/><stop offset=".55" stop-color="#6a94ff" stop-opacity=".18"/><stop offset="1" stop-color="#5a78ff" stop-opacity="0"/></linearGradient>
+${blur('bk1', 1, -30, -80, 360, 220)}${blur('bk2', 2, -30, -80, 360, 220)}${blur('bk3', 3, -30, -80, 360, 220)}${blur('bk6', 6, -30, -80, 360, 260)}` : ''}${mascaraBr}<clipPath id="pc"><path d="${MARCO}"/></clipPath>
 </defs><style>
 .gi{animation:gi linear infinite}@keyframes gi{to{transform:rotate(-360deg)}}
 .gc{animation:gc linear infinite}@keyframes gc{to{transform:rotate(360deg)}}
@@ -481,6 +509,10 @@ ${mascaraBr}<clipPath id="pc"><path d="${MARCO}"/></clipPath>
 .rw{opacity:0;animation:rw 2.4s ease-out 1 both}@keyframes rw{0%{opacity:0}10%{opacity:1}35%{opacity:.55}100%{opacity:0}}
 .rf{opacity:0;animation:rf 2s ease-out 1 both}@keyframes rf{0%{opacity:0;transform:scale(.3)}10%{opacity:1}100%{opacity:0;transform:scale(1.6)}}
 .rr{opacity:0;animation:rr 2.4s cubic-bezier(.3,.35,.6,.85) 1 both}@keyframes rr{0%{opacity:0;transform:scale(.15)}12%{opacity:1}75%{opacity:.7}100%{opacity:0;transform:scale(4.6)}}
+.tz{animation:tz 3s 1 both}@keyframes tz{0%{transform:rotate(0deg) scale(1);animation-timing-function:cubic-bezier(.45,0,.35,1)}42%{transform:rotate(var(--a)) scale(var(--s));animation-timing-function:cubic-bezier(.45,0,.25,1)}94%,100%{transform:rotate(0deg) scale(1)}}
+.cz{opacity:0;animation:cz 3s ease-in-out 1 both}@keyframes cz{0%{opacity:0;transform:scale(.6)}42%{opacity:.65;transform:scale(1)}94%,100%{opacity:0;transform:scale(.8)}}
+.cm{opacity:0;animation:cm 3s cubic-bezier(.3,.1,.6,.9) 1 both}@keyframes cm{0%{opacity:0;transform:translate(0,0)}22%{opacity:1}68%{opacity:.95}96%,100%{opacity:0;transform:translate(-280px,76px)}}
+.ct{animation:ct 3s ease-out 1 both}@keyframes ct{0%{transform:scale(.75,.9)}100%{transform:scale(1.05,1)}}
 .rot{font:600 10.5px 'Segoe UI',system-ui,sans-serif;letter-spacing:2.2px;fill:#8fe9ff;fill-opacity:.9}.val{font:600 22px 'Segoe UI',system-ui,sans-serif;fill:#f0e8ff;text-anchor:end}
 ${reglas.join('')}
 ${ESQUINA}

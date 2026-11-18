@@ -128,6 +128,53 @@ const KF_SENDA = SENDA.map((p, i) => {
 }).join('')
 const ANDINISTAS = [0, 0.23, 0.31, 0.62, 0.7].map(d => ({ d, en: SENDA[1 + Math.floor((1 - d) * (SENDA.length - 3))]! }))
 
+const bezier = (c: P[], t: number): P => {
+  const u = 1 - t
+  const k = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t]
+  return [0, 1].map(j => c.reduce((a, p, i) => a + k[i]! * p[j]!, 0)) as P
+}
+// Franja que se ensancha a lo largo de una curva; su cierre lejano queda donde el degradado ya es transparente.
+function pluma(c: P[], w0: number, w1: number) {
+  const a: P[] = []
+  const b: P[] = []
+  for (let i = 0; i <= 14; i++) {
+    const t = i / 14
+    const [p, q] = t < 1 ? [bezier(c, t), bezier(c, t + 0.01)] : [bezier(c, 0.99), bezier(c, 1)]
+    const largo = Math.hypot(q[0] - p[0], q[1] - p[1])
+    const w = (w0 + (w1 - w0) * Math.sin((t * Math.PI) / 2)) / 2
+    const [nx, ny] = [((p[1] - q[1]) / largo) * w, ((q[0] - p[0]) / largo) * w]
+    const c0 = bezier(c, t)
+    a.push([c0[0] + nx, c0[1] + ny])
+    b.push([c0[0] - nx, c0[1] - ny])
+  }
+  return `M${linea(a)}L${linea(b.reverse())}Z`
+}
+
+const CURVA_PENACHO: P[] = [[0, 1], [-80, -2], [-170, -16], [-280, -8]]
+const PENACHO = [
+  { d: pluma(CURVA_PENACHO, 10, 90), op: 0.28, f: 'bruma' },
+  { d: pluma([[-4, 2], [-40, 14], [-100, 28], [-190, 30]], 6, 50), op: 0.26, f: 'bruma' },
+  { d: pluma(CURVA_PENACHO, 6, 40), op: 0.42, f: 'velo' },
+  { d: pluma([[0, 0], [-30, -1], [-70, -5], [-110, -5]], 4, 14), op: 0.45, f: 'velo' },
+].map(p => `<path d="${p.d}" fill="url(#pn)" fill-opacity="${p.op}" filter="url(#${p.f})"/>`).join('')
+const GRANOS = Array.from({ length: 9 }, (_, i) => ({ y: n(-4, 4), gx: n(-280, -170), gy: n(-24, 6), r: n(0.7, 1.3), d: 0.15 + i * 0.15 }))
+const PENACHOS: [P, number, number][] = [[[CIMA[0] + 1, CIMA[1]], 1, 0], [[1291, 512], 0.75, 0.2]]
+
+const ruta = (pts: [number, P][], fin: number) =>
+  pts.map(([t, p], i) => `${t}%{transform:translate(${p[0]}px,${p[1]}px);opacity:${i === 0 ? 0 : 1}}`).join('') + `${fin}%{opacity:1}100%{transform:translate(${pts.at(-1)![1].join('px,')}px);opacity:0}`
+const KF_CUMBRE = [
+  ruta([[0, [324, 412]], [32, [330, 392]]], 86),
+  ruta([[0, [315, 430]], [50, [319, 401.5]]], 88),
+]
+const ANDINISTA = `<path d="M-1.2 0L-.9-2.6L-1.5-3L-1.4-4.9Q-.3-5.9 1-5.1L1.1-2.7L.7 0H.1L0-2.2L-.5 0Z" fill="#141226"/><circle cy="-6.1" r=".95" fill="#141226"/><circle cx=".7" cy="-6.2" r=".55" fill="#ffe2a8"/>`
+const PORTADOR = `${ANDINISTA}<path d="M.6-5L2.4-9.4L3-9.1L1.3-4.6Z" fill="#141226"/>`
+const [FX, FY] = [CIMA[0] + 2.8, CIMA[1] - 9.6]
+const HUMO = [
+  { d: pluma([[0, 0], [-6, -30], [-30, -62], [-74, -84]], 6, 72), op: 0.5, f: 'bruma' },
+  { d: pluma([[0, 0], [2, -34], [-14, -72], [-42, -108]], 4, 42), op: 0.45, f: 'velo' },
+  { d: pluma([[0, 0], [-2, -20], [-10, -40], [-24, -56]], 3, 16), op: 0.7, f: 'velo' },
+].map(p => `<path d="${p.d}" fill-opacity="${p.op}" filter="url(#${p.f})"/>`).join('')
+
 const ARAUCARIAS = [[1214, 72], [1384, 62], [1456, 92]].map(([x, h]) => {
   const y = alturaEn(CERCANA, x!) + 4
   const w = h! * 0.36
@@ -215,6 +262,19 @@ export function cordillera(s: Estado, ahoraMs: number): string {
     ev === 'rayo'
       ? `<g clip-path="url(#m1)"><g transform="translate(${CIMA[0] - 12} ${CIMA[1] + 20})"><path class="se" style="animation-delay:${retraso()}" d="M-5-4L4-6L7 1L1 6L-6 3Z" fill="#eef1fa"/><g transform="rotate(19)"><g class="al" style="animation-delay:${retraso(0.15)}"><path d="M-4 0C-8 60-13 120-19 180C-25 228-36 262-34 286C-30 302-17 302-12 296C-6 308 8 308 12 298C20 306 34 298 31 282C33 258 24 226 18 180C12 120 8 60 4 0Z" fill="url(#alud)" filter="url(#polvo)"/></g></g></g></g>`
       : ''
+  const penachos =
+    ev === 'compacta'
+      ? PENACHOS.filter(([p]) => CAPAS[1]!.linea(cA) > p[1]).map(
+          ([p, e, d]) =>
+            `<g transform="translate(${p[0]} ${p[1]}) scale(${e})"><g class="pe" style="animation-delay:${retraso(d)}">${PENACHO}</g><g fill="#eef1fa">${GRANOS.map(
+              g => `<circle class="pg" cy="${g.y}" r="${g.r}" style="--gx:${g.gx}px;--gy:${g.gy}px;animation-delay:${retraso(d + g.d)}"/>`,
+            ).join('')}</g></g>`,
+        ).join('')
+      : ''
+  const bengala =
+    ev === 'envio'
+      ? `<g class="hu" style="transform-origin:${FX}px ${FY}px;animation-delay:${retraso()}"><g transform="translate(${FX} ${FY})" fill="url(#hm)">${HUMO}</g></g><g class="bg" style="animation-delay:${retraso()}"><circle cx="${FX}" cy="${FY}" r="190" fill="url(#bgl)"/><circle clip-path="url(#m1)" cx="${FX}" cy="${FY + 40}" r="130" fill="url(#bgn)"/></g>${[PORTADOR, ANDINISTA].map((a, i) => `<g class="cu${i}" style="animation-delay:${retraso()}">${a}</g>`).join('')}<g class="bg" style="animation-delay:${retraso()}"><circle cx="${FX}" cy="${FY}" r="5" fill="url(#bgc)"/><circle cx="${FX}" cy="${FY}" r="1.3" fill="#fff"/></g>`
+      : ''
 
   const opVentana = (v: number) => (0.1 + 0.9 * v).toFixed(4)
   if (luzA !== luz) reglas.push(pasoL('xl', `opacity:${opVentana(luzA)}`))
@@ -270,7 +330,12 @@ ${nieveLetrero}
 <linearGradient id="fzg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
 <linearGradient id="madera" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6e472b"/><stop offset="1" stop-color="#4f311c"/></linearGradient>
 <linearGradient id="alud" x1="0" y1="0" x2="0" y2="300" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#e8ebf5" stop-opacity=".25"/><stop offset=".75" stop-color="#e8ebf5" stop-opacity=".85"/><stop offset="1" stop-color="#f4f6fb"/></linearGradient>
-<filter id="polvo" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="3"/></filter>
+<filter id="polvo" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="3"/></filter><filter id="bruma" x="-.3" y="-1" width="1.6" height="3"><feGaussianBlur stdDeviation="7"/></filter><filter id="velo" x="-.3" y="-1" width="1.6" height="3"><feGaussianBlur stdDeviation="3.5"/></filter>
+<linearGradient id="pn" x1="0" y1="0" x2="-280" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#eef1fa" stop-opacity=".95"/><stop offset=".3" stop-color="#e2e6f4" stop-opacity=".6"/><stop offset="1" stop-color="#d6daee" stop-opacity="0"/></linearGradient>
+<radialGradient id="hm" cx="0" cy="0" r="125" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffd2dc" stop-opacity=".8"/><stop offset=".3" stop-color="#d6a9bd" stop-opacity=".5"/><stop offset="1" stop-color="#8d86a6" stop-opacity="0"/></radialGradient>
+<radialGradient id="bgl" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ff6b86" stop-opacity=".55"/><stop offset=".08" stop-color="#ff4d6d" stop-opacity=".3"/><stop offset=".3" stop-color="#e8406a" stop-opacity=".1"/><stop offset="1" stop-color="#e8406a" stop-opacity="0"/></radialGradient>
+<radialGradient id="bgn" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ff9ab0" stop-opacity=".45"/><stop offset=".45" stop-color="#ff8fa6" stop-opacity=".15"/><stop offset="1" stop-color="#ff8fa6" stop-opacity="0"/></radialGradient>
+<radialGradient id="bgc" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff"/><stop offset=".25" stop-color="#ffd0da" stop-opacity=".95"/><stop offset=".6" stop-color="#ff5c7a" stop-opacity=".5"/><stop offset="1" stop-color="#ff3d63" stop-opacity="0"/></radialGradient>
 ${CAPAS.map(k => `<path id="s${k.id}" d="${k.d}"/><clipPath id="m${k.id}"><use href="#s${k.id}"/></clipPath>`).join('')}
 </defs><style>
 .e{fill:#fff;animation-name:tw;animation-timing-function:ease-in-out;animation-iteration-count:infinite}@keyframes tw{0%,100%{opacity:.2}50%{opacity:1}}
@@ -281,6 +346,11 @@ ${CAPAS.map(k => `<path id="s${k.id}" d="${k.d}"/><clipPath id="m${k.id}"><use h
 .fz{opacity:0;animation:fz 1.6s ease-out 1 forwards}@keyframes fz{0%{opacity:0;transform:translate(0,0)}15%{opacity:1}100%{opacity:0;transform:translate(-460px,240px)}}
 .se{opacity:0;animation:se .9s ease-in 1 forwards}@keyframes se{0%{opacity:1;transform:translate(0,0) rotate(0)}100%{opacity:0;transform:translate(-30px,110px) rotate(140deg)}}
 .al{opacity:0;transform-origin:0 0;animation:al 2.6s cubic-bezier(.45,0,.75,1) 1 forwards}@keyframes al{0%{opacity:0;transform:scale(.5,.04)}10%{opacity:.95}62%{opacity:.85;transform:scale(1,1)}100%{opacity:0;transform:scale(1.4,1.1)}}
+.pe{opacity:0;transform-origin:0 0;animation:pe 2.5s cubic-bezier(.3,.6,.5,1) 1 both}@keyframes pe{0%{opacity:0;transform:scale(.4,.6)}14%{opacity:1}45%{transform:scale(1,1)}70%{opacity:.85}100%{opacity:0;transform:scale(1.15,1.6)}}
+.pg{opacity:0;animation:pg 1.3s ease-out 1 both}@keyframes pg{0%{opacity:0;transform:translate(0,0)}15%{opacity:.9}100%{opacity:0;transform:translate(var(--gx),var(--gy))}}
+${KF_CUMBRE.map((k, i) => `.cu${i}{opacity:0;animation:cu${i} 3s linear 1 both}@keyframes cu${i}{${k}}`).join('')}
+.bg{opacity:0;animation:bg 3s linear 1 both}@keyframes bg{0%,38%{opacity:0}42%{opacity:1}47%{opacity:.82}52%{opacity:1}58%{opacity:.88}65%{opacity:1}72%{opacity:.9}80%{opacity:.96}88%{opacity:.7}100%{opacity:0}}
+.hu{opacity:0;animation:hu 3s ease-out 1 both}@keyframes hu{0%,40%{opacity:0;transform:scale(.3,.05)}50%{opacity:.9;transform:scale(.55,.4)}78%{opacity:.75;transform:scale(1,1)}100%{opacity:0;transform:translate(-14px,-12px) scale(1.2,1.25)}}
 .et{font-family:'Segoe UI',system-ui,sans-serif;font-size:14px;letter-spacing:1.5px;fill:#e6cfa6}.va{font-family:'Segoe UI',system-ui,sans-serif;font-size:24px;font-weight:700;fill:#fff3da;text-anchor:end}
 ${reglas.join('')}
 ${ESQUINA}
@@ -291,7 +361,7 @@ ${ESQUINA}
 ${estrellas}${estela}
 <circle class="xh" cx="1330" cy="170" r="120" fill="url(#halo)" opacity="${(0.25 + 0.75 * luz).toFixed(4)}"/><g transform="translate(1330 170)"><circle r="44" fill="#22263b"/><g opacity=".08">${LUNA}</g></g><g mask="url(#fase)"><g transform="translate(1330 170)">${LUNA}</g></g>
 ${lejana}<rect y="540" width="1600" height="180" fill="url(#bl)"/>
-${macizo}${andinistas}${alud}<rect y="600" width="1600" height="300" fill="url(#bm)"/>
+${macizo}${andinistas}${alud}${penachos}${bengala}<rect y="600" width="1600" height="300" fill="url(#bm)"/>
 <g class="jr" style="${fase(120, 1, 0, 2)}" opacity=".7"><ellipse cx="520" cy="752" rx="230" ry="16" fill="url(#jiron)"/><ellipse cx="830" cy="728" rx="170" ry="11" fill="url(#jiron)"/><ellipse cx="1150" cy="744" rx="210" ry="14" fill="url(#jiron)"/></g>
 ${cercana}<g fill="#05050a">${ARAUCARIAS}</g>${refugio}${coposHtml}${letrero}
 </svg>`
