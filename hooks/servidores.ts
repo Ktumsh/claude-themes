@@ -39,7 +39,7 @@ type Tipo = 'srv1' | 'srv2' | 'sto4' | 'sw1' | 'pp1' | 'org'
 const ALTO: Record<Tipo, number> = { srv1: 1, srv2: 2, sto4: 4, sw1: 1, pp1: 1, org: 1 }
 // LED como trazo corto: g < 0 fijo, si no grupo de parpadeo; `extra` solo se enciende trabajando.
 type Led = { x: number; y: number; w: number; c: number; big: boolean; g: number; extra: boolean }
-type Eq = { k: number; f: number; tono: number; cuerpo: string; bahia: string[]; asas: string; oscuro: string; puertos: string; malla: string; leds: Led[]; cables: [number, string][] }
+type Eq = { k: number; f: number; y: number; tono: number; cuerpo: string; bahia: string[]; asas: string; oscuro: string; puertos: string; malla: string; leds: Led[]; cables: [number, string][] }
 
 function cablear(e: Eq, k: Rack, X: number, Y: number, H: number, n: number, a: number, b: number) {
   const dom = Math.floor(r() * CABLE_C.length)
@@ -59,7 +59,7 @@ function equipo(ki: number, u0: number, t: Tipo): Eq {
   const H = ALTO[t] * U
   const Y = IB - u0 * U - H
   const e: Eq = {
-    k: ki, f: u0 / k.u + r() * 0.012, tono: t === 'sw1' || t === 'org' ? 3 : t === 'pp1' ? 4 : Math.floor(r() * 3),
+    k: ki, f: u0 / k.u + r() * 0.012, y: Y, tono: t === 'sw1' || t === 'org' ? 3 : t === 'pp1' ? 4 : Math.floor(r() * 3),
     cuerpo: rc(X, Y + 0.4, 90, H - 0.8), bahia: BAHIAS.map(() => ''), asas: '', oscuro: '', puertos: '', malla: '', leds: [], cables: [],
   }
   const led = (x: number, y: number, w: number, c: number, g: number, extra = false, big = false) => e.leds.push({ x: fx(x), y: fx(y), w: fx(w), c, big, g, extra })
@@ -165,6 +165,9 @@ const TECHO_SVG =
   `<path d="M-20 146h1640v12H-20z" fill="url(#cesta)"/><path d="M-20 145h1640v1.6H-20zM-20 157h1640v1.6H-20z" fill="#14242a"/>` +
   `<path d="M-20 ${TECHO}h1640v3H-20z" fill="#0b171b"/><path d="M0 0h1600v250H0z" fill="url(#brumaT)"/>`
 
+// Hueco en las filas del fondo para la puerta de salida, sin alterar la secuencia de r().
+const SAL = { x: 364, y: 491, w: 56, h: 145 }
+const hueco = (x: number, w: number) => x + w > SAL.x - 16 && x < SAL.x + SAL.w + 16
 let LEJOS = ''
 const LEJOS_LED = ['', '', '']
 for (let x = -30; x < 1640; ) {
@@ -172,14 +175,43 @@ for (let x = -30; x < 1640; ) {
     const w = r() < 0.25 ? 60 : 45
     const h = elegir([38, 42, 42, 45, 47]) * 3.33 + 10
     if (x + w < 1070 || x > 1160) {
-      LEJOS += rc(x, 636 - h, w, h)
-      for (let q = ent(2, 5); q > 0; q--) LEJOS_LED[r() < 0.55 ? 0 : r() < 0.8 ? 1 : 2] += rc(x + 8 + r() * (w - 16), 630 - r() * (h - 16), 2.2, 2)
+      const ve = !hueco(x, w)
+      if (ve) LEJOS += rc(x, 636 - h, w, h)
+      for (let q = ent(2, 5); q > 0; q--) {
+        const i = r() < 0.55 ? 0 : r() < 0.8 ? 1 : 2
+        const d = rc(x + 8 + r() * (w - 16), 630 - r() * (h - 16), 2.2, 2)
+        if (ve) LEJOS_LED[i] += d
+      }
     }
     x += w + 1
   }
   x += 30 + r() * 70
 }
 const PUERTA_FONDO = `<path d="M1101 574h36v62h-36z" fill="#0b1619"/><path d="M1110 584h18v16h-18z" fill="#1d3034"/><circle cx="1119" cy="566" r="80" fill="url(#calido)"/><path d="M1108 561h22v5h-22z" fill="#ffd28e"/>`
+
+const SALIDA_MARCO = `<path d="${rc(SAL.x - 3, SAL.y - 3, SAL.w + 6, SAL.h + 3)}" fill="#0a171c"/>`
+const SALIDA_HOJA =
+  `<path d="${rc(SAL.x, SAL.y, SAL.w, SAL.h)}" fill="url(#hoja)"/><path d="${rc(401, 503, 9, 46)}" fill="#08141a"/><path d="${rc(402, 504, 7, 44)}" fill="#0f2229"/>` +
+  `<path d="${rc(366, 620, 52, 14)}" fill="#1a333b"/><path d="${rc(369, 567, 46, 3)}" fill="#2e434a"/><path d="${rc(369, 567, 46, 1)}" fill="#4a636b"/><path d="${rc(367, 565, 4, 7)}${rc(413, 565, 4, 7)}" fill="#203239"/>`
+const SALIDA_LUZ =
+  `<path d="${rc(SAL.x, 634.8, SAL.w, 1.2)}" fill="#9fdcff" fill-opacity=".22"/><circle cx="392" cy="476" r="26" fill="url(#salida)"/><path d="${rc(381, 471, 22, 10)}" fill="#0b1619"/><path d="${rc(382, 472, 20, 8)}" fill="#33d97a"/>` +
+  `<path d="M385.6 473.6a.9 .9 0 1 0 0 .1zM384.2 475l2-.4 1.4 1.3 1.4.2v.8l-1.8-.3-.8-.6-.4 1.3 1.2 1.1v1.4h-.8v-1l-1.3-.9-.8 1.9h-.9l1-2.6.3-1.2-.7.3-.5 1-.7-.3zM394 473.4h5v6.2h-5zM391.4 476.2h2v.8h-2z" fill="#0c4a28"/>`
+
+// Balizas de piso: pasos iguales en profundidad desde el frente hasta la puerta (horizonte en y = 559, cámara a 1,03 m).
+const HOR = 559
+const prof = (y: number) => (y - HOR) / 1.026
+const BALIZAS = (() => {
+  const [zN, zF, zP] = [960, 652, 636].map(y => 1 / prof(y)) as [number, number, number]
+  const XN = (350 - 800) * zN
+  const XP = (SAL.x + SAL.w / 2 - 800) * zP
+  return Array.from({ length: 7 }, (_, i) => {
+    const z = zN + ((zF - zN) * i) / 6
+    const s = 1 / z
+    const X = XN + ((XP - XN) * (z - zN)) / (zP - zN)
+    return { x: 800 + X * s, y: HOR + 1.026 * s, w: 0.09 * s, h: Math.max(1.1, (1.026 * s * s * 0.035) / 690), rx: 0.2 * s, ry: (0.2 * s * 1.026 * s) / 690, op: 0.55 + (0.45 * (s - 90)) / 300 }
+  })
+})()
+const BALIZAS_APAGADAS = `<path d="${BALIZAS.map(b => rc(b.x - b.w / 2, b.y - b.h / 2, b.w, b.h)).join('')}" fill="#0b1a1f" fill-opacity=".7"/>`
 
 const IBM = 661
 let MEDIO = ''
@@ -192,13 +224,17 @@ for (let x = -40; x < 1640; ) {
     const uu = elegir([38, 42, 42, 45, 47])
     const top = IBM - uu * 5 - 8
     const x19 = x + (w - 54) / 2
-    MEDIO += rc(x, top, w, 669 - top)
-    MEDIO_INT += rc(x19, top + 8, 54, uu * 5)
+    const ve = !hueco(x, w)
+    if (ve) MEDIO += rc(x, top, w, 669 - top)
+    if (ve) MEDIO_INT += rc(x19, top + 8, 54, uu * 5)
     for (let u = 0; u < uu; ) {
       const h = Math.min(uu - u, ent(2, 7))
       if (r() < 0.62) {
-        MEDIO_FR += rc(x19, IBM - (u + h) * 5 + 0.5, 54, h * 5 - 1)
-        for (let q = ent(1, 3); q > 0; q--) MEDIO_LED += rc(x19 + 40 + r() * 10, IBM - (u + r() * h) * 5 - 2, 1.4, 1.1)
+        if (ve) MEDIO_FR += rc(x19, IBM - (u + h) * 5 + 0.5, 54, h * 5 - 1)
+        for (let q = ent(1, 3); q > 0; q--) {
+          const d = rc(x19 + 40 + r() * 10, IBM - (u + r() * h) * 5 - 2, 1.4, 1.1)
+          if (ve) MEDIO_LED += d
+        }
       }
       u += h
     }
@@ -430,6 +466,53 @@ export function servidores(s: Estado, ahoraMs: number): string {
       `<g clip-path="url(#domo)"><g class="rs" style="animation-delay:${retraso()}"><path d="${rc(BX - 3, BY - 17, 6, 13)}" fill="#ffe0d6"/></g></g></g>`
   }
 
+  else if (ev === 'envio')
+    evento = BALIZAS.map((b, i) => {
+      const o = (v: number) => fx(v * b.op * 100) / 100
+      return `<g class="mk" style="animation-delay:${retraso(0.1 + i * 0.14)}"><ellipse cx="${fx(b.x)}" cy="${fx(b.y)}" rx="${fx(b.rx)}" ry="${fx(b.ry)}" fill="url(#bal)" fill-opacity="${o(1)}"/><rect x="${fx(b.x - b.w / 2)}" y="${fx(b.y - b.h / 2)}" width="${fx(b.w)}" height="${fx(b.h)}" rx="${fx(b.h / 2)}" fill="#a8e2ff" fill-opacity="${o(0.9)}"/><rect x="${fx(b.x - b.w * 0.4)}" y="${fx(b.y - b.h * 0.25)}" width="${fx(b.w * 0.8)}" height="${fx(b.h * 0.5)}" rx="${fx(b.h / 4)}" fill="#f4fcff" fill-opacity="${o(1)}"/></g>`
+    }).join('')
+  const salida =
+    ev === 'envio'
+      ? `${SALIDA_MARCO}<g class="lz" style="animation-delay:${retraso()}"><circle cx="392" cy="590" r="95" fill="url(#bloom)"/><ellipse cx="380" cy="640" rx="78" ry="17" fill="url(#cuna)"/><path d="${rc(SAL.x, SAL.y, SAL.w, SAL.h)}" fill="url(#vano)"/></g>` +
+        `<g class="ho" style="animation-delay:${retraso()}">${SALIDA_HOJA}<path class="pv" style="animation-delay:${retraso()}" d="${rc(402, 504, 7, 44)}" fill="#d6f2ff"/></g>${SALIDA_LUZ}` +
+        `<path class="pv" style="animation-delay:${retraso()}" d="${rc(SAL.x - 2, 633.6, SAL.w + 4, 2.4)}" fill="#cdeeff"/><circle class="sx" style="animation-delay:${retraso()}" cx="392" cy="476" r="40" fill="url(#salida)"/>`
+      : SALIDA_MARCO + SALIDA_HOJA + SALIDA_LUZ
+
+  let tapa = ''
+  let reflejoTapa = ''
+  let defsEv = ''
+  if (ev === 'compacta') {
+    // Pasos comunes de ~4 cuadros; solo transform y opacity, sin recortes animados.
+    const tick = 0.064
+    const anim = (n: string, pasos: number, d: number) => `animation:${n} ${(pasos * tick).toFixed(3)}s steps(${pasos}) 1 both;animation-delay:${retraso(d * tick)}`
+    let kf = ''
+    let ambar = ''
+    let cuerpo = ''
+    RACKS.forEach((k, ki) => {
+      const t = k.top + CAP
+      const H = k.u * U
+      const n = Math.round(k.u / 3)
+      const s0 = Math.min(IB, ...fijos.filter(e => e.k === ki).map(e => e.y))
+      const m = Math.max(1, Math.round((IB - s0) / U / 2))
+      kf += `@keyframes czd${ki}{from{transform:translateY(${fx(-H)}px)}}@keyframes czs${ki}{to{transform:translateY(${fx(IB - s0)}px)}}`
+      const d = trazo(EQUIPOS.slice(0, du.total).filter(e => e.k === ki).flatMap(e => e.leds.filter(l => l.big)))
+      if (d) ambar += `<g class="cza" style="animation-delay:${retraso(0.05 + ki * tick)}"><path d="${d}" stroke="#ffb547" stroke-opacity=".3" stroke-width="5" stroke-linecap="round"/><path d="${d}" stroke="#ffc46a" stroke-width="2.4"/></g>`
+      cuerpo +=
+        `<g style="${anim(`czd${ki}`, n, 2 + ki)}">` +
+        (s0 > t ? `<path d="${rc(k.x19, t, 90, s0 - t)}" style="${anim('czf', 5, 36)}"/>` : '') +
+        (s0 < IB ? `<path d="${rc(k.x19, s0, 90, IB - s0)}" style="${anim(`czs${ki}`, m, 24 + ki)}"/>` : '') +
+        '</g>'
+    })
+    defsEv = `<clipPath id="czi"><path d="${RACKS.map(k => rc(k.x19, k.top + CAP, 90, k.u * U)).join('')}"/></clipPath><style>${kf}</style>`
+    reflejoTapa = `<g clip-path="url(#czi)" fill="#03080a" fill-opacity=".72">${cuerpo}</g>`
+    tapa = ambar + reflejoTapa
+  } else if (ev === 'envio')
+    defsEv =
+      `<radialGradient id="bal"><stop offset="0" stop-color="#bfeaff" stop-opacity=".5"/><stop offset=".35" stop-color="#9fdcff" stop-opacity=".16"/><stop offset="1" stop-color="#9fdcff" stop-opacity="0"/></radialGradient>` +
+      `<radialGradient id="bloom"><stop offset="0" stop-color="#bfe8ff" stop-opacity=".3"/><stop offset=".4" stop-color="#bfe8ff" stop-opacity=".07"/><stop offset="1" stop-color="#bfe8ff" stop-opacity="0"/></radialGradient>` +
+      `<linearGradient id="vano" x1="0" y1="${SAL.y}" x2="0" y2="636" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#d8f2ff" stop-opacity=".8"/><stop offset="1" stop-color="#f4fcff"/></linearGradient>` +
+      `<radialGradient id="cuna" cy=".2"><stop offset="0" stop-color="#d6f1ff" stop-opacity=".42"/><stop offset=".45" stop-color="#cfeeff" stop-opacity=".12"/><stop offset="1" stop-color="#cfeeff" stop-opacity="0"/></radialGradient>`
+
   const fundeC = enCurso(s.contextoMs, ahoraMs, TEXTO_MS) && pct(s.contexto) !== pct(s.contextoTxt)
   const fundeL = enCurso(s.limiteMs, ahoraMs, TEXTO_MS) && pct(s.limite) !== pct(s.limiteTxt)
   if (fundeC) reglas.push(textoC('xi0', 'opacity:0'), textoC('xo0', 'opacity:1'))
@@ -499,6 +582,8 @@ ${fila(30, etq.contexto, s.contexto, s.contextoTxt, 0, fundeC, 'xbc')}${fila(72,
 <pattern id="rej" width="6.8" height="4.4" patternUnits="userSpaceOnUse"><path d="M1.4 1.2h3.8v1.8H1.4z" fill="#050c0e"/></pattern>
 <pattern id="scan" width="4" height="3" patternUnits="userSpaceOnUse"><path d="M0 2h4v1H0z" fill="#000" fill-opacity=".22"/></pattern>
 <pattern id="seg" x="18" width="7" height="10" patternUnits="userSpaceOnUse"><path d="M5.6 0h1.4v10H5.6z" fill="#04120a"/></pattern>
+<linearGradient id="hoja" x1="0" y1="${SAL.y}" x2="0" y2="636" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#1e3a43"/><stop offset="1" stop-color="#16303a"/></linearGradient>
+<radialGradient id="salida"><stop offset="0" stop-color="#49ff95" stop-opacity=".28"/><stop offset=".3" stop-color="#49ff95" stop-opacity=".08"/><stop offset="1" stop-color="#49ff95" stop-opacity="0"/></radialGradient>${defsEv}
 <clipPath id="txt"><path d="M1316 536h66v44h-66z"/></clipPath><clipPath id="domo"><path d="${DOMO}"/></clipPath>
 </defs><style>
 .bl{animation-name:bl;animation-timing-function:step-end;animation-iteration-count:infinite}@keyframes bl{0%,100%{opacity:1}13%{opacity:.2}21%{opacity:1}46%{opacity:.35}52%{opacity:1}77%{opacity:.15}82%{opacity:1}}
@@ -509,23 +594,29 @@ ${fila(30, etq.contexto, s.contexto, s.contextoTxt, 0, fundeC, 'xbc')}${fila(72,
 .rb{opacity:0;animation:rb 2.7s linear 1 both}@keyframes rb{0%{opacity:0}8%,82%{opacity:1}100%{opacity:0}}
 .rf{opacity:0;animation:rf .54s ease-out 5 both}@keyframes rf{0%{opacity:0}12%{opacity:1}60%{opacity:.2}100%{opacity:0}}
 .rs{animation:rs .54s linear 5 both}@keyframes rs{from{transform:translateX(-10px)}to{transform:translateX(10px)}}
+.ho{transform-box:fill-box;transform-origin:0 50%;animation:ho 3s 1 both}@keyframes ho{0%,40%{transform:scaleX(1);animation-timing-function:cubic-bezier(.4,0,.2,1)}54%,64%{transform:scaleX(.28);animation-timing-function:cubic-bezier(.5,0,.6,1)}80%,100%{transform:scaleX(1)}}
+.lz{opacity:0;animation:lz 3s linear 1 both}@keyframes lz{0%,39%{opacity:0}50%,64%{opacity:1}80%,100%{opacity:0}}
+.pv{opacity:0;animation:pv 3s linear 1 both}@keyframes pv{0%,22%{opacity:0}34%,72%{opacity:1}92%,100%{opacity:0}}
+.sx{opacity:0;animation:sx 3s ease-out 1 both}@keyframes sx{0%,25%{opacity:0}40%,75%{opacity:1}97%,100%{opacity:0}}
+.mk{opacity:0;animation:mk 1.95s linear 1 both}@keyframes mk{0%{opacity:0}5%,69%{opacity:1}95%,100%{opacity:0}}
+.cza{opacity:0;animation:cza 1.35s linear 1 both}@keyframes cza{0%{opacity:0}11%,70%{opacity:1}100%{opacity:0}}@keyframes czf{to{opacity:0}}
 .et{font-family:Consolas,'Cascadia Mono',ui-monospace,monospace;font-size:12px;letter-spacing:1.4px;fill:#74e9a8}.va{font-family:Consolas,'Cascadia Mono',ui-monospace,monospace;font-size:21px;font-weight:700;fill:#d4ffe4;text-anchor:end}
 ${reglas.join('')}
 ${ESQUINA}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 <path d="M0 0h1600v660H0z" fill="url(#pared)"/><path d="${PARED}" fill="#0c191e"/>${PUERTA_FONDO}${TECHO_SVG}
-<path d="${LEJOS}" fill="#173139"/><path d="M-20 420h1640v220H-20z" fill="url(#brumaL)"/><g filter="url(#bokeh)"><path d="${LEJOS_LED[0]}" fill="#6dffb0" fill-opacity=".75"/><path d="${LEJOS_LED[1]}" fill="#6fdcff" fill-opacity=".75"/><path d="${LEJOS_LED[2]}" fill="#ffbe5c" fill-opacity=".7"/></g><path d="M-20 636h1640v${SUELO - 636}H-20z" fill="url(#pisoL)"/>
+<path d="${LEJOS}" fill="#173139"/><path d="M-20 420h1640v220H-20z" fill="url(#brumaL)"/><g filter="url(#bokeh)"><path d="${LEJOS_LED[0]}" fill="#6dffb0" fill-opacity=".75"/><path d="${LEJOS_LED[1]}" fill="#6fdcff" fill-opacity=".75"/><path d="${LEJOS_LED[2]}" fill="#ffbe5c" fill-opacity=".7"/></g><path d="M-20 636h1640v${SUELO - 636}H-20z" fill="url(#pisoL)"/>${salida}
 <path d="${MEDIO}" fill="#0d1b20"/><path d="${MEDIO_INT}" fill="#081215"/><path d="${MEDIO_FR}" fill="url(#fm)"/><path d="${MEDIO_LED}" fill="#5ad69a" fill-opacity=".7"/>
 <path d="M-20 380h1640v${SUELO - 380}H-20z" fill="url(#niebla)"/>
 <g filter="url(#vaho)">${haces}</g>
 ${BANDEJA}
-<path d="M-20 ${SUELO}h1640v220H-20z" fill="url(#piso)"/><g opacity=".3"><g transform="matrix(1 0 0 -1 0 ${2 * SUELO})"><g transform="${RS}"><use href="#cerca"/><use href="#ledsR"/></g></g></g>
-<path d="M-20 ${SUELO}h1640v220H-20z" fill="url(#pisoF)"/><path d="${PERFORADAS}" fill="url(#rej)" opacity=".5"/><path d="${PISO_JUNTAS}" fill="url(#junta)"/>
+<path d="M-20 ${SUELO}h1640v220H-20z" fill="url(#piso)"/><g opacity=".3"><g transform="matrix(1 0 0 -1 0 ${2 * SUELO})"><g transform="${RS}"><use href="#cerca"/><use href="#ledsR"/>${reflejoTapa}</g></g></g>
+<path d="M-20 ${SUELO}h1640v220H-20z" fill="url(#pisoF)"/><path d="${PERFORADAS}" fill="url(#rej)" opacity=".5"/><path d="${PISO_JUNTAS}" fill="url(#junta)"/>${BALIZAS_APAGADAS}
 <g transform="${RS}">${SOMBRAS}<g id="cerca">${RACKS_FONDO}${dibujar(fijos)}${envolverC(dibujar(cambian))}${RACKS_FRENTE}</g>${BALIZA}</g><g transform="${CARRO_M}">${CARRO}</g>
 ${velo('M0 0h1600v1000H0z')}
 ${LUZ_FIJA}${lamparas}
-<g transform="${RS}"><g id="ledsR">${leds}</g>${PUERTA_SVG}${velo(PUERTA_D)}</g>
+<g transform="${RS}"><g id="ledsR">${leds}</g>${tapa}${PUERTA_SVG}${velo(PUERTA_D)}</g>
 <g transform="${CARRO_M}">${PANTALLA}<g class="xm" opacity="${opMon(w1)}"><ellipse cx="1348" cy="562" rx="76" ry="60" fill="url(#verde)"/><ellipse cx="1340" cy="610" rx="56" ry="12" fill="url(#verde)"/></g>
 <g clip-path="url(#txt)"><g transform="translate(1317 536)"><g class="tx" style="${fase(72, 6)}">${TEXTO}</g></g></g><path d="M1317 582h2v2.2h-2z" fill="#86ffb5"/><path class="cu" d="M1321 581.6h3.2v3h-3.2z" fill="#86ffb5"/></g>
 ${evento}

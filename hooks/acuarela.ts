@@ -377,6 +377,17 @@ const FUEGOS = [
 
 const GOTEO = Array.from({ length: 5 }, (_, i) => ({ x: f1(274 + i * 5 + u(-2, 2)), d: f1(0.95 + i * 0.12 + u(0, 0.05)), e: f1(u(0.8, 1.2)) }))
 
+const VELERO = (() => {
+  const casco = 'M-20-5L20-6.5Q17-1 11 1.6L-16 1.6Q-19.5 0-20-5Z'
+  const velas = '<path d="M-.6-50Q-13-34-17-11.4L-.6-11.4Z" fill="url(#vv)"/><path d="M1.6-46L19-7Q10-8.5 2-10.5Z" fill="url(#vv)" fill-opacity=".85"/>'
+  const palo = '<path d="M-.4-5.5L.1-52H.9L1.4-5.5ZM.5-11.2L-17.5-10.4V-9.4L.5-10Z" fill="#221d2e"/>'
+  const barco = `${velas}${palo}<path d="${casco}" fill="#1a1729"/><path d="M-20-5L20-6.5L19.4-5.3L-19.8-3.9Z" fill="#7a6270" fill-opacity=".55"/>`
+  return `<path d="${lente(-40, 1.2, 22, 0.8)}${lente(-50, 3.4, 18, 0.6)}${lente(19, 1.2, 5, 0.7)}" fill="url(#vw)"/><g transform="scale(1 -1)" opacity=".17">${barco}</g><path d="${lente(-2, 6, 18, 0.5)}${lente(4, 12, 22, 0.6)}${lente(-6, 19, 20, 0.6)}" fill="#3a3666" fill-opacity=".8"/>${barco}<use href="#vg" transform="translate(2 -18) scale(.7)"/>`
+})()
+
+const LAMINA = '<rect x="206" y="306" width="180" height="272" fill="url(#pa)"/>'
+const RIZO = 'M386 484Q335 475 312 489.8Q284.7 517.3 274 578Q335.1 537.1 386 484Z'
+
 const PIGMENTOS = ['#3a4c98', '#4a82ae', '#2c7466', '#5b7a3a', '#c7a046', '#d8bb4c', '#9a5532', '#6c4c32', '#9a3045', '#b6627c', '#5a4888', '#3b4452']
 const caja = (uu: number, t: number): P => [12 + (224 - 12) * uu + (2 + (234 - 2) * uu - (12 + (224 - 12) * uu)) * t, 94 + 30 * t]
 const PASTILLAS = PIGMENTOS.map((c, i) => {
@@ -446,8 +457,11 @@ export function acuarela(s: Estado, ahoraMs: number): string {
   const pi = unionItems(PINTURA.length, c, cA, c !== cA)
   if (pi.total > pi.desde) reglas.push(pi.sale ? pasoC('xpo', 'opacity:1') : pasoC('xpi', 'opacity:0'))
   const capa = (html: string) => `<g transform="matrix(.704 0 0 .704 51.67 168.54)"><g filter="url(#fpa)"><g clip-path="url(#kp)">${html}</g></g></g>`
+  const compacta = ev === 'compacta'
+  const viejas = Math.round(cA * PINTURA.length)
+  const capaN = (i: number) => (compacta ? `<use href="#pk${i}"/>` : capa(PINTURA[i]!))
   const capas = PINTURA.slice(0, pi.total)
-    .map((h, i) => (i < pi.desde ? capa(h) : pi.sale ? `<g class="xpo" opacity="0">${capa(h)}</g>` : `<g class="xpi">${capa(h)}</g>`))
+    .map((_, i) => (i < pi.desde ? capaN(i) : pi.sale ? `<g class="xpo" opacity="0">${capaN(i)}</g>` : `<g class="xpi">${capaN(i)}</g>`))
     .join('')
 
   const ret = (d = 0) => `animation-delay:${retraso(d)}`
@@ -480,7 +494,20 @@ export function acuarela(s: Estado, ahoraMs: number): string {
   const polillas = s.trabajando || hayTrabajo ? `<g class="xt" opacity="${w1}">${polilla('mxa', 'mya', 3.4, 2.3, 0.4)}${polilla('mxb', 'myb', 2.7, 3.9, 1.9)}</g>` : ''
 
   const tablero = `<path d="M196 300Q196 296 200 296H392Q396 296 396 300V601H196Z" fill="url(#mt)"/><g class="xt" opacity="${w1}"><path d="M196 296H396V621H176V612L186 600H196Z" fill="url(#lz)"/></g>`
-  const hoja = `<g${cls('fh')}><rect x="206" y="306" width="180" height="272" fill="url(#pa)"/>${PINTURA_CIELO_HTML}${capas}<rect x="206" y="306" width="180" height="272" filter="url(#gra)" opacity=".65"/><g class="xt" opacity="${w1}"><rect x="206" y="306" width="180" height="272" fill="url(#lz)"/></g>${gota}</g>`
+  const grano = `<rect x="206" y="306" width="180" height="272" filter="url(#gra)" opacity=".65"/><g class="xt" opacity="${w1}"><rect x="206" y="306" width="180" height="272" fill="url(#lz)"/></g>`
+  const pintado = compacta ? `<g class="na" style="${ret()}">${PINTURA_CIELO_HTML}</g><g class="nb" style="${ret()}">${capas}</g>` : PINTURA_CIELO_HTML + capas
+  const hoja = `<g${cls('fh')}>${LAMINA}${pintado}${grano}${gota}</g>`
+  const fq = (d: string) => `<g class="fq" style="${ret()}">${d}</g>`
+  const sombraRizo = fq(`<path d="${RIZO}" transform="translate(-4 -5)" fill="#0a0a16" fill-opacity=".5" filter="url(#fb4)"/>`)
+  const rizo = fq(`<path d="${RIZO}" fill="url(#qr)"/>`)
+  const sombraHueco = `<path class="fq" style="${ret()}" d="M386 578H274L386 484Z" fill="url(#qs)"/>`
+  const arranque = compacta
+    ? `<defs>${PINTURA.slice(0, Math.max(viejas, pi.total)).map((h, i) => `<g id="pk${i}">${capa(h)}</g>`).join('')}<g id="pv">${LAMINA}${PINTURA_CIELO_HTML}${PINTURA.slice(0, viejas).map((_, i) => `<use href="#pk${i}"/>`).join('')}</g><clipPath id="kq"><path d="M200 300H392V479L266.8 584H200Z"/></clipPath></defs>` +
+      `<g class="sx" style="${ret()}">${sombraHueco}</g>` +
+      `<g class="v1" style="${ret()}"><use href="#pv"/><path class="fq" style="${ret()}" d="M386 578H274L386 484Z" fill="url(#qp)"/>${grano}${sombraHueco}${sombraRizo}${rizo}</g>` +
+      `<g class="v2" style="${ret()}"><g class="lv" style="${ret()}"><g clip-path="url(#kq)"><use href="#pv"/>${grano}${sombraRizo}</g>${rizo}</g></g>`
+    : ''
+  const velero = ev === 'envio' ? `<g class="vb" style="${ret()}"><g class="vo" style="${ret()}">${VELERO}${estela(3, 13, 16, 0.7, 7)}</g></g>` : ''
   const pinzas = [240, 352].map(x => `<path d="M${x - 9} 301H${x + 9}L${x + 7} 314H${x - 7}Z" fill="#17181d"/><path d="M${x - 6} 301L${x - 4} 290H${x + 4}L${x + 6} 301" fill="none" stroke="#9ca1ae" stroke-width="1.4"/><path d="M${x - 7} 303H${x + 7}" stroke="#3a3c46" stroke-width="1"/>`).join('')
   const bandeja = `<path d="M186 600H406L416 612H176Z" fill="#5a4231"/><path d="M176 612H416V621H176Z" fill="#3a2a1d"/><path d="M176 612H416" stroke="#7a5c43" stroke-opacity=".5" stroke-width="1"/>`
   const paleta = `<path d="M302 601H388L390 609H300Z" fill="#b9b7c3"/><path d="M300 609H390V613H300Z" fill="#6b6a78"/><ellipse cx="314" cy="605" rx="8" ry="2.2" fill="#3a4f98" fill-opacity=".8"/><ellipse cx="335" cy="605.4" rx="7" ry="2" fill="#a0583a" fill-opacity=".75"/><ellipse cx="355" cy="604.8" rx="8" ry="2.2" fill="#c7a250" fill-opacity=".7"/><ellipse cx="375" cy="605" rx="6" ry="2" fill="#9a3550" fill-opacity=".7"/>`
@@ -538,6 +565,7 @@ export function acuarela(s: Estado, ahoraMs: number): string {
 <path id="su" d="${SUELO}"/><path id="or" d="${ORILLA}"/><path id="mA" d="${MONTE_A}"/><mask id="kl"><rect y="${AGUA}" width="1600" height="480" fill="#fff"/><use href="#su" fill="#000"/></mask>
 <clipPath id="kv"><use href="#mA"/></clipPath>
 <clipPath id="kf"><path d="M209 559C208 566 208 590 208 600Q208 609 226 609Q244 609 244 600C244 590 244 566 243 559Z"/></clipPath>
+${compacta ? `<linearGradient id="qr" x1="337" y1="528" x2="306" y2="482" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#d0cad6"/><stop offset=".3" stop-color="#b3afc2"/><stop offset="1" stop-color="#7f7c96"/></linearGradient><linearGradient id="qp" x1="206" y1="306" x2="386" y2="578" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#aeadbf"/><stop offset="1" stop-color="#9697ac"/></linearGradient><linearGradient id="qs" x1="386" y1="578" x2="340" y2="523" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#0c0b18" stop-opacity="0"/><stop offset=".6" stop-color="#0c0b18" stop-opacity=".1"/><stop offset="1" stop-color="#0c0b18" stop-opacity=".34"/></linearGradient>` : ''}${ev === 'envio' ? `<linearGradient id="vv" x1="0" y1="-50" x2="0" y2="-8" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#4a4870"/><stop offset=".55" stop-color="#7c7194"/><stop offset="1" stop-color="#c79e86"/></linearGradient><linearGradient id="vw" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c8bce0" stop-opacity="0"/><stop offset="1" stop-color="#c8bce0" stop-opacity=".5"/></linearGradient>` : ''}
 <filter id="fpa" x="-.05" y="-.05" width="1.1" height="1.1"><feGaussianBlur stdDeviation=".7"/></filter>
 <filter id="fre" x="-.05" y="-.2" width="1.1" height="1.4"><feGaussianBlur stdDeviation=".6 1.8"/></filter>
 <filter id="fnu" x="-.05" y="-.5" width="1.1" height="2"><feGaussianBlur stdDeviation="1"/></filter>
@@ -568,6 +596,11 @@ export function acuarela(s: Estado, ahoraMs: number): string {
 .fh{transform-origin:296px 306px;animation:fh 2.4s ease-in-out 1 both}@keyframes fh{0%{transform:skewX(0) scaleY(1)}12%{transform:skewX(2.2deg) scaleY(.986)}24%{transform:skewX(-1.6deg) scaleY(1)}36%{transform:skewX(1.2deg) scaleY(.992)}50%{transform:skewX(-.8deg) scaleY(1)}64%{transform:skewX(.5deg) scaleY(1)}80%{transform:skewX(-.2deg) scaleY(1)}100%{transform:skewX(0) scaleY(1)}}
 .fl{transform-origin:245px 229px;animation:fl 2.5s ease-in-out 1 both}@keyframes fl{0%{transform:rotate(0)}14%{transform:rotate(15deg)}30%{transform:rotate(-10deg)}46%{transform:rotate(7deg)}62%{transform:rotate(-4deg)}78%{transform:rotate(2deg)}100%{transform:rotate(0)}}
 .fy{transform-origin:1460px 1012px;animation:fy 2.6s ease-in-out 1 both}@keyframes fy{0%{transform:skewX(0)}20%{transform:skewX(-8deg)}40%{transform:skewX(2deg)}58%{transform:skewX(-4deg)}78%{transform:skewX(1deg)}100%{transform:skewX(0)}}
+.v1{animation:v1 3s step-end 1 both}@keyframes v1{0%{opacity:1}40%,100%{opacity:0}}.v2{opacity:0;animation:v2 3s step-end 1 both}@keyframes v2{0%{opacity:0}40%,100%{opacity:1}}
+.fq{transform-origin:386px 578px;animation:fq 3s 1 both}@keyframes fq{0%,3%{transform:scale(0);animation-timing-function:cubic-bezier(.5,0,.3,1)}36%,100%{transform:scale(1)}}
+.lv{transform-origin:296px 442px;animation:lv 3s 1 both}@keyframes lv{0%,40%{transform:translate(0,0) rotate(0);opacity:1;animation-timing-function:cubic-bezier(.45,0,.8,.6)}56%{opacity:1}72%,100%{transform:translate(-240px,40px) rotate(-14deg);opacity:0}}
+.sx{animation:sx 3s linear 1 both}@keyframes sx{0%,40%{opacity:1}50%,100%{opacity:0}}.na{opacity:0;animation:na 3s linear 1 both}@keyframes na{0%,50%{opacity:0}74%,100%{opacity:1}}.nb{opacity:0;animation:nb 3s linear 1 both}@keyframes nb{0%,60%{opacity:0}92%,100%{opacity:1}}
+.vb{animation:vb 3s cubic-bezier(.4,0,.7,1) 1 both}@keyframes vb{from{transform:translate(1300px,614px)}to{transform:translate(1478px,604px) scale(.86)}}.vo{opacity:0;animation:vo 3s linear 1 both}@keyframes vo{0%{opacity:0}12%,72%{opacity:1}96%,100%{opacity:0}}
 .jn,.nd,.nr{animation-timing-function:ease-in-out;animation-iteration-count:infinite;animation-direction:alternate}.jn{transform-origin:1460px 1012px;animation-name:jn}@keyframes jn{from{transform:skewX(-1.4deg)}to{transform:skewX(1.1deg)}}.nd{animation-name:nd}@keyframes nd{from{transform:translateX(-24px)}to{transform:translateX(24px)}}.nr{animation-name:nr}@keyframes nr{from{transform:translateX(30px)}to{transform:translateX(-30px)}}
 .et{font-family:'Segoe UI',system-ui,sans-serif;font-size:12px;letter-spacing:1.6px;fill:#e8d3ae}.va{font-family:'Segoe UI',system-ui,sans-serif;font-size:21px;font-weight:700;fill:#fff1d6;text-anchor:end}
 ${reglas.join('')}
@@ -591,10 +624,10 @@ ${ESQUINA}
 <path d="${PIEDRAS.brillo}" fill="#b8a6c4" fill-opacity=".28"/><path d="${PIEDRAS.d}" fill="url(#pd)"/>
 <path d="${FLORES.tallos}" fill="none" stroke="#18212b" stroke-width=".9"/><path d="${FLORES.cabezas[0]}" fill="#cfc8e2" fill-opacity=".8"/><path d="${FLORES.cabezas[1]}" fill="#e2a2b6" fill-opacity=".75"/><path d="${FLORES.cabezas[2]}" fill="#e0cc84" fill-opacity=".7"/><path d="${MATAS}" fill="#111821"/><path d="${GRAMA}" fill="#0c1118"/>
 <rect class="xv" width="1600" height="1000" fill="#04060f" fill-opacity=".5" clip-path="url(#kv)" opacity="${n.toFixed(4)}"/>
-${ventanas}${estela(1285, 646, 30, 0.9, 1284)}${MUELLE}<path d="${BOTES_D}" fill="#16142a"/><path d="${BOTES_INT}" fill="#3e3350"/><path class="xv" d="${MUELLE_SIL}${BOTES_D}" fill="#04060f" fill-opacity=".5" opacity="${n.toFixed(4)}"/><use href="#vg" transform="translate(1283.4 558) scale(.8)"/>${cielo}${reflejoFuegos}
+${ventanas}${estela(1285, 646, 30, 0.9, 1284)}${MUELLE}<path d="${BOTES_D}" fill="#16142a"/><path d="${BOTES_INT}" fill="#3e3350"/><path class="xv" d="${MUELLE_SIL}${BOTES_D}" fill="#04060f" fill-opacity=".5" opacity="${n.toFixed(4)}"/><use href="#vg" transform="translate(1283.4 558) scale(.8)"/>${cielo}${reflejoFuegos}${velero}
 <g${cls('fy')}><g class="jn" style="${fase(9, 1, 0, 2)}"><path d="${JUNCOS.atras}" fill="#191b33"/><path d="${JUNCOS.tallos}" fill="#100f1c"/><path d="${JUNCOS.cabezas}" fill="#2a1d22"/><path d="${JUNCOS.frente}" fill="#0a0b16"/></g></g>
 <g class="xt" opacity="${w1}"><ellipse cx="310" cy="845" rx="230" ry="70" fill="url(#lg)"/></g>
-${patas}${mastil}${tablero}<path d="M210 312H390V582H210Z" fill="#000" fill-opacity=".22" filter="url(#fpa)"/>${hoja}${pinzas}${bandeja}${paleta}${frasco}${goteo}${salpicon}${farol}${polillas}
+${patas}${mastil}${tablero}<path d="M210 312H390V582H210Z" fill="#000" fill-opacity=".22" filter="url(#fpa)"/>${hoja}${arranque}${pinzas}${bandeja}${paleta}${frasco}${goteo}${salpicon}${farol}${polillas}
 ${indicador}
 </svg>`
 }

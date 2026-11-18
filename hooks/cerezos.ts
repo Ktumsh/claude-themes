@@ -401,6 +401,53 @@ const RAFAGAS = [0, 1, 2, 3].map(() => Array.from({ length: 13 }, () => `<use hr
 const ESQUINA = esquina('ind', 136)
 const K_VIENTO = 2.6
 
+const { r: r2 } = azar(3302)
+const v = (a: number, b: number) => a + r2() * (b - a)
+const disco = (k: number, rx: number, ry: number) =>
+  Array.from({ length: k }, () => {
+    const [a, d] = [v(0, Math.PI * 2), Math.sqrt(r2())]
+    return `<use href="#p${Math.floor(r2() * 6)}" x="${q(Math.cos(a) * rx * d)}" y="${q(Math.sin(a) * ry * d)}"/>`
+  }).join('')
+const SOLTADA_DEFS = `<defs><g id="ns">${disco(18, 54, 38)}</g><linearGradient id="kw" x1="1" x2=".44"><stop offset="0" stop-color="#ffc48e" stop-opacity=".28"/><stop offset="1" stop-color="#ffc48e" stop-opacity="0"/></linearGradient></defs>`
+const SOLTADA = [[1290, 580, -40, 250, 0, 0.9, 0], [1360, 556, -64, 292, 70, 1, 0.08], [1440, 600, -84, 262, 140, 1.05, 0.04], [1540, 662, -128, 220, 210, 1, 0.16], [1236, 624, -22, 236, 280, 0.8, 0.12], [1490, 566, -150, 314, 330, 1.1, 0.22], [1400, 500, -110, 350, 250, -0.95, 0.3]]
+const BALSA_EV = [[1250, 852, 20, 0.9], [1318, 866, -6, 1], [1392, 884, -30, 0.95], [1290, 838, 6, 0.85]]
+
+const BARCA = (() => {
+  const [C, S, K] = [Math.cos(0.7), Math.sin(0.7), 0.5]
+  const pr = (x: number, y: number, z: number): P => [x * C - y * S, (x * S + y * C) * K - z]
+  const xs = Array.from({ length: 13 }, (_, i) => -72 + i * 12)
+  const h = (x: number) => 20 * Math.sqrt(Math.max(0, 1 - ((x + 10) / 82) ** 2))
+  const zg = (x: number) => 9 + Math.max(0, x - 20) ** 2 * 0.004 + Math.max(0, -x - 45) ** 2 * 0.006
+  const trazo = (pts: P[]) => `M${pts.map(([x, y]) => `${f1(x)} ${f1(y)}`).join('L')}Z`.replace(/ -/g, '-')
+  const linea = (lado: number, f: number, z: (x: number) => number) => xs.map(x => pr(x, lado * h(x) * f, z(x)))
+  const cerca = linea(1, 1, zg)
+  const lejos = linea(-1, 1, zg)
+  const agua = linea(1, 0.84, () => 0)
+  const banco = (x: number) => trazo([pr(x - 3, -h(x) * 0.95, zg(x) - 2), pr(x + 3, -h(x) * 0.95, zg(x) - 2), pr(x + 3, h(x) * 0.95, zg(x) - 2), pr(x - 3, h(x) * 0.95, zg(x) - 2)])
+  const [pa, pb] = [pr(-50, 0, 0), pr(48, 0, 0)]
+  const poste = ([x, y]: P) => `M${f1(x - 1.2)} ${f1(y - 2)}V${f1(y - 64)}h2.4V${f1(y - 2)}Z`
+  const ta: P = [pa[0], pa[1] - 62]
+  const tb: P = [pb[0], pb[1] - 62]
+  const tc: P = [(ta[0] + tb[0]) / 2, (ta[1] + tb[1]) / 2 + 22]
+  const centro = bz(ta, tc, tb, 0.5)
+  const lent = (x: number, y: number, w: number) => `M${f1(x - w)} ${f1(y)}q${f1(w)}-1.6 ${f1(w * 2)} 0q${f1(-w)} 1.3 ${f1(-w * 2)} 0Z`
+  const faroles: string[] = []
+  let reflejo = ''
+  ;[0.14, 0.32, 0.5, 0.68, 0.86].forEach((t, i) => {
+    const [x, y] = bz(ta, tc, tb, t)
+    const fondo = pa[1] + (pb[1] - pa[1]) * t
+    faroles.push(`<path d="M${f1(x - 0.4)} ${f1(y)}h.8v4h-.8Z" fill="#1a0e0c"/><g transform="translate(${f1(x)} ${f1(y + 3)}) scale(${i % 2 ? 0.3 : 0.34})"><path d="${FAROL_CUERPO}" fill="url(#lu)"/><path d="${FAROL_TAPAS}" fill="#170c12"/></g>`)
+    const yr = 2 * fondo - y - 8
+    for (let yy = fondo + 7; yy < yr + 20; yy += v(2.6, 3.6)) reflejo += lent(x + v(-2, 2), yy, (1.6 + 4.4 * Math.exp(-(((yy - yr) / 16) ** 2))) * v(0.6, 1.25))
+  })
+  const estela = [[52, 1, 6], [30, 1, 8], [6, 1, 9], [44, -1, 5], [18, -1, 7]].map(([x, l, w]) => lent(...pr(x!, l! * (h(x!) * 0.84 + 4), 0), w!)).join('')
+  return {
+    reflejo: `<path d="${trazo([...agua, ...linea(1, 1, x => -zg(x) * 1.2).reverse()])}" fill="url(#brf)"/><path d="${reflejo}" fill="url(#brl)"/><path d="${estela}" fill="#d9c4f0" opacity=".22"/>`,
+    casco: `<path d="${trazo([...cerca, ...[...lejos].reverse()])}" fill="#22120d"/><path d="${trazo([...linea(-1, 1, zg), ...linea(-1, 0.7, () => 3).reverse()])}" fill="#7a4630"/><path d="${banco(-28) + banco(16)}" fill="#5e3622"/><path d="${trazo([...cerca, ...[...agua].reverse()])}" fill="url(#bca)"/><path d="${trazo([...linea(1, 1, x => zg(x) + 1.8), ...linea(1, 1, zg).reverse()])}" fill="#a86c42"/><path d="${trazo([...linea(-1, 1, x => zg(x) + 1.6), ...linea(-1, 1, zg).reverse()])}" fill="#6e4028"/>`,
+    luz: `<circle cx="${f1(centro[0])}" cy="${f1(centro[1] + 6)}" r="80" fill="url(#ha)"/><path d="${poste(pa) + poste(pb)}" fill="#2a1810"/><path d="M${f1(ta[0])} ${f1(ta[1])}Q${f1(tc[0])} ${f1(tc[1])} ${f1(tb[0])} ${f1(tb[1])}" stroke="#1a0e0c" stroke-width=".8" fill="none"/>${faroles.join('')}`,
+  }
+})()
+
 export function cerezos(s: Estado, ahoraMs: number): string {
   const etq = etiquetas(s)
   const fase = relojFase(s, ahoraMs)
@@ -530,6 +577,27 @@ ${flores(a, true)}<use href="#t${a}" fill="#1a0d16"/><g clip-path="url(#ct${a})"
     return { kf: `@keyframes vd${j}{${kf}}`, html: `<g class="vd vd${j}" style="animation-delay:${retraso(j * 0.12)}">${RAFAGAS[j]}</g>` }
   })
 
+  const soltada =
+    ev === 'compacta'
+      ? `${SOLTADA_DEFS}<g style="--k:${retraso()}"><rect class="kw" width="1600" height="1000" fill="url(#kw)"/>${SOLTADA.map(([x, y, dx, dy, g, e, d]) => `<g transform="translate(${x} ${y})"><g class="ks" style="--dx:${dx}px;--dy:${dy}px;--d:${d}"><use href="#ns" transform="rotate(${g}) scale(${e})"/></g></g>`).join('')}</g>`
+      : ''
+  const balsaEv = ev === 'compacta' ? `<g style="--k:${retraso()}">${BALSA_EV.map(([x, y, dx, e]) => `<g transform="translate(${x} ${y}) scale(${e})"><g class="kr" style="--dx:${dx}px"><use href="#ns" transform="scale(1.1 .48)"/></g></g>`).join('')}</g>` : ''
+  const barca =
+    ev === 'envio'
+      ? `<defs><linearGradient id="bca" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5e3322"/><stop offset="1" stop-color="#1c0e0a"/></linearGradient><linearGradient id="brl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc07a" stop-opacity=".7"/><stop offset=".55" stop-color="#ffa86a" stop-opacity=".45"/><stop offset="1" stop-color="#ff986a" stop-opacity=".05"/></linearGradient><linearGradient id="brf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0c060a" stop-opacity=".6"/><stop offset="1" stop-color="#0c060a" stop-opacity="0"/></linearGradient></defs><g class="ba" ${ret}>${BARCA.reflejo}${BARCA.casco}<g class="bf" ${ret}>${BARCA.luz}</g></g>`
+      : ''
+  if (ev === 'compacta')
+    reglas.push(
+      '.kw{opacity:0;animation:kw 3s ease-out var(--k) 1 both}@keyframes kw{0%{opacity:0}22%{opacity:1}60%{opacity:.7}100%{opacity:0}}',
+      '.ks{opacity:0;animation:ks calc(3s - var(--d)*1s) ease-in-out calc(var(--k) + var(--d)*1s) 1 both}@keyframes ks{0%{opacity:0;transform:translate(0,0) scale(.5)}10%{opacity:1}30%{transform:translate(calc(var(--dx)*.4),calc(var(--dy)*.3)) scale(1.05) rotate(-10deg)}52%{opacity:1;transform:translate(var(--dx),var(--dy)) scale(.9,.45) rotate(3deg)}70%,100%{opacity:0;transform:translate(var(--dx),calc(var(--dy) + 30px)) scale(.9,.4) rotate(3deg)}}',
+      '.kr{opacity:0;animation:kr 3s linear var(--k) 1 both}@keyframes kr{0%,36%{opacity:0;transform:translate(0,0) scale(.8)}54%{opacity:1}80%{opacity:.9}97%,100%{opacity:0;transform:translate(var(--dx),90px) scale(1.3)}}',
+    )
+  if (ev === 'envio')
+    reglas.push(
+      '.ba{opacity:0;animation:ba 3s linear 1 both}@keyframes ba{0%{opacity:0;transform:translate(1250px,814px) scale(1.02)}20%{opacity:1}80%{opacity:1}97%,100%{opacity:0;transform:translate(1320px,878px) scale(1.22)}}',
+      '.bf{animation:bf 3s ease-in-out 1 both}@keyframes bf{0%,100%{opacity:.85}30%{opacity:1}55%{opacity:.8}80%{opacity:1}}',
+    )
+
   const evento =
     ev === 'fugaz'
       ? remolino(250, 820)
@@ -537,7 +605,7 @@ ${flores(a, true)}<use href="#t${a}" fill="#1a0d16"/><g clip-path="url(#ct${a})"
         ? linterna(300, 720, 40, -480, 0) + linterna(1290, 690, -30, -520, 0.25) + linterna(190, 760, 60, -520, 0.45) + linterna(1210, 716, 20, -560, 0.65) + linterna(1440, 770, -50, -540, 0.8)
         : ev === 'rayo'
           ? `<rect class="ro" ${ret} width="1600" height="1000" fill="url(#rw)"/>${vendaval.map(v => v.html).join('')}`
-          : ''
+          : soltada
   if (ev === 'rayo') reglas.push(vendaval.map(v => v.kf).join(''))
 
   const fundeC = enCurso(s.contextoMs, ahoraMs, TEXTO_MS) && pct(s.contexto) !== pct(s.contextoTxt)
@@ -623,8 +691,8 @@ ${ESQUINA}
 <ellipse cx="300" cy="632" rx="240" ry="42" fill="url(#pueblo)"/>${LUCES.map(l => `<rect${l.tw ? ` class="lt" style="${fase(6, 1, l.d, 2)}"` : ''} x="${l.x}" y="${l.y}" width="${l.w}" height="1.6" fill="#ffcf8a" opacity="${l.o}"/>`).join('')}
 <path d="${SUELO}" fill="url(#suelo)"/>
 <g fill="#12090f"><path d="${CEREZOS_LEJ.map(a => a.tronco).join('')}"/></g><g class="xg" opacity="${opAlfombra(c)}"><path d="${CEREZOS_LEJ.map(a => a.copa).join('')}" fill="url(#fa)"/></g>
-<path d="${RIO}" fill="url(#agua)"/><g clip-path="url(#rio)"><use href="#pt" transform="matrix(1 0 0 -.6 0 1240)" opacity=".26"/>${brillos}${reflejos}${balsas}</g>
-<use href="#pt"/>
+<path d="${RIO}" fill="url(#agua)"/><g clip-path="url(#rio)"><use href="#pt" transform="matrix(1 0 0 -.6 0 1240)" opacity=".26"/>${brillos}${reflejos}${balsas}${balsaEv}</g>
+<use href="#pt"/>${barca}
 <g class="bz" style="${fase(70, K_VIENTO, 0, 2)}"><g filter="url(#bm)" fill="#a688bd" opacity=".16">${BRUMAS.map(d => `<path d="${d}"/>`).join('')}</g></g>
 <path d="${SENDERO}" fill="url(#senda)"/><path d="${ROCAS}" fill="#130d16"/><path d="${ROCAS_LUZ}" fill="#3a3142"/>${charcos}
 <g class="xg" opacity="${opAlfombra(c)}"><path d="${MANTOS}" fill="#7a3264" opacity=".5" filter="url(#sm)"/>${SUELTOS}</g>

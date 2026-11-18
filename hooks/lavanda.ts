@@ -388,6 +388,50 @@ const COPA = (() => {
   return d.d
 })()
 
+const PEINE = { t0: 0.05, d: 1.8, a0: -6, a1: 170 }
+const cruce = (x: number, y: number) => PEINE.t0 + (PEINE.d * ((Math.atan2(y - YV, x - XV) * 180) / Math.PI - PEINE.a0)) / (PEINE.a1 - PEINE.a0)
+const ABANICO = Array.from({ length: 7 }, (_, k) => {
+  const a = ((k + 1) * 1.6 * Math.PI) / 180
+  const [c, s] = [Math.cos(a), Math.sin(a)]
+  return `<path d="M${R(60 * c)} ${R(-60 * s)}L${R(1500 * c)} ${R(-1500 * s)}L${R(1500 * c)} ${R(1500 * s)}L${R(60 * c)} ${R(60 * s)}Z"/>`
+}).join('')
+
+const POLEN = (() => {
+  const { r: a } = azar(64)
+  const f2 = (v: number) => +v.toFixed(1)
+  const nubes = [0, 1, 2].map(v =>
+    `<g id="pl${v}">${Array.from({ length: 44 }, (_, i) => {
+      const t = a() * 6.28
+      const d = Math.sqrt(a())
+      const polvo = i >= 18
+      return `<circle cx="${f2(Math.cos(t) * d * (polvo ? 64 : 46))}" cy="${f2(Math.sin(t) * d * (polvo ? 24 : 18) - a() * 14)}" r="${f2(polvo ? 0.5 + a() * 0.5 : 0.9 + a() * 1.6)}" fill-opacity="${(polvo ? 0.22 + a() * 0.25 : 0.5 + a() * 0.5).toFixed(2)}"/>`
+    }).join('')}</g>`,
+  ).join('')
+  const grupos = ([
+    [1262, 908, 1], [1350, 838, 1.2], [1452, 872, 1.1], [1540, 818, 1.3], [1250, 704, 0.6], [1420, 694, 0.55], [1565, 742, 0.7], [1330, 772, 0.75],
+    [88, 890, 1.1], [24, 840, 1.25], [262, 846, 0.8], [372, 800, 0.75],
+  ] as const).map(([x, y, e], i) => ({ x, y, e, v: i % 3, d: cruce(x > XV ? 1450 : 40, 1000) - 0.3 }))
+  return { nubes, grupos }
+})()
+
+const f1 = (v: number) => v.toFixed(1)
+const ENVOLTURA = 'M-4 0C-8-6-16-15-16-25C-16-34.5-9-40.5 0-40.5C9-40.5 16-34.5 16-25C16-15 8-6 4 0Z'
+const BORDE_GLOBO = (() => {
+  const cub = (p: number[], t: number) => (1 - t) ** 3 * p[0]! + 3 * (1 - t) ** 2 * t * p[1]! + 3 * (1 - t) * t ** 2 * p[2]! + t ** 3 * p[3]!
+  const pts: P[] = []
+  for (const [xs, ys] of [[[0, 9, 16, 16], [-40.5, -40.5, -34.5, -25]], [[16, 16, 8, 4], [-25, -15, -6, 0]]] as const)
+    for (let i = pts.length ? 1 : 0; i <= 8; i++) pts.push([cub(xs as unknown as number[], i / 8), cub(ys as unknown as number[], i / 8)])
+  return pts
+})()
+const gajo = (k1: number, k2: number) =>
+  `M${[...BORDE_GLOBO.map(([x, y]) => `${f1(x * k1)} ${f1(y)}`), ...[...BORDE_GLOBO].reverse().map(([x, y]) => `${f1(x * k2)} ${f1(y)}`)].join('L')}Z`
+const GAJOS = [gajo(-0.92, -0.7), gajo(-0.38, 0), gajo(0.38, 0.7), gajo(0.92, 1)].join('')
+const globo = (base: string, franja: string, bruma: number, llama: boolean, ret: string) =>
+  `<path d="M-3.6 2.4L-1.9 8.2h.5L-3 2.4ZM3.6 2.4L1.9 8.2h-.5L3 2.4Z" fill="#1a1220"/><path d="M-1.9 8.2h3.8l-.3 3h-3.2Z" fill="#1c1016"/><path d="M-4 0H4L3.3 2.6H-3.3Z" fill="#24151d"/>
+<path d="${ENVOLTURA}" fill="${base}"/><path d="${GAJOS}" fill="${franja}"/><path d="${ENVOLTURA}" fill="url(#globoL)"/><path d="${ENVOLTURA}" fill="url(#globoS)"/>${
+    llama ? `<g class="qf" ${ret}><path d="${ENVOLTURA}" fill="url(#quema)"/><path d="M0 2.4C1.3 4.4 1.5 6.3 0 7.6C-1.5 6.3-1.3 4.4 0 2.4Z" fill="#fff0c4"/></g>` : ''
+  }${bruma ? `<path d="${ENVOLTURA}M-1.9 8.2h3.8l-.3 3h-3.2Z" fill="#2c2147" fill-opacity="${bruma}"/>` : ''}`
+
 const ESQUINA = esquina('ind', 122)
 
 export function lavanda(s: Estado, ahoraMs: number): string {
@@ -456,11 +500,12 @@ export function lavanda(s: Estado, ahoraMs: number): string {
     FRENTES.slice(0, 2).map(f => frente(f, 0.35)).join('') +
     (extras ? `<g class="xe" opacity="${w1}">${FRENTES.slice(2).map(f => frente(f, 1)).join('')}</g>` : '')
 
-  const rafaga = ev === 'rayo'
   const matas = MATAS.map((m, i) => {
     const g = MATAS_SVG[i]!
     const base = `transform-origin:${m.x}px 1012px`
-    return `<g${rafaga ? ` class="gs" style="${base};animation-delay:${retraso(0.25)}"` : ''}><g class="xm" style="${base};transform:scaleY(${altoMata(c).toFixed(4)})"><g class="sw" style="${base};${fase(m.dur * 2, K_VIENTO, m.d, 2)}">
+    const golpe =
+      ev === 'rayo' ? ` class="gs" style="${base};animation-delay:${retraso(0.25)}"` : ev === 'compacta' ? ` class="pn" style="${base};animation-delay:${retraso(cruce(m.x > XV ? 1450 : 40, 1000) - 0.3)}"` : ''
+    return `<g${golpe}><g class="xm" style="${base};transform:scaleY(${altoMata(c).toFixed(4)})"><g class="sw" style="${base};${fase(m.dur * 2, K_VIENTO, m.d, 2)}">
 <path d="${g.hojas}" fill="#26342a"/><path d="${g.tallos}" fill="none" stroke="#34442f" stroke-width="2.6" stroke-linecap="round"/>
 <g fill="#3f4f38"><g id="cb${i}">${g.cabezas}</g></g><use href="#cb${i}" class="xo" fill="#8a62d2" opacity="${opFlor(c)}"/></g></g></g>`
   }).join('')
@@ -484,7 +529,28 @@ export function lavanda(s: Estado, ahoraMs: number): string {
         ? `<ellipse class="cg" ${ret} cx="1000" cy="600" rx="900" ry="170" fill="url(#resplandor)"/><g class="gx" ${ret}><g class="gy" ${ret}><g fill="#120b1c">${golondrinas}</g></g></g>`
         : ev === 'rayo'
           ? `<rect class="rr" ${ret} width="1600" height="640" fill="url(#rojo)"/><g clip-path="url(#tierra)"><g class="rg" ${ret}><path d="M1500 700C1600 640 1760 650 1800 720C1830 800 1740 900 1600 960C1460 1010 1340 960 1330 880C1320 800 1400 750 1500 700Z" fill="url(#aplaste)"/></g></g>`
-          : ''
+          : ev === 'compacta'
+            ? `<defs>${POLEN.nubes}</defs><g fill="#ffeab8">${POLEN.grupos.map(
+                p => `<g transform="translate(${p.x} ${p.y}) scale(${p.e})"><g class="po" style="animation-delay:${retraso(p.d)}"><use href="#pl${p.v}"/></g></g>`,
+              ).join('')}</g>`
+            : ''
+  const peine =
+    ev === 'compacta'
+      ? `<clipPath id="flores"><path d="${campoHoy.flor}"/><path d="${campoHoy.bflor}"/></clipPath><g clip-path="url(#flores)"><g transform="translate(${XV} ${YV})"><g class="pc" fill="#efe4ff" fill-opacity=".046" ${ret}>${ABANICO}</g></g></g>`
+      : ''
+  const globos =
+    ev === 'envio'
+      ? [
+          [1214, 214, 0.42, -6, 34, '#5d4470', '#8c6890', 0.5, false],
+          [1442, 262, 0.62, -10, 48, '#2a4262', '#9a8a72', 0.42, false],
+          [1306, 352, 1.05, -8, 70, '#7e3229', '#bf833c', 0, true],
+        ]
+          .map(
+            ([x, y, e, dx, dy, b, f, br, ll]) =>
+              `<g transform="translate(${x} ${y}) scale(${e})"><g class="gl" style="--dx:${dx}px;--dy:${dy}px;animation-delay:${retraso()}">${globo(b as string, f as string, br as number, ll as boolean, ret)}</g></g>`,
+          )
+          .join('')
+      : ''
 
   const fundeC = enCurso(s.contextoMs, ahoraMs, TEXTO_MS) && pct(s.contexto) !== pct(s.contextoTxt)
   const fundeL = enCurso(s.limiteMs, ahoraMs, TEXTO_MS) && pct(s.limite) !== pct(s.limiteTxt)
@@ -524,6 +590,9 @@ export function lavanda(s: Estado, ahoraMs: number): string {
 <radialGradient id="resplandor"><stop offset="0" stop-color="#e59a7a" stop-opacity=".5"/><stop offset="1" stop-color="#e59a7a" stop-opacity="0"/></radialGradient>
 <linearGradient id="rojo" x1="0" y1="0" x2="0" y2="640" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#7a0f2a" stop-opacity=".2"/><stop offset=".78" stop-color="#c0263f"/><stop offset=".9" stop-color="#c0263f" stop-opacity=".45"/><stop offset="1" stop-color="#c0263f" stop-opacity="0"/></linearGradient>
 <radialGradient id="aplaste"><stop offset="0" stop-color="#cdbdf0" stop-opacity=".55"/><stop offset=".6" stop-color="#a990dc" stop-opacity=".25"/><stop offset="1" stop-color="#a990dc" stop-opacity="0"/></radialGradient>
+<linearGradient id="globoS" x1="0" y1="1" x2=".9" y2="0"><stop offset="0" stop-color="#0c0715" stop-opacity="0"/><stop offset=".45" stop-color="#0c0715" stop-opacity=".2"/><stop offset="1" stop-color="#0c0715" stop-opacity=".72"/></linearGradient>
+<radialGradient id="globoL" cx="-12" cy="-12" r="22" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffb08a" stop-opacity=".32"/><stop offset="1" stop-color="#ffb08a" stop-opacity="0"/></radialGradient>
+<radialGradient id="quema" cx="0" cy="2" r="44" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffe2a0" stop-opacity=".95"/><stop offset=".4" stop-color="#ffa24e" stop-opacity=".75"/><stop offset="1" stop-color="#e2603a" stop-opacity=".15"/></radialGradient>
 <path id="es" d="${ESPIGA}"/>${RAMO}
 <clipPath id="tierra"><path d="${SUELO}"/></clipPath>
 </defs><style>
@@ -543,7 +612,12 @@ export function lavanda(s: Estado, ahoraMs: number): string {
 .al{animation:al .16s ease-in-out 16 alternate both}@keyframes al{from{transform:scaleY(1)}to{transform:scaleY(-.7)}}
 .rr{opacity:0;animation:rr 2.2s 1}@keyframes rr{0%{opacity:0}12%{opacity:.34}30%{opacity:.12}45%{opacity:.26}100%{opacity:0}}
 .rg{opacity:0;animation:rg 2.4s ease-out 1}@keyframes rg{0%{opacity:0;transform:translate(260px,-40px) scale(.8)}20%{opacity:1}100%{opacity:0;transform:translate(-520px,30px) scale(1.25)}}
-.gs{animation:gs 2.2s ease-out 1 both}@keyframes gs{0%{transform:rotate(0)}22%{transform:rotate(-13deg)}50%{transform:rotate(4deg)}75%{transform:rotate(-2deg)}100%{transform:rotate(0)}}
+.gs{animation:gs 2.2s ease-out 1 both}
+.pc{opacity:0;animation:pc 1.8s linear 1 both}@keyframes pc{0%{transform:rotate(${PEINE.a0}deg);opacity:0}12%{opacity:1}86%{opacity:1}100%{transform:rotate(${PEINE.a1}deg);opacity:0}}
+.pn{animation:pn 1.35s ease-in-out 1 both}@keyframes pn{0%{transform:rotate(0)}35%{transform:rotate(-5deg)}70%{transform:rotate(1.2deg)}100%{transform:rotate(0)}}
+.po{opacity:0;animation:po 1.35s cubic-bezier(.2,.6,.4,1) 1 both}@keyframes po{0%{opacity:0;transform:translate(0,0) scale(.7)}22%{opacity:1}100%{opacity:0;transform:translate(-64px,-54px) scale(1.45)}}
+.gl{opacity:0;animation:gl 3s cubic-bezier(.25,.1,.45,1) 1 both}@keyframes gl{0%{opacity:0;transform:translate(var(--dx),var(--dy))}18%{opacity:1}76%{opacity:1}100%{opacity:0;transform:translate(0,0)}}
+.qf{opacity:0;animation:qf 3s linear 1 both}@keyframes qf{0%,10%{opacity:0}16%{opacity:.95}30%{opacity:.8}37%{opacity:.12}50%{opacity:.9}62%{opacity:.75}70%,100%{opacity:0}}@keyframes gs{0%{transform:rotate(0)}22%{transform:rotate(-13deg)}50%{transform:rotate(4deg)}75%{transform:rotate(-2deg)}100%{transform:rotate(0)}}
 .ie{font:600 12.5px 'Segoe UI',system-ui,sans-serif;letter-spacing:1.6px;fill:#c9b6ee}.iv{font:700 24px 'Segoe UI',system-ui,sans-serif;fill:#f4eeff;text-anchor:end}
 ${reglas.join('')}
 ${ESQUINA}
@@ -551,6 +625,7 @@ ${ESQUINA}
 </style>
 <rect width="1600" height="1000" fill="url(#cielo)"/><rect width="1600" height="700" fill="url(#ocaso)"/>${estrellas}
 <circle cx="318" cy="292" r="2.4" fill="#fff6e6"/><circle cx="318" cy="292" r="9" fill="#fff6e6" opacity=".12"/>
+${globos}
 <g class="nu" style="${fase(140, 1, 0, 2)}" fill="url(#nubeg)"><path d="${nube(980, 470, 420, 16)}" opacity=".85"/><path d="${nube(120, 436, 300, 12)}" opacity=".7"/><path d="${nube(1310, 410, 240, 10)}" opacity=".6"/></g>
 <path d="M-20 516C60 498 150 486 250 494C350 502 430 530 530 536C640 542 720 528 820 534C920 540 990 530 1080 512C1170 494 1230 474 1320 466C1410 458 1490 468 1560 486C1590 494 1610 494 1640 490V640H-20Z" fill="#2d2449"/><rect y="470" width="1600" height="140" fill="url(#bruma1)"/>
 <path d="M-20 548C40 538 110 530 180 534C260 540 320 556 400 562C470 566 540 560 620 566C700 572 760 582 840 584C930 586 1000 576 1080 566C1160 556 1220 550 1290 552C1380 556 1450 548 1520 534C1570 526 1610 526 1640 528V660H-20Z" fill="#221a38"/><rect y="530" width="1600" height="90" fill="url(#bruma2)"/>
@@ -583,6 +658,7 @@ ${ramos}
 <path d="M403.3 564h1.4v18h-1.4Z" fill="#1d1119"/><circle class="ll" style="${fase(3.2, 1, 0, 2)}" cx="404" cy="590" r="44" fill="url(#farol)"/><path d="M400 584h8l2 3v10h-12v-10Z" fill="#ffe0a0"/><path d="M399 581h10v3h-10ZM398 596h12v2.5h-12Z" fill="#2a1720"/>
 ${GRANERO_FRENTE}
 <g clip-path="url(#tierra)">${frentes}</g>
+${peine}
 ${matas}
 ${evento}
 ${indicador}
