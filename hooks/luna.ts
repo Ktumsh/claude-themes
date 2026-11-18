@@ -286,6 +286,20 @@ function juncal(x0: number, x1: number, k: number, hMin: number, hMax: number, g
 }
 const JUNCOS = [...juncal(-30, 230, 12, 150, 300, 3), ...juncal(1440, 1640, 12, 140, 280, 3)]
 
+const ESPEJO_ESTRELLAS = ESTRELLAS.join('')
+const BOTE = {
+  casco: 'M-28-8C-22-5.5-12-4.6 0-4.6C10-4.6 19-5.2 26-6.4L25 0H-21C-24-2-26-5-28-8Z',
+  borda: 'M-28-8C-22-5.5-12-4.6-3-4.6V-3.8C-12-3.8-22-4.6-27.4-7Z',
+  remero: 'M-6-4.6C-6.5-8-6-12-4.5-14.2C-3.5-15.2-1.2-15.2-.4-14C.6-12.6 1.2-11 4.6-9.6L4.8-8.4C2-8.8 .4-9.6-.2-10.4C-.4-8.4 0-6.4 1-4.6ZM-4.4-16.6a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0-4.4 0',
+  palo: 'M-25.6-7.4L-27.6-19.4H-26.8L-24.6-7Z',
+  remo: 'M-.4-3H.4L.5 9L1.3 13.6H-1.3L-.5 9Z',
+  estela: 'M26-.5C42-1.3 60-1.9 86-2.2C60-1.3 42-.6 26 .3ZM25 1C42 2.8 62 4.4 92 5.6C62 4.6 42 3 25 2.1Z',
+  destello: [4, 8.5, 13, 18, 23.5, 29, 35, 41.5].map((y, i) => {
+    const w = [7, 9, 6, 8, 5, 6.5, 4, 4.5][i]!
+    const x = -27.5 + [0, -1.2, .8, -.6, 1.4, -1, .6, -.4][i]!
+    return `M${f1(x - w / 2)} ${y}q${f1(w / 2)}-.9 ${w} 0q${f1(-w / 2)} .9 ${-w} 0Z`
+  }).join(''),
+}
 const PEZ = 'M13 0C8-5-3-6-9-2L-15-6L-14 0L-15 6L-9 2C-3 6 8 5 13 0Z'
 const nubeDefs = (id: string, d: string, bultos: string[]) =>
   `<path id="${id}" d="${d}"/><clipPath id="${id}c"><use href="#${id}"/></clipPath>` + bultos.map((b, j) => `<path id="${id}b${j}" d="${b}"/>`).join('')
@@ -400,6 +414,28 @@ ${fila(8, etq.contexto, s.contexto, s.contextoTxt, 0, fundeC, '#eef1ff')}${fila(
         : ev === 'rayo'
           ? `<rect class="lr" ${ret} y="0" width="1600" height="${H}" fill="#04050b"/><rect class="lt" ${ret} width="1600" height="${H}" fill="url(#rojoC)"/><g class="ns" ${ret}><g transform="translate(${q(M.x - 330)} ${q(M.y + 125)})"><g filter="url(#bl6)" mask="url(#nrM)">${capas('nr', 26, 'nrG', NUBARRON.bultos.length, 'nrL')}</g></g></g>`
           : ''
+  const posEspejo = (m: typeof M) => `transform:translate(${f1(m.x)}px,${f1(H + 300 * Math.tanh((H - m.y) / 300))}px) scale(${m.e.toFixed(4)},${(-m.e).toFixed(4)})`
+  if (ev === 'compacta' && mueveM) reglas.push(pasoC('xq', posEspejo(Ma)))
+  const espejo =
+    ev === 'compacta'
+      ? `<g class="ep" ${ret}><g transform="matrix(1 0 0 -1 0 ${2 * H})"><rect y="280" width="1600" height="${H - 280}" fill="url(#cielo)" opacity=".8"/><path d="${ESPEJO_ESTRELLAS}" fill="#dfe6ff" opacity=".55"/><use href="#si" fill="#161e3a"/><use href="#or" fill="#05080f"/></g><rect y="${H}" width="1600" height="${1000 - H}" fill="url(#espF)"/></g>` +
+        `<g class="ep" ${ret}><g opacity=".6"><g class="xq" style="${posEspejo(M)}"><circle r="200" fill="url(#haloP)" opacity=".7"/><circle r="56" fill="url(#disco)"/><circle class="xa" r="56" fill="url(#ambar)" opacity="${M.a.toFixed(4)}"/>${textura(M.a)}</g></g></g>`
+      : ''
+  const quieto = (html: string) => (ev === 'compacta' ? `${espejo}<g class="qt" ${ret}>${html}</g>` : html)
+  const bote =
+    ev === 'envio'
+      ? `<defs><clipPath id="btC"><rect x="-60" y="-40" width="200" height="40.4"/></clipPath>` +
+        `<linearGradient id="btL" x1="-28" y1="0" x2="-4" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#4c3320"/><stop offset=".45" stop-color="#1a1512"/><stop offset="1" stop-color="#06080f"/></linearGradient>` +
+        `<linearGradient id="btB" x1="-28" y1="0" x2="-3" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffc480" stop-opacity=".75"/><stop offset="1" stop-color="#ffc480" stop-opacity="0"/></linearGradient>` +
+        `<linearGradient id="btW" x1="26" y1="0" x2="92" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#c6d2f4" stop-opacity=".34"/><stop offset="1" stop-color="#c6d2f4" stop-opacity="0"/></linearGradient>` +
+        `<linearGradient id="btR" x1="0" y1="2" x2="0" y2="46" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffd08c" stop-opacity=".95"/><stop offset=".5" stop-color="#ffb064" stop-opacity=".4"/><stop offset="1" stop-color="#ffb064" stop-opacity="0"/></linearGradient>` +
+        `<radialGradient id="btG"><stop offset="0" stop-color="#ffe2b0" stop-opacity=".85"/><stop offset=".1" stop-color="#ffbe72" stop-opacity=".4"/><stop offset=".3" stop-color="#ff9e4c" stop-opacity=".12"/><stop offset=".6" stop-color="#ff9e4c" stop-opacity=".03"/><stop offset="1" stop-color="#ff9e4c" stop-opacity="0"/></radialGradient></defs>` +
+        `<g transform="translate(0 694)"><g class="bt" ${ret}><path d="${BOTE.estela}" fill="url(#btW)"/>` +
+        `<g transform="scale(1 -1)" opacity=".5"><use href="#btS"/></g><path d="${BOTE.destello}" fill="url(#btR)"/>` +
+        `<circle cx="-27.2" cy="-16.4" r="40" fill="url(#btG)"/>` +
+        `<g id="btS" clip-path="url(#btC)" fill="url(#btL)"><g transform="translate(3 -6.5)"><path class="ro" d="${BOTE.remo}" ${ret}/></g><path d="${BOTE.casco}${BOTE.remero}${BOTE.palo}"/></g>` +
+        `<path d="${BOTE.borda}" fill="url(#btB)"/><path d="M-29-18.6h3.4v4.2h-3.4Z" fill="#ffe6bc"/><path d="M-29.4-19.4h4.2v.9h-4.2Z" fill="#1a1512"/></g></g>`
+      : ''
   const tinte = ev === 'rayo' ? `<rect class="lt" ${ret} y="${H}" width="1600" height="${1000 - H}" fill="url(#rojo)"/>` : ''
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice"><defs>
@@ -429,8 +465,8 @@ ${NUBES.map(c => nubeDefs(c.id, c.d, c.bultos) + `<linearGradient id="${c.id}g" 
 <linearGradient id="cola" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0f0907"/><stop offset=".65" stop-color="#1c120e"/><stop offset="1" stop-color="#2e221d"/></linearGradient>
 <linearGradient id="pz" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9c4ea"/><stop offset="1" stop-color="#4f5a84"/></linearGradient>
 <radialGradient id="hoja" cx=".6" cy=".3" r=".8"><stop offset="0" stop-color="#1d4034"/><stop offset="1" stop-color="#0f261f"/></radialGradient>
-<radialGradient id="onda"><stop offset=".6" stop-color="#b6c4ee" stop-opacity="0"/><stop offset=".82" stop-color="#c2cef4" stop-opacity=".6"/><stop offset="1" stop-color="#b6c4ee" stop-opacity="0"/></radialGradient>
-${ev === 'rayo' ? `<linearGradient id="nrF" x1="0" y1="-30" x2="0" y2="40" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="nrM" maskUnits="userSpaceOnUse" x="-120" y="-360" width="900" height="440"><rect x="-120" y="-360" width="900" height="440" fill="url(#nrF)"/></mask>${nubeDefs('nr', NUBARRON.d, NUBARRON.bultos)}<linearGradient id="nrG" x1="0" y1="-280" x2="0" y2="40" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#1c1e2e"/><stop offset=".5" stop-color="#10111b"/><stop offset="1" stop-color="#07080d"/></linearGradient><radialGradient id="nrL" cx=".62" cy="-.1" r=".9"><stop offset="0" stop-color="#363850" stop-opacity=".8"/><stop offset=".35" stop-color="#23243a" stop-opacity=".35"/><stop offset=".55" stop-color="#23243a" stop-opacity="0"/></radialGradient><radialGradient id="rojoC" cx="${f1(M.x)}" cy="${H}" r="820" gradientTransform="translate(0 ${H}) scale(1 .5) translate(0 ${-H})" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#93374a" stop-opacity=".55"/><stop offset=".35" stop-color="#6c2834" stop-opacity=".26"/><stop offset=".7" stop-color="#4a1e2a" stop-opacity=".07"/><stop offset="1" stop-color="#4a1e2a" stop-opacity="0"/></radialGradient><filter color-interpolation-filters="sRGB" id="bl6" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="6"/></filter><radialGradient id="rojo" cx="${f1(M.x)}" cy="${H + 70}" r="760" gradientTransform="translate(0 ${H + 70}) scale(1 .42) translate(0 ${-(H + 70)})" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#8e3444" stop-opacity=".62"/><stop offset=".3" stop-color="#6c2834" stop-opacity=".36"/><stop offset=".65" stop-color="#4a1e2a" stop-opacity=".12"/><stop offset="1" stop-color="#4a1e2a" stop-opacity="0"/></radialGradient>` : ''}${BRILLOS.map((d, i) => `<path id="b${i}" d="${d}"/>`).join('')}<g id="fl">${FLOR}</g><g id="bo">${BOTON}</g>
+${ev === 'compacta' ? `<linearGradient id="espF" x1="0" y1="${H}" x2="0" y2="1000" gradientUnits="userSpaceOnUse"><stop offset=".15" stop-color="#03050c" stop-opacity="0"/><stop offset="1" stop-color="#03050c" stop-opacity=".55"/></linearGradient>` : ''}<radialGradient id="onda"><stop offset=".6" stop-color="#b6c4ee" stop-opacity="0"/><stop offset=".82" stop-color="#c2cef4" stop-opacity=".6"/><stop offset="1" stop-color="#b6c4ee" stop-opacity="0"/></radialGradient>
+${ev === 'rayo' ? `<linearGradient id="nrF" x1="0" y1="-30" x2="0" y2="40" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="nrM" maskUnits="userSpaceOnUse" x="-120" y="-360" width="900" height="440"><rect x="-120" y="-360" width="900" height="440" fill="url(#nrF)"/></mask>${nubeDefs('nr', NUBARRON.d, NUBARRON.bultos)}<linearGradient id="nrG" x1="0" y1="-280" x2="0" y2="40" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#1c1e2e"/><stop offset=".5" stop-color="#10111b"/><stop offset="1" stop-color="#07080d"/></linearGradient><radialGradient id="nrL" cx=".62" cy="-.1" r=".9"><stop offset="0" stop-color="#363850" stop-opacity=".8"/><stop offset=".35" stop-color="#23243a" stop-opacity=".35"/><stop offset=".55" stop-color="#23243a" stop-opacity="0"/></radialGradient><radialGradient id="rojoC" cx="${f1(M.x)}" cy="${H}" r="820" gradientTransform="translate(0 ${H}) scale(1 .5) translate(0 ${-H})" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#93374a" stop-opacity=".55"/><stop offset=".35" stop-color="#6c2834" stop-opacity=".26"/><stop offset=".7" stop-color="#4a1e2a" stop-opacity=".07"/><stop offset="1" stop-color="#4a1e2a" stop-opacity="0"/></radialGradient><filter color-interpolation-filters="sRGB" id="bl6" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="6"/></filter><radialGradient id="rojo" cx="${f1(M.x)}" cy="${H + 70}" r="760" gradientTransform="translate(0 ${H + 70}) scale(1 .42) translate(0 ${-(H + 70)})" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#8e3444" stop-opacity=".62"/><stop offset=".3" stop-color="#6c2834" stop-opacity=".36"/><stop offset=".65" stop-color="#4a1e2a" stop-opacity=".12"/><stop offset="1" stop-color="#4a1e2a" stop-opacity="0"/></radialGradient>` : ''}${BRILLOS.map((d, i) => `<path id="b${i}" d="${d}"/>`).join('')}<path id="si" d="${SIERRA}"/><path id="or" d="${ORILLA}"/><g id="fl">${FLOR}</g><g id="bo">${BOTON}</g>
 <clipPath id="sobre"><rect x="1100" y="560" width="300" height="147"/></clipPath>
 </defs><style>
 .es{fill:#fff;animation-name:es;animation-timing-function:ease-in-out;animation-iteration-count:infinite}@keyframes es{0%,100%{opacity:.25}50%{opacity:.95}}
@@ -452,6 +488,11 @@ ${ev === 'rayo' ? `<linearGradient id="nrF" x1="0" y1="-30" x2="0" y2="40" gradi
 .ns{animation:ns 2.7s 1 both}@keyframes ns{0%{transform:translateX(760px);animation-timing-function:cubic-bezier(.2,.7,.3,1)}32%{transform:translateX(0)}75%{transform:translateX(-30px);opacity:1}100%{transform:translateX(-90px);opacity:0}}
 .lr{animation:lr 2.7s 1 both}@keyframes lr{0%{opacity:0}30%{opacity:.4}75%{opacity:.3}100%{opacity:0}}
 .lt{animation:lt 2.7s 1 both}@keyframes lt{0%{opacity:0}30%{opacity:1}75%{opacity:.75}100%{opacity:0}}
+.bz{animation:bz 3s 1 both}@keyframes bz{0%{transform:translateX(0);opacity:1;animation-timing-function:cubic-bezier(.45,0,.75,.6)}42%{transform:translateX(210px);opacity:0}43%{transform:translateX(-90px);opacity:0;animation-timing-function:linear}70%{transform:translateX(-50px);opacity:0;animation-timing-function:cubic-bezier(.2,.6,.4,1)}100%{transform:translateX(0);opacity:1}}
+.qt{animation:qt 3s ease-in-out 1 both}@keyframes qt{0%,16%{opacity:1}40%,72%{opacity:.1}100%{opacity:1}}
+.ep{opacity:0;animation:ep 3s ease-in-out 1 both}@keyframes ep{0%,20%{opacity:0}44%,70%{opacity:1}100%{opacity:0}}
+.bt{opacity:0;animation:bt 3s linear 1 both}@keyframes bt{0%{transform:translateX(1392px);opacity:0}16%{opacity:1}76%{opacity:1}100%{transform:translateX(1238px);opacity:0}}
+.ro{animation:ro 1.5s 2 both}@keyframes ro{0%{transform:translate(0,0) rotate(-34deg);animation-timing-function:cubic-bezier(.3,0,.6,1)}58%{transform:translate(0,0) rotate(28deg);animation-timing-function:ease-in-out}66%{transform:translate(0,-2.4px) rotate(24deg)}100%{transform:translate(0,0) rotate(-34deg)}}
 .ie{font:600 10.5px 'Segoe UI',system-ui,sans-serif;letter-spacing:2.2px;fill:#aab5d8}.iv{font:400 23px Georgia,'Times New Roman',serif;fill:#f1f3fb;text-anchor:end}
 ${reglas.join('')}
 ${ESQUINA}
@@ -460,15 +501,15 @@ ${ESQUINA}
 <rect width="1600" height="${H}" fill="url(#cielo)"/>${estrellas}
 <ellipse class="xa" cx="1320" cy="${H - 30}" rx="460" ry="110" fill="url(#brasa)" opacity="${M.a.toFixed(4)}"/>
 <g class="xm" style="${posLuna(M)}"><circle r="240" fill="url(#haloP)"/><circle class="xa" r="240" fill="url(#haloA)" opacity="${M.a.toFixed(4)}"/><circle r="56" fill="url(#disco)"/><circle class="xa" r="56" fill="url(#ambar)" opacity="${M.a.toFixed(4)}"/>${textura(M.a)}</g>
-${ev === 'cometa' ? evento : ''}${nubes}${ev === 'rayo' ? evento : ''}
-<path d="${SIERRA}" fill="url(#sierra)"/>
+${ev === 'cometa' ? evento : ''}${ev === 'compacta' ? `<g class="bz" ${ret}>${nubes}</g>` : nubes}${ev === 'rayo' ? evento : ''}
+<use href="#si" fill="url(#sierra)"/>
 <rect y="${H - 120}" width="1600" height="120" fill="url(#bruma)"/>
-<path d="${ORILLA}" fill="#070b18"/>
+<use href="#or" fill="#070b18"/>
 <rect y="${H}" width="1600" height="${1000 - H}" fill="url(#lago)"/>
-<g opacity=".55" filter="url(#bl3)" transform="matrix(1 0 0 -1 0 ${2 * H})"><path d="${SIERRA}" fill="#141c36"/><path d="${ORILLA}" fill="#060914"/></g>
+<g opacity=".55" filter="url(#bl3)" transform="matrix(1 0 0 -1 0 ${2 * H})"><use href="#si" fill="#141c36"/><use href="#or" fill="#060914"/></g>
 <g class="nl" style="${fase(100, 1, 0, 2)}"><path d="${NIEBLA}" fill="#8796c8" opacity=".14" filter="url(#bl8)"/></g>
-<g class="ve" style="${fase(52, 1, 0, 2)}"><path d="${VETAS}" fill="#8ea0d8" opacity=".16"/></g>
-${reflejo}${ondas}${ninfeas}${ev === 'fugaz' ? evento : ''}${tinte}${juncos}${indicador}
+${quieto(`<g class="ve" style="${fase(52, 1, 0, 2)}"><path d="${VETAS}" fill="#8ea0d8" opacity=".16"/></g>
+${reflejo}${ondas}`)}${bote}${ninfeas}${ev === 'fugaz' ? evento : ''}${tinte}${juncos}${indicador}
 </svg>`
 }
 

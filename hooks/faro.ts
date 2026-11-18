@@ -341,6 +341,35 @@ const CHISPAS = Array.from({ length: 30 }, (_, i) => {
 
 const HUMO = Array.from({ length: 6 }, (_, i) => ({ d: mancha(1217 + n(-2, 2), 487, n(5, 7), n(4, 5), 7, 0.3), k: i * 1.07 }))
 
+const RESACA = (() => {
+  const capas = ['', '']
+  for (let x = 1084 + n(0, 8); x < 1600; x += n(10, 34)) {
+    const y = n(704, 718)
+    const l = n(20, 64) * (0.7 + (y - 704) / 24)
+    capas[r() < 0.55 ? 0 : 1] += huso(x, y, l, n(0.7, 1.9), n(-0.5, 0.5))
+  }
+  return capas
+})()
+const BRILLOS_CALMA = Array.from({ length: 18 }, () => {
+  const u = Math.pow(r(), 1.3)
+  const yy = 712 + u * 250
+  const l = (60 + 340 * u) * n(0.5, 1.2)
+  return huso(n(980, 1600) - l / 2, yy, l, (0.35 + 1.2 * u) * n(0.6, 1.2), 0)
+}).join('')
+const COLUMNA_CALMA = Array.from({ length: 40 }, (_, i) => {
+  const t = (i + n(0.1, 0.9)) / 40
+  const l = (6 + 46 * t) * n(0.7, 1.15)
+  return huso(L[0] + n(-1, 1) * (1 + 6 * t) - l / 2, 712 + t * 285, l, (0.6 + 2.4 * t) * n(0.7, 1.1), 0)
+}).join('')
+
+const luzNav = (x: number, y: number, g: string, c: string) => `<circle cx="${x}" cy="${y}" r="10" fill="url(#${g})"/><circle cx="${x}" cy="${y}" r="1.5" fill="${c}"/>`
+const BARCO = `<g class="bw" style="animation-delay:RET" fill="url(#estelaB)"><path d="M-46 3Q-120 7-215 12Q-120 9.6-46 4.6Z" fill-opacity=".55"/><path d="M-46-1Q-120-2.6-200-4.8Q-120-.8-46 .4Z" fill-opacity=".35"/><path d="M-42-2Q-72-3.4-118 1Q-72 6-42 4Z" fill-opacity=".8"/><path d="M-150 5q24-1.8 48 0q-24 1.1-48 0ZM-104 3.4q20-1.6 40 0q-20 1-40 0ZM-176 8q20-1.6 40 0q-20 1-40 0ZM-92-1.4q18-1.4 36 0q-18 .9-36 0Z" fill-opacity=".6"/></g>
+<path d="M-9 3Q-7.6 15-8.6 30Q-6.6 15-6.8 3Z" fill="#ffe8b0" fill-opacity=".3"/><path d="M11.2 3Q12.6 12 11.6 22Q14 12 13.8 3Z" fill="#6fe3a4" fill-opacity=".5"/>
+<path d="M-42-9L28-10Q40-11 47-15Q44-6 36 1H-38Q-42-3-42-9Z" fill="#0b141d"/><path d="M-42-9L28-10Q40-11 47-15L46.4-13.4Q39-9.6 28-8.4L-42-7.6Z" fill="#3a4f61"/>
+<path d="M-9-28h1.6v-20h-1.6Z" fill="#141d26"/><path d="M-18-10V-23Q-18-27-14-27H5Q9-27 11-23L15-10Z" fill="#56616c"/><path d="M5-27Q9-27 11-23L15-10H11L8-23Q7-26 5-27Z" fill="#3e4853"/><path d="M-20-28H7Q11-28 12.4-25.6H-20Z" fill="#7a8591"/><path d="M-14-23h6v5h-6ZM-5-23h6v5h-6ZM4-23h4.5l2 5H4Z" fill="#ffd27e" fill-opacity=".9"/>
+<path d="M33 1Q40-1 43.4-5Q46-1.6 51 0Q46 2.6 33 1Z" fill="#e4f0f7" fill-opacity=".6"/>
+${luzNav(-8.2, -49, 'navB', '#fff8e6')}${luzNav(12.4, -16, 'navV', '#b8ffd6')}`
+
 const ROCA = `<path d="M1330 560L1352 548L1378 541L1404 532L1426 526L1446 512L1470 506L1494 494L1520 490L1548 478L1574 474L1600 468V760H1330Z" fill="#0b1722"/>
 <path d="M1446 512L1470 506L1494 494L1520 490L1548 478L1574 474L1600 468V486L1572 492L1540 500L1508 510L1478 520L1452 530Z" fill="#15283a"/>
 <path d="M1078 706L1090 692L1104 684L1116 670L1130 664L1142 646L1158 634L1166 614L1180 598L1186 576L1196 562L1206 553L1226 550L1262 549L1300 548L1338 550L1360 547L1384 553L1404 562L1420 578L1442 572L1462 586L1488 598L1514 606L1540 600L1572 612L1600 608V760H1078Z" fill="#11202d"/>
@@ -352,6 +381,8 @@ const ROCA = `<path d="M1330 560L1352 548L1378 541L1404 532L1426 526L1446 512L14
 <path d="M1188 604Q1210 632 1212 646Q1206 672 1203 692Q1203 668 1205 646Q1200 628 1188 604ZM1250 574Q1264 598 1266 612Q1252 638 1245 662Q1250 636 1258 612Q1256 596 1250 574ZM1330 570Q1318 600 1316 622Q1328 660 1338 694Q1324 660 1311 622Q1316 598 1330 570ZM1440 604Q1462 632 1466 652Q1460 674 1452 692Q1456 672 1459 652Q1452 630 1440 604Z" fill="#08121b" fill-opacity=".5"/>
 <path d="M1012 708C1016 698 1028 693 1040 698C1046 690 1060 686 1070 694L1076 712H1010Z" fill="#0d1924"/>
 <path d="M1350.8 548Q1355.4 539 1358 537Q1356.6 539 1353.2 548ZM1354.8 548Q1357.4 538 1357 535Q1358.6 538 1357.2 548ZM1358.8 548Q1364.4 541 1368 540Q1365.6 541 1361.2 548ZM1392.8 554Q1396.4 546 1399 544Q1397.6 546 1395.2 554ZM1396.8 555Q1396.4 546 1395 544Q1397.6 546 1399.2 555Z" fill="#0a141c"/>`
+
+const ROCA_ESPEJO = ROCA.split('\n').filter((_, i) => [2, 4, 5, 6, 9].includes(i)).join('')
 
 const TORRE = `<path d="M1198 518L1236 492L1274 518Z" fill="#2c2228"/>
 <path d="M1211 509V492H1222V502Z" fill="#3d434b"/><path d="M1209 491H1224V494H1209Z" fill="#262b31"/>
@@ -494,7 +525,10 @@ ${filaInd(60, '<path d="M20 64C25 70 26 74 20 79C14 74 15 70 20 64ZM20 72C22 75 
       ? `<rect class="ro" ${ret} width="1600" height="1000" fill="#6e1420"/>`
       : ev === 'fugaz'
         ? gaviota
-        : ''
+        : ev === 'compacta'
+          ? `<g class="cg" ${ret}><rect x="880" y="696" width="720" height="304" fill="url(#calmaR)" mask="url(#calmaM)"/><g mask="url(#reflejoM)"><g transform="matrix(1 0 0 -1 0 1412)">${ROCA_ESPEJO}</g></g><path d="${COLUMNA_CALMA}" fill="url(#calmaC)"/><path d="${BRILLOS_CALMA}" fill="#b8d8ec" fill-opacity=".2"/></g><g class="cs" ${ret} fill="#e4f0f7"><path d="${RESACA[0]}" fill-opacity=".75"/><path d="${RESACA[1]}" fill-opacity=".4"/></g>`
+          : ''
+  const barco = ev === 'envio' ? `<g transform="translate(1196 722)"><g class="bv" ${ret}><g class="bk" ${ret}>${BARCO.replace('RET', retraso())}</g></g></g>` : ''
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice"><defs>
 <linearGradient id="cielo" x1="0" y1="0" x2="0" y2="570" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#040913"/><stop offset=".6" stop-color="#0b1a2c"/><stop offset="1" stop-color="#1d3550"/></linearGradient>
@@ -516,6 +550,13 @@ ${filaInd(60, '<path d="M20 64C25 70 26 74 20 79C14 74 15 70 20 64ZM20 72C22 75 
 <linearGradient id="columna" x1="0" y1="712" x2="0" y2="1000" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffd98a" stop-opacity=".16"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></linearGradient>
 <filter id="borde" x="-20%" y="-60%" width="140%" height="220%"><feGaussianBlur stdDeviation="7"/></filter>
 <filter id="fino" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="1.2"/></filter><filter id="vapor" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5"/></filter><filter id="suave" x="-10%" y="-30%" width="120%" height="160%"><feGaussianBlur stdDeviation="5"/></filter>
+${
+  ev === 'compacta'
+    ? `<radialGradient id="calmaR" gradientUnits="userSpaceOnUse" cx="1330" cy="740" r="440" gradientTransform="matrix(1 0 0 .55 0 333)"><stop offset="0" stop-color="#244560" stop-opacity=".8"/><stop offset=".55" stop-color="#1f3d58" stop-opacity=".6"/><stop offset="1" stop-color="#1f3d58" stop-opacity="0"/></radialGradient><linearGradient id="calmaV" x1="0" y1="700" x2="0" y2="1000" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#000"/><stop offset=".15" stop-color="#fff"/></linearGradient><mask id="calmaM" maskUnits="userSpaceOnUse" x="880" y="696" width="720" height="304"><rect x="880" y="696" width="720" height="304" fill="url(#calmaV)"/></mask><linearGradient id="reflejoV" x1="0" y1="705" x2="0" y2="850" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".12" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="reflejoM" maskUnits="userSpaceOnUse" x="990" y="705" width="610" height="150"><rect x="990" y="705" width="610" height="150" fill="url(#reflejoV)"/></mask><linearGradient id="calmaC" x1="0" y1="712" x2="0" y2="1000" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffdf9a" stop-opacity=".7"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></linearGradient>`
+    : ev === 'envio'
+      ? `<radialGradient id="navB"><stop offset="0" stop-color="#fff2cc" stop-opacity=".8"/><stop offset=".35" stop-color="#ffe2a0" stop-opacity=".2"/><stop offset="1" stop-color="#ffe2a0" stop-opacity="0"/></radialGradient><radialGradient id="navV"><stop offset="0" stop-color="#9dffc6" stop-opacity=".8"/><stop offset=".35" stop-color="#4ee08e" stop-opacity=".22"/><stop offset="1" stop-color="#4ee08e" stop-opacity="0"/></radialGradient><linearGradient id="glare" x1="1201" y1="0" x2="1401" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff2cc" stop-opacity="0"/><stop offset=".5" stop-color="#fffaf0" stop-opacity=".85"/><stop offset="1" stop-color="#fff2cc" stop-opacity="0"/></linearGradient><linearGradient id="estelaB" x1="-210" y1="0" x2="-40" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#e4f0f7" stop-opacity="0"/><stop offset="1" stop-color="#e4f0f7" stop-opacity=".75"/></linearGradient>`
+      : ''
+}
 <linearGradient id="cresta" x2="0" y2="1"><stop offset="0" stop-color="#e2eef6" stop-opacity=".9"/><stop offset=".45" stop-color="#d8e8f2" stop-opacity=".62"/><stop offset="1" stop-color="#d8e8f2" stop-opacity=".04"/></linearGradient>
 ${ev === 'cometa' ? `<linearGradient id="humoB" x1="${LANZA[0]}" y1="${LANZA[1]}" x2="${CIMA[0]}" y2="${CIMA[1]}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#e8d8c0" stop-opacity=".25"/><stop offset=".6" stop-color="#f0dcc0" stop-opacity=".45"/><stop offset="1" stop-color="#fff0d0" stop-opacity=".9"/></linearGradient><linearGradient id="reflejoB" x2="0" y2="1"><stop offset="0" stop-color="#ffd27a" stop-opacity=".22"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></linearGradient>` : ''}
 ${gradientes}${PLUMAS}
@@ -546,6 +587,13 @@ ${gradientes}${PLUMAS}
 .rl{opacity:0;animation:rl 2.4s linear 1 both}@keyframes rl{0%{opacity:0}6%{opacity:.95}12%{opacity:.15}20%{opacity:1}28%{opacity:.3}40%{opacity:.9}70%{opacity:.6}100%{opacity:0}}
 .gp{opacity:0;animation:gp 2.2s 1 both}@keyframes gp{0%{opacity:0;transform:scale(.5,.06);animation-timing-function:cubic-bezier(.15,.75,.35,1)}10%{opacity:.75}42%{opacity:.7;transform:translate(-6px,0) skewX(4deg) scale(1,1);animation-timing-function:ease-in}100%{opacity:0;transform:translate(-34px,26px) skewX(16deg) scale(1.25,.62)}}
 .ww{opacity:0;animation:ww 2.4s ease-out 1 both}@keyframes ww{0%{opacity:0;transform:scale(.25,1)}12%{opacity:.6}100%{opacity:0;transform:scale(1.15,1.3)}}
+.cr{animation:cr 3s ease-in-out 1 both}@keyframes cr{0%,100%{opacity:1;transform:scaleY(1)}30%,58%{opacity:.08;transform:scaleY(.35)}}
+.cs{opacity:0;animation:cs 3s ease-out 1 both}@keyframes cs{0%{opacity:0;transform:translateY(-4px)}12%{opacity:1}55%{opacity:.55;transform:translateY(12px)}100%{opacity:0;transform:translateY(24px)}}
+.cg{opacity:0;animation:cg 3s ease-in-out 1 both}@keyframes cg{0%,100%{opacity:0}28%,60%{opacity:1}}
+.bv{opacity:0;animation:bv 3s cubic-bezier(.45,0,.85,.6) 1 both}@keyframes bv{0%{opacity:0;transform:translate(0,0) scale(.96)}10%,90%{opacity:1}100%{opacity:0;transform:translate(480px,16px) scale(1.1)}}
+.bk{animation:bk 3s ease-in-out 1 both}@keyframes bk{0%,100%{transform:rotate(0)}25%{transform:rotate(-1.6deg) translateY(1px)}55%{transform:rotate(1deg)}80%{transform:rotate(-1.2deg) translateY(1px)}}
+.bw{opacity:0;animation:bw 3s ease-out 1 both}@keyframes bw{0%{opacity:0;transform:scaleX(.3)}40%,100%{opacity:1;transform:scaleX(1)}}
+.df{opacity:0;animation:df 3s ease-out 1 both}@keyframes df{0%{opacity:0}5%{opacity:1}14%{opacity:.05}23%{opacity:1}32%{opacity:.05}41%{opacity:1}62%,100%{opacity:0}}
 .et{font:600 10.5px 'Segoe UI',system-ui,sans-serif;letter-spacing:1.6px;fill:#a9bccb}.va{font:700 21px 'Segoe UI',system-ui,sans-serif;fill:#f7e8c6;text-anchor:end}
 ${reglas.join('')}
 ${ESQUINA}
@@ -562,11 +610,11 @@ ${ROCA}${TORRE}
 <g class="xw" opacity="${encendido(w1).toFixed(4)}"><ellipse cx="1234" cy="548" rx="58" ry="20" fill="url(#ventana)"/><path d="M1209 525H1223V539H1209ZM1239 523H1255V538H1239ZM1297 432V422Q1300 418 1303 422V432ZM1305 512V502Q1308 498 1311 502V512Z" fill="#ffcf7a"/></g>
 <path d="M1216 525V539M1209 532H1223M1247 523V538M1239 530.5H1255" stroke="#2a2f36" stroke-width="1.3"/>
 ${humo}
-<g class="xho" opacity="${luzLampara(fuel).toFixed(4)}"><path d="M1288 328V304H1314V328Z" fill="url(#vidrio)"/></g>${LINTERNA}
+<g class="xho" opacity="${luzLampara(fuel).toFixed(4)}"><path d="M1288 328V304H1314V328Z" fill="url(#vidrio)"/></g>${ev === 'envio' ? `<path class="df" ${ret} d="M1288 328V304H1314V328Z" fill="#fffbf0"/>` : ''}${LINTERNA}
 <g class="xho" opacity="${luzLampara(fuel).toFixed(4)}"><g class="xhw" opacity="${halo(w1).toFixed(4)}"><circle cx="${L[0]}" cy="${L[1]}" r="300" fill="url(#halo)"/></g><circle class="fl" style="${haz}" cx="${L[0]}" cy="${L[1]}" r="170" fill="url(#destello)"/></g>
-${ev === 'rayo' ? `<circle class="rl" ${ret} cx="${L[0]}" cy="${L[1]}" r="130" fill="url(#alarma)"/>` : ''}
-<g fill="#e4f0f7">${rocios}${ev === 'rayo' ? `<path class="ww" style="transform-origin:1212px 704px;animation-delay:${retraso(0.05)}" d="${ESPUMON}" filter="url(#vapor)"/>${GOLPE.map(g => `<g class="gp" style="transform-origin:${g.x}px 708px;animation-delay:${retraso(g.d)}">${g.forma}</g>`).join('')}` : ''}<g class="xl" opacity="${(0.12 + 0.8 * c).toFixed(4)}"><path d="${LAZO[0]}" fill-opacity=".7"/><path d="${LAZO[1]}" fill-opacity=".35"/></g></g>
-${fila(7)}${fila(8)}${fila(9)}${fila(10)}
+${ev === 'rayo' ? `<circle class="rl" ${ret} cx="${L[0]}" cy="${L[1]}" r="130" fill="url(#alarma)"/>` : ''}${ev === 'envio' ? `<g class="df" ${ret}><circle cx="${L[0]}" cy="${L[1]}" r="150" fill="url(#destello)"/><path d="M1201 317Q1301 312.5 1401 317Q1301 321.5 1201 317Z" fill="url(#glare)"/></g>` : ''}
+<g fill="#e4f0f7"${ev === 'compacta' ? ` class="cr" style="transform-origin:0 706px;animation-delay:${retraso()}"` : ''}>${rocios}${ev === 'rayo' ? `<path class="ww" style="transform-origin:1212px 704px;animation-delay:${retraso(0.05)}" d="${ESPUMON}" filter="url(#vapor)"/>${GOLPE.map(g => `<g class="gp" style="transform-origin:${g.x}px 708px;animation-delay:${retraso(g.d)}">${g.forma}</g>`).join('')}` : ''}<g class="xl" opacity="${(0.12 + 0.8 * c).toFixed(4)}"><path d="${LAZO[0]}" fill-opacity=".7"/><path d="${LAZO[1]}" fill-opacity=".35"/></g></g>
+${fila(7)}${barco}${fila(8)}${fila(9)}${fila(10)}
 <g class="xro" opacity="${(0.55 * fuel).toFixed(4)}"><g class="rf" style="${fase(3.4, 1, 0, 2)}"><path d="M1296 712C1286 800 1262 900 1236 1000H1366C1340 900 1316 800 1306 712Z" fill="url(#columna)" filter="url(#suave)"/><path d="${REFLEJO}" fill="#ffd98a" fill-opacity=".6"/></g></g>
 ${evento}
 ${indicador}

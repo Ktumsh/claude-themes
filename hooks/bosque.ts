@@ -492,8 +492,9 @@ const TRONCO_CAIDO = (() => {
   const astillas = poli([[ax0 - 4, ay0 - 14], [ax0 - 22, ay0 - 9], [ax0 - 3, ay0 - 6], [ax0 - 6, ay0 + 2], [ax0 - 17, ay0 + 6], [ax0 - 4, ay0 + 9]])
   return `<ellipse cx="1490" cy="${ay1 + 16}" rx="135" ry="16" fill="url(#cs)"/><path d="${cuerpo}" fill="#191d16"/><path d="${luz}" fill="#3b4433" fill-opacity=".75"/><path d="${grietas}" fill="#0c0f0a"/><path d="${astillas}" fill="#2b2b20"/><path d="${testa}" fill="#46432f"/><path d="${lisa([[ax0 - 2, ay0 - 10], [ax0 + 3, ay0 - 3], [ax0 + 1, ay0 + 6], [ax0 - 3, ay0 + 9], [ax0 - 4, ay0]])}" fill="#2b291e"/><path d="${lisa([[1458, 868], [1446, 846], [1449, 842], [1456, 850], [1466, 866]])}" fill="#191d16"/><use href="#mm1" transform="translate(1475 870) scale(.9 .5) rotate(6)"/><use href="#mm0" transform="translate(1418 862) scale(.32 .3) rotate(4)"/>`
 })()
-const SOTO = ([[25, 792, 0.9], [440, 784, 0.75], [1188, 774, 0.7], [1345, 760, 0.65], [1585, 800, 0.85], [1430, 862, 0.8]] as number[][]).map(([x, y, k]) => `<use href="#fx" transform="translate(${x} ${y}) scale(${f2(k! * (x! % 2 ? -1 : 1))} ${f2(k!)})"/>`).join('')
-  + TRONCO_CAIDO
+const fx = (l: number[][]) => l.map(([x, y, k]) => `<use href="#fx" transform="translate(${x} ${y}) scale(${f2(k! * (x! % 2 ? -1 : 1))} ${f2(k!)})"/>`).join('')
+const SOTO_A = fx([[440, 784, 0.75], [1345, 760, 0.65]])
+const SOTO_B = fx([[1188, 774, 0.7], [25, 792, 0.9], [1585, 800, 0.85], [1430, 862, 0.8]]) + TRONCO_CAIDO
 const NEAR = (() => {
   const hoja = (t: typeof TR_I) => { const [a, b] = t.puntas as [P, P]; const ca = cumbre(a[0], a[1] - 10, 230, 120), cb = cumbre(b[0], b[1] - 16, 210, 100, 5); return copaHojas(ca, 0, a, '#0a120c', 4, 4) + copaHojas(cb, 0, b, '#0a120c', 3) }
   const tr = (t: typeof TR_I, k: number) => `<path d="${t.d}" fill="#0b120e"/><path d="${t.flanco}" fill="#26402f" fill-opacity=".45"/><path d="${t.osc}" fill="#040705" fill-opacity=".8"/><path d="${t.luz}" fill="#3a5a44" fill-opacity=".55"/>` + t.musgo
@@ -549,6 +550,38 @@ ${valor(84, s.contexto, s.contextoTxt, 0, cr.c)}${valor(214, s.limite, s.limiteT
 }
 
 const MURCIELAGO = `<path d="M0 -4C9-22 28-28 50-22C62-18 66-10 66-8C60-8 58-4 56 2C50-6 44-2 40 8C34 0 28 4 24 14C18 6 12 8 8 16Z"/>`
+
+const CIERVO_DEFS = `<defs><path id="cv0" d="M-50-60C-60-64-66-78-64-92C-62-100-52-106-40-106C-20-104 10-100 30-102C44-104 56-102 60-94C64-84 62-70 54-62C40-56 10-55-10-56C-30-57-44-58-50-60Z"/><path id="cv1" d="M-30-100C-46-108-62-124-74-146C-76-150-78-153-80-154C-84-160-92-160-98-155C-104-150-112-142-117-137C-119-134-118-130-114-129C-108-128-100-130-94-132C-88-133-84-130-82-126C-76-116-68-96-64-82C-58-76-40-80-30-100ZM-79-150C-82-161-77-171-65-176C-61-168-65-155-73-146ZM-86-153C-91-163-89-173-82-179C-78-170-79-160-80-151Z"/><path id="cvf" d="M-9-4C-9 8-7 18-5 26C-4 34-3 38-3 42C-3 50-3 58-2 64C-2 67-4 70-6 73L-6 74L1 74C1 70 2 67 2 63C2 56 2 48 3 42C4 36 4 30 5 24C6 16 8 8 8-4Z"/><path id="cvt" d="M-12 0C-12 8-10 14-8 18C-4 26 2 34 5 42C6 46 5 52 4 58C3 63 2 67 1 70C0 72-2 74-5 75L-5 76L2 76C3 73 5 70 6 67C7 61 9 54 11 49C13 47 16 45 16 41C16 32 18 20 19 10C20 4 18-2 14-6Z"/></defs>`
+const MARCHAS = [[0, 1.15, 0.3, 28], [1.9, 2.95, 0.36, 20]] as const
+const paso = (fase: number) => {
+  const k: string[] = []
+  const pon = (t: number, a: number, sy = 1) => k.push(`${+((t / 3) * 100).toFixed(2)}%{transform:rotate(${+a.toFixed(1)}deg)${sy < 1 ? ` scale(1,${sy})` : ''}}`)
+  for (const [a, b, T, A] of MARCHAS) {
+    const ang = (t: number) => { const p = (((t - a) / T + fase) % 1 + 1) % 1; return p < 0.5 ? A * (1 - 4 * p) : -A + 4 * A * (p - 0.5) }
+    pon(a, a ? 0 : ang(a))
+    for (let n = 0; n < 60; n++) { const t = a + (n / 4 - fase) * T; if (t > a && t < b) pon(t, ang(t), n % 4 === 3 ? 0.86 : 1) }
+    pon(b, ang(b))
+    if (b < 2.9) pon(b + 0.15, 0)
+  }
+  return k.join('')
+}
+const CIERVO_CSS = `.dv{opacity:0;animation:dv 3s linear 1 both}@keyframes dv{0%{opacity:0;transform:translateX(0)}8%{opacity:1}38.33%{transform:translateX(-575px);animation-timing-function:ease-out}43.33%{transform:translateX(-611px)}63.33%{transform:translateX(-611px);animation-timing-function:ease-in}70%{transform:translateX(-655px)}80%{opacity:1}97%{opacity:0}98.33%{transform:translateX(-893px)}100%{opacity:0;transform:translateX(-893px)}}
+.p0,.p1{animation:p0 3s linear 1 both}.p1{animation-name:p1}@keyframes p0{${paso(0)}}@keyframes p1{${paso(0.5)}}
+.dn{animation:dn 3s ease-in-out 1 both}@keyframes dn{0%,38%{transform:rotate(-4deg)}46%{transform:rotate(12deg) scale(1,1)}52%,58%{transform:rotate(12deg) scale(.62,1)}62%{transform:rotate(10deg) scale(1,1)}67%,100%{transform:rotate(-5deg)}}
+.dc{animation:dc 3s ease-in-out 1 both}@keyframes dc{0%,61%{transform:rotate(0)}67%,100%{transform:rotate(-72deg)}}.dp{opacity:0;animation:dp 3s linear 1 both}@keyframes dp{0%,61%{opacity:0}66%,100%{opacity:1}}`
+const ciervo = (d: string) => {
+  const g = (x: number, y: number, cl: string, c: string) => `<g transform="translate(${x} ${y})"><g class="${cl}" style="${d}">${c}</g></g>`
+  const cuerpo = (lejos: string, cerca: string, flag: string) =>
+    g(-39, -73, 'p1', `<use href="#cvf"${lejos}/>`) + g(45, -76, 'p0', `<use href="#cvt"${lejos}/>`) +
+    g(58, -96, 'dc', `<path d="M-1-2C5-3 9 3 9 11C6 11 3 6-1 4Z"${cerca}/>${flag}`) +
+    `<use href="#cv0"${cerca}/>` + g(-50, -94, 'dn', `<use href="#cv1" transform="translate(50 94)"${cerca}/>`) +
+    g(-44, -74, 'p0', `<use href="#cvf"${cerca}/>`) + g(40, -76, 'p1', `<use href="#cvt"${cerca}/>`)
+  return `<g transform="translate(1505 800) scale(.36)">${CIERVO_DEFS}<g class="dv" style="${d}"><ellipse cx="2" cy="2" rx="90" ry="9" fill="url(#cs)"/>` +
+    `<g fill="#b4d4c0" fill-opacity=".38" transform="translate(-2 -1.3)">${cuerpo('', '', '')}</g>` +
+    cuerpo(' fill="#050b08"', ' fill="#0b1511"', `<path class="dp" style="${d}" d="M0-1C4-1 6 3 6 8C4 7 2 5 0 3Z" fill="#d5e2d8" fill-opacity=".85"/>`) + '</g></g>'
+}
+
+const NIEBLA_CSS = `.nb{animation:nb 3s linear 1 both}@keyframes nb{0%{opacity:1;transform:translateY(0);animation-timing-function:cubic-bezier(.4,0,.6,1)}58%{opacity:.12;transform:translateY(-110px);animation-timing-function:linear}64%{opacity:0;transform:translateY(-120px)}64.1%{opacity:0;transform:translateY(0);animation-timing-function:ease-in-out}100%{opacity:1;transform:translateY(0)}}`
 
 export function bosque(s: Estado, ahoraMs: number): string {
   const reloj = relojFase(s, ahoraMs)
@@ -631,6 +664,10 @@ export function bosque(s: Estado, ahoraMs: number): string {
           : ''
 
   const opRay = opRayos(c).toFixed(3)
+  if (ev === 'envio') reglas.push(CIERVO_CSS)
+  if (ev === 'compacta') reglas.push(NIEBLA_CSS)
+  const venado = ev === 'envio' ? ciervo(ret) : ''
+  const sube = (x: string) => (ev === 'compacta' && x ? `<g class="nb" style="${ret}">${x}</g>` : x)
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice"><defs>
 <linearGradient id="cielo" x1="0" y1="0" x2="0" y2="700" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#050a0b"/><stop offset=".55" stop-color="#0b1715"/><stop offset="1" stop-color="#16282a"/></linearGradient>
@@ -675,18 +712,18 @@ ${ESTRELLAS_SVG.replace('__F__', fase(7, 1, 0))}
 ${LINEAS}
 ${FAR}
 <path d="${G0.d}" fill="url(#g0)"/>
-${cb(0)}${cb(1)}
+${sube(cb(0))}
 ${MID_EXTRA}${medio}<g id="arb">${ARBUSTO}</g><use href="#arb" transform="${matriz(-0.85, 0.85, 330, ARB_B, 1460, G1.y(1460) + 4)}"/>
 <path d="${G1.d}" fill="#0f1d15"/>${ARB_PIE}
-${cb(2)}
+${sube(cb(2))}
 <use href="#nD" transform="${matriz(-0.55, 0.85, 1520, 940, 300, 792)}"/><use href="#nI" transform="${matriz(-0.55, 0.85, 110, 935, 1405, 796)}"/>
 <path d="${G15.d}" fill="#0c1912"/>
 <path d="${G2.d}" fill="url(#gnd)"/>
 <g filter="url(#pb)"><path d="${SENDERO.d}" fill="url(#pa)"/><path d="${SENDERO.centro}" fill="url(#pa2)"/></g><ellipse cx="1305" cy="790" rx="150" ry="30" fill="url(#cl)"/>${BORDE}
 ${MONTES}${SUELO}
-${cb(3)}
+${sube(cb(3))}
 <g class="xr" opacity="${opRay}"><g filter="url(#rb)"><g fill="url(#rg)">${RAYOS}</g></g><g fill="url(#po)">${CHARCOS}</g></g>
-${PIEDRAS}${HELECHOS}${SOTO}${DOSEL}${NEAR}
+${PIEDRAS}${HELECHOS}${SOTO_A}${venado}${SOTO_B}${DOSEL}${NEAR}
 ${luciernagas}${extras}
 ${evento}
 ${piedraInd(s, { c: fundeC, l: fundeL })}

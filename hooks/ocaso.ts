@@ -274,6 +274,26 @@ const AURA_VERDE = limbo(9, 9)
 
 const BANDADA = [[0, 0, 1], [24, 12, 0.85], [46, 22, 0.75], [20, -14, 0.9], [44, -24, 0.7], [72, 30, 0.65], [66, -6, 0.6]].map(([x, y, e], i) => ({ x: x!, y: y!, e: e!, d: i * 0.07 }))
 
+const CAMELLO = {
+  cuerpo: 'M-7.6-16.4C-7-18.2-5.6-18.6-4.2-19.6C-2.6-23 1.6-23.4 3.4-20.4C4.4-19.2 5.6-19.4 6.6-18.8C8.6-17.6 9.6-14.6 11.4-14.4C12.8-14.3 13.4-17.6 14.8-18.3C15.6-18.7 17.2-18.2 18.4-17.6C19.3-17.2 19.8-16.6 19.4-16.1C18.8-15.6 17.2-15.7 16.2-15.5C14.8-15.2 13.6-13.2 12.4-12.2C10.8-11 8.4-11.6 6.8-10.6C6-10 5-9.4 4-9.8C1.5-10.6-2.5-10.6-4.8-10.8C-6.6-11-8.2-12.4-8.3-14.2C-8.3-15.2-8-16-7.6-16.4ZM-7.9-16C-8.6-14-8.6-11.8-8.4-10.4L-8.9-9.4L-8-9.6C-7.9-11.8-7.8-14-7.4-15.8Z',
+  mano: 'M-.9-12.5H.8C.9-9.5.6-7.5.62-6.2C.8-5.6.75-5 .48-4.5L.36-1.3C.5-.6 1.2-.3 1.5 0H-1C-.7-.4-.48-.8-.46-1.3L-.5-4.5C-.72-5-.75-5.6-.6-6.2C-.75-8-1.1-10-.9-12.5Z',
+  pata: 'M-1.8-13H1.4C1.3-10 .9-8.2.55-6.4L.42-1.3C.56-.6 1.2-.3 1.5 0H-1C-.7-.4-.5-.8-.48-1.3L-.62-4.4C-1.1-4.9-1.15-5.8-1-6.6C-1.5-8.8-2-10.6-1.8-13Z',
+  jinete: 'M-2.2-21.6C-1.8-23.4-1.6-25.4-1-27.2C-.7-27.9-.3-28.2 0-28.3C-.5-28.8-.5-30.4.6-30.7C1.6-30.9 2-30 1.9-29.2C1.9-28.8 1.7-28.5 1.5-28.3C1.9-27.9 2.2-27.2 2.3-26.5C2.8-25.6 3.4-25 3.6-24.6C3.4-24.3 2.9-24.4 2.5-24.3C2.4-24 2.5-23.6 2.8-23.5C3.3-23.4 3.8-23.3 4-23C4.3-22.2 4.5-21 4.6-20L4.9-19.7L4.2-19.6C3.9-20.8 3.4-21.9 3-22.4C2-22.6 0-22.4-1-22C-1.6-21.7-2-21.5-2.2-21.6ZM3.5-24.8Q11-19.6 18.6-17L18.5-16.6Q11-19.1 3.4-24.4Z',
+  carga: 'M-7-17.6C-7.6-20.4-5.2-21.8-2.4-21.4L-1.9-19.4C-2.8-17.4-5.4-16.8-7-17.6ZM-5.4-17.4C-5.8-15.6-5.6-14-5-13.2C-4.2-13.6-3.8-15.4-4-17.6Z',
+}
+const PASO_CAMELLO = 23
+const CARAVANA = [
+  { x: 380, e: 0.9, d: 0, carga: false },
+  { x: 349, e: 0.86, d: 0.37, carga: true },
+  { x: 318, e: 0.92, d: 0.81, carga: false },
+  { x: 286, e: 0.84, d: 0.19, carga: true },
+].map(k => {
+  const H = (x: number) => CAMPOS[0]!.H(x) + 0.8
+  const giro = (Math.atan2(H(k.x + 8) - H(k.x - 8), 16) * 180) / Math.PI
+  return { ...k, y: H(k.x), giro, dy: H(k.x + PASO_CAMELLO) - H(k.x) }
+})
+const SUBE_CARAVANA = CARAVANA.reduce((a, k) => a + k.dy, 0) / CARAVANA.length
+
 const ZIGZAG = (y: number, dir: number) => {
   let d = `M20 ${y}`
   for (let x = 20; x < 228; x += 10) d += `L${x + 5} ${y - 6 * dir}L${x + 10} ${y}`
@@ -346,7 +366,8 @@ export function ocaso(s: Estado, ahoraMs: number): string {
   const sombras = ['', '', '']
   CRESTAS.forEach((k, i) => {
     if (mueveC) reglas.push(pasoC(`xh${i}`, `transform:rotate(${angulo(cA).toFixed(2)}deg)`))
-    sombras[k.capa] += `<g transform="translate(${xy(k.p)})"><path class="xh${i}" style="transform:rotate(${th.toFixed(2)}deg)" d="M0 0C500 6 1100 30 1900 64V1400H1300Z"/></g>`
+    const sombra = `<path class="xh${i}" style="transform:rotate(${th.toFixed(2)}deg)" d="M0 0C500 6 1100 30 1900 64V1400H1300Z"/>`
+    sombras[k.capa] += `<g transform="translate(${xy(k.p)})">${sombra}</g>`
   })
 
   const extras = s.trabajando || hayTrabajo
@@ -366,7 +387,7 @@ export function ocaso(s: Estado, ahoraMs: number): string {
   const capas = CAMPOS.map((k, i) => {
     const [z0, z1] = ESTILO[i]!.bruma as [number, number]
     const bruma = z1 > z0 ? `<rect y="${z0}" width="1600" height="${z1 - z0}" fill="url(#z${i})"/>` : ''
-    return `<use href="#d${i}" fill="url(#b${i})"/><g clip-path="url(#k${i})"><g class="xlu" opacity="${luzDe(c).toFixed(3)}"><g fill="url(#l${i})" filter="url(#fl)">${k.luz}</g>${i === 2 ? `<path d="${ONDAS}" stroke="#ffc794" stroke-opacity=".16" stroke-width="1.2" fill="none"/>` : ''}</g><g fill="url(#e${i})" filter="url(#fe)">${k.lee}</g><g fill="url(#so)" opacity=".62" filter="url(#fs)">${sombras[i]}</g>${bruma}</g>${plumas[i]}${conFundido(plumasExtra[i]!)}`
+    return `<use href="#d${i}" fill="url(#b${i})"/><g clip-path="url(#k${i})"><g class="xlu" opacity="${luzDe(c).toFixed(3)}"><g fill="url(#l${i})" filter="url(#fl)"><use href="#u${i}"/></g>${i === 2 ? `<path d="${ONDAS}" stroke="#ffc794" stroke-opacity=".16" stroke-width="1.2" fill="none"/>` : ''}</g><g fill="url(#e${i})" filter="url(#fe)">${k.lee}</g><g fill="url(#so)" opacity=".62" filter="url(#fs)">${sombras[i]}</g>${bruma}</g>${ev === 'compacta' ? `<g clip-path="url(#k${i})" fill="url(#wl)" opacity="${[0.45, 0.6, 0.68][i]}"><g class="lv" style="animation-delay:${retraso(i * 0.3)}"><use href="#u${i}" filter="url(#fl)"/></g></g>` : ''}${plumas[i]}${conFundido(plumasExtra[i]!)}`
   })
 
   const pz = pozoDe(l)
@@ -389,8 +410,21 @@ export function ocaso(s: Estado, ahoraMs: number): string {
   const evSol =
     ev === 'cometa'
       ? `<g class="xso" ${posSol}><g class="gf" ${ret}><ellipse cy="-62" rx="86" ry="30" fill="url(#gv)"/><path d="${AURA_VERDE}" fill="#3ad480" opacity=".5" filter="url(#fg)"/><path d="${DESTELLO}" fill="url(#gl)" filter="url(#fq)"/></g></g>`
-      : ''
+      : ev === 'compacta'
+        ? `<radialGradient id="sbg"><stop offset="0" stop-color="#ffd59a" stop-opacity=".55"/><stop offset=".35" stop-color="#ffb070" stop-opacity=".22"/><stop offset="1" stop-color="#ff9a5c" stop-opacity="0"/></radialGradient><linearGradient id="wl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd8a0"/><stop offset=".45" stop-color="#ffb878" stop-opacity=".6"/><stop offset="1" stop-color="#ffb46e" stop-opacity="0"/></linearGradient><g class="xso" ${posSol}><g class="sbl" ${ret}><circle r="190" fill="url(#sbg)"/></g></g>`
+        : ''
   const evPolvo = ev === 'rayo' ? `<g transform="translate(1030 770)"><g class="hb" ${ret}><path d="${HABOOB.fondo}" fill="#b06a44" opacity=".55" filter="url(#fk)"/><path d="${HABOOB.falda}" fill="#7a3a24" opacity=".7" filter="url(#fk)"/><g filter="url(#fh)"><path d="${HABOOB.cuerpo}" fill="url(#hbv)"/><path d="${HABOOB.cuerpo}" fill="url(#hbl)"/></g><g filter="url(#fm)"><path d="${HABOOB.medio}" fill="#6a3120" opacity=".5"/><path d="${HABOOB.base}" fill="#3e1a12" opacity=".6"/></g></g></g>` : ''
+  const evCaravana =
+    ev === 'envio'
+      ? `<defs>${Object.entries(CAMELLO).map(([k, d]) => `<path id="c${k}" d="${d}"/>`).join('')}</defs><g class="cm" ${ret} fill="#33152d">${CARAVANA.map((k, i) => {
+          const guia = CARAVANA[i - 1]
+          const L = guia ? (guia.x - 8.2 * guia.e - k.x) / k.e : 0
+          const cuerda = guia ? `<path d="M19.2-16.2Q${f1((19.2 + L) / 2)}-12.6 ${f1(L)} ${f1(-15 + (guia.y - k.y) / k.e)}l.1.5Q${f1((19.2 + L) / 2)}-12 19.1-15.8Z"/>` : ''
+          const patas = (fm: number, fp: number, d: number) =>
+            `<g class="pt" style="transform-origin:0 -10px;animation-delay:${retraso(d)}"><use href="#cmano" x="${fm}"/><use href="#cpata" x="${fp}"/></g>`
+          return `<g transform="translate(${f1(k.x)} ${f1(k.y)}) rotate(${(k.giro * 0.55).toFixed(1)}) scale(${k.e})">${patas(4.1, -4.6, k.d - 1.8)}<use href="#ccuerpo" y="-1"/>${patas(5.4, -5.9, k.d - 1.2)}<g transform="translate(0 -1)"><use href="#cjinete"/>${k.carga ? '<use href="#ccarga"/>' : ''}${cuerda}</g></g>`
+        }).join('')}</g>`
+      : ''
   const evTinte = ev === 'rayo' ? `<rect class="ht" ${ret} x="640" width="960" height="1000" fill="url(#ht)"/>` : ''
 
   const fundeC = enCurso(s.contextoMs, ahoraMs, TEXTO_MS) && pct(s.contexto) !== pct(s.contextoTxt)
@@ -420,7 +454,7 @@ export function ocaso(s: Estado, ahoraMs: number): string {
 <radialGradient id="sb" cx=".42" cy=".38" r=".7"><stop offset="0" stop-color="#ffc49a"/><stop offset=".6" stop-color="#ff7448"/><stop offset="1" stop-color="#e2402c"/></radialGradient>
 <linearGradient id="na" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a3462" stop-opacity=".25"/><stop offset="1" stop-color="#ffa07a" stop-opacity=".8"/></linearGradient>
 <linearGradient id="nb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a1838" stop-opacity=".3"/><stop offset="1" stop-color="#d8464a" stop-opacity=".75"/></linearGradient>
-${ESTILO.map((k, i) => `<linearGradient id="b${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${k.base[0]}"/><stop offset=".4" stop-color="${k.base[1]}"/></linearGradient><linearGradient id="l${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${k.luz}" stop-opacity=".9"/><stop offset="1" stop-color="${k.luz}" stop-opacity="0"/></linearGradient><linearGradient id="e${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${k.lee}" stop-opacity=".8"/><stop offset=".55" stop-color="${k.lee}" stop-opacity=".55"/><stop offset="1" stop-color="${k.lee}" stop-opacity="0"/></linearGradient><linearGradient id="z${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a8464c" stop-opacity="0"/><stop offset=".62" stop-color="#a8464c" stop-opacity=".32"/><stop offset="1" stop-color="#a8464c" stop-opacity="0"/></linearGradient><path id="d${i}" d="${CAMPOS[i]!.cuerpo}"/><clipPath id="k${i}"><use href="#d${i}"/></clipPath>`).join('')}
+${ESTILO.map((k, i) => `<linearGradient id="b${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${k.base[0]}"/><stop offset=".4" stop-color="${k.base[1]}"/></linearGradient><linearGradient id="l${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${k.luz}" stop-opacity=".9"/><stop offset="1" stop-color="${k.luz}" stop-opacity="0"/></linearGradient><linearGradient id="e${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${k.lee}" stop-opacity=".8"/><stop offset=".55" stop-color="${k.lee}" stop-opacity=".55"/><stop offset="1" stop-color="${k.lee}" stop-opacity="0"/></linearGradient><linearGradient id="z${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a8464c" stop-opacity="0"/><stop offset=".62" stop-color="#a8464c" stop-opacity=".32"/><stop offset="1" stop-color="#a8464c" stop-opacity="0"/></linearGradient><path id="d${i}" d="${CAMPOS[i]!.cuerpo}"/><g id="u${i}">${CAMPOS[i]!.luz}</g><clipPath id="k${i}"><use href="#d${i}"/></clipPath>`).join('')}
 <linearGradient id="pm" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffcf9a" stop-opacity=".85"/><stop offset=".55" stop-color="#f0a878" stop-opacity=".35"/><stop offset="1" stop-color="#f0a878" stop-opacity="0"/></linearGradient>
 <linearGradient id="rg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f6c08a" stop-opacity="0"/><stop offset=".4" stop-color="#f6c08a" stop-opacity=".55"/><stop offset="1" stop-color="#f6c08a" stop-opacity="0"/></linearGradient>
 <linearGradient id="ag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0985e"/><stop offset=".4" stop-color="#b44a4a"/><stop offset="1" stop-color="#3a1634"/></linearGradient><clipPath id="ka"><path d="${AGUA}"/></clipPath><filter id="fo" x="-20%" y="-60%" width="140%" height="220%"><feGaussianBlur stdDeviation="4"/></filter>
@@ -458,6 +492,10 @@ ${COPAS.map((k, i) => `<g id="h${i}">${k.hojas}</g><g id="f${i}">${k.falda}</g><
 .gf{opacity:0;animation:gf 2.4s ease-in-out 1 both}@keyframes gf{0%{opacity:0}10%{opacity:.9}17%{opacity:.5}26%{opacity:1}60%{opacity:.85}100%{opacity:0}}
 .hb{opacity:0;animation:hb 2.8s 1 both}@keyframes hb{0%{opacity:0;transform:translateX(720px);animation-timing-function:cubic-bezier(.2,.6,.3,1)}15%{opacity:.95}62%{opacity:.9;transform:translateX(0)}100%{opacity:0;transform:translateX(-60px)}}
 .ht{opacity:0;animation:ht 2.8s 1 both}@keyframes ht{0%{opacity:0}35%,62%{opacity:1}100%{opacity:0}}
+.cm{opacity:0;animation:cm 3s linear 1 both}@keyframes cm{0%{opacity:0;transform:translate(0,0)}16%,76%{opacity:1}100%{opacity:0;transform:translate(${PASO_CAMELLO}px,${f1(SUBE_CARAVANA)}px)}}
+.lv{opacity:0;animation:lv 1.4s ease-in-out 1 both}@keyframes lv{0%{opacity:0}35%{opacity:1}100%{opacity:0}}
+.sbl{opacity:0;animation:sbl 2.8s ease-out 1 both}@keyframes sbl{0%{opacity:0}30%{opacity:1}100%{opacity:0}}
+.pt{animation:pt 1.2s linear 4 both}@keyframes pt{0%,100%{transform:skewX(17deg) scaleY(1)}60%{transform:skewX(-17deg) scaleY(1);animation-timing-function:ease-in-out}80%{transform:skewX(0deg) scaleY(.86);animation-timing-function:ease-in-out}}
 .et{font:600 12px 'Segoe UI',system-ui,sans-serif;letter-spacing:1.6px;fill:#f1d9bc}.va{font:800 22px 'Segoe UI',system-ui,sans-serif;fill:#fff2df;text-anchor:end}
 ${reglas.join('')}
 ${ESQUINA}
@@ -469,7 +507,7 @@ ${estrellas}
 <g class="xso" ${posSol}><g class="hl" style="${fase(14, 1, 0, 2)}"><circle r="210" fill="url(#ha)"/></g><circle r="56" fill="url(#sa)"/><circle class="xrj" r="56" fill="url(#sb)" opacity="${rj.toFixed(3)}"/></g>${evSol}
 <g class="nd" style="${fase(160, 1, 0, 2)}" filter="url(#fn)"><g class="xor" opacity="${(1 - rj).toFixed(3)}"><use href="#nu" fill="url(#na)"/></g><g class="xrj" opacity="${rj.toFixed(3)}"><use href="#nu" fill="url(#nb)"/></g></g>
 ${evCielo}
-${capas[0]}${capas[1]}${evPolvo}${capas[2]}
+${evCaravana}${capas[0]}${capas[1]}${evPolvo}${capas[2]}
 ${rachas}${oasis}${evTinte}
 ${indicador}
 </svg>`
