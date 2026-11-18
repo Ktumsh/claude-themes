@@ -1,4 +1,4 @@
-import { azar, enCurso, esquina, etiquetas, eventoVigente, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, unidad, unionItems, type Estado } from './comun.ts'
+import { azar, ease, enCurso, esquina, etiquetas, eventoVigente, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, TRANS_MS, transcurrido, unidad, unionItems, type Estado } from './comun.ts'
 
 const { r, n } = azar(61)
 
@@ -434,6 +434,31 @@ const globo = (base: string, franja: string, bruma: number, llama: boolean, ret:
 
 const ESQUINA = esquina('ind', 122)
 
+type Campo = ReturnType<typeof hileras>
+const suelo = (d: (i: number, clase: string) => string, flor: string, esp: string, ss: (D: number, extra: number, i: number) => string) => `<path d="M-20 600C60 594 140 588 230 596C320 604 400 612 480 612C560 612 640 606 720 606C820 606 920 604 1000 604C1080 604 1140 600 1200 599C1280 598 1360 599 1420 597C1490 595 1560 590 1640 584V1000H-20Z" fill="url(#suelo)"/><path d="M980 612C1100 606 1250 604 1420 603C1520 602 1600 598 1640 596V900H980Z" fill="url(#surco)"/>
+<path ${d(2, 'xb')} fill="url(#mata)"/><g ${flor}><path ${d(3, 'xg')} fill="url(#flor)"/></g>
+<ellipse cx="1496" cy="647" rx="46" ry="7" fill="url(#sombra)"/><path d="M1484 649C1489 640 1491 626 1491 610C1486 602 1480 596 1475 590L1480 588C1485 593 1490 598 1493 602C1493 596 1494 590 1495 586H1499C1499 592 1499 598 1498 604C1503 597 1509 590 1513 584L1517 587C1512 594 1505 602 1501 610C1500 626 1502 640 1508 649Z" fill="#140d1b"/>
+<path d="${COPA}" fill="url(#copa)"/>
+<path d="${SUELO}" fill="url(#surco)"/>
+<path d="${CAMINO}" fill="#3d3040"/><path d="${SURCOS}" fill="none" stroke="#2a1f2c" stroke-width="2"/>
+<path d="M${xy(campo(-BORDE - 0.6, 0.15))}C610 654 470 664 372 662C340 661 316 659 300 655L306 650C336 652 366 653 396 653C500 652 600 644 ${xy(campo(-BORDE - 0.6, 0.13))}Z" fill="#3a2d3c"/>
+<path ${d(0, 'xc')} fill="url(#mata)"/>
+<g ${flor}><path ${d(1, 'xf')} fill="url(#flor)"/></g>
+<g ${esp} fill="none" stroke-linecap="round"><g class="ss" style="${ss(5.6, 0, 0)}"><path ${d(4, 'xs0')} stroke="#a786e0" stroke-width="3"/></g><g class="ss" style="${ss(4.4, 1.3, 1)}"><path ${d(5, 'xs1')} stroke="#9479c8" stroke-width="2"/></g></g>`
+
+const bezier = (t: number, a: number, b: number) => 3 * a * (1 - t) ** 2 * t + 3 * b * (1 - t) * t ** 2 + t ** 3
+const enOut = (x: number) => {
+  let [lo, hi] = [0, 1]
+  for (let i = 0; i < 40; i++) bezier((lo + hi) / 2, 0.42, 0.58) < x ? (lo = (lo + hi) / 2) : (hi = (lo + hi) / 2)
+  return bezier(lo, 0, 1)
+}
+
+const instante = (p: number) => {
+  let [lo, hi] = [0, 1]
+  for (let i = 0; i < 40; i++) ease((lo + hi) / 2) < p ? (lo = (lo + hi) / 2) : (hi = (lo + hi) / 2)
+  return lo * TRANS_MS
+}
+
 export function lavanda(s: Estado, ahoraMs: number): string {
   const etq = etiquetas(s)
   const fase = relojFase(s, ahoraMs)
@@ -461,19 +486,50 @@ export function lavanda(s: Estado, ahoraMs: number): string {
   const opFlor = (v: number) => (0.22 + 0.78 * v).toFixed(3)
   const opEsp = (v: number) => Math.min(1, Math.max(0, (v - 0.06) * 1.6)).toFixed(3)
   const altoMata = (v: number) => 0.4 + 0.6 * v
+  const formas = (h: Campo) => [h.cuerpo, h.flor, h.bandas, h.bflor, h.esp[0]!, h.esp[1]!]
+  let tierra = suelo((i, cl) => `class="${cl}" d="${formas(campoHoy)[i]}"`, `class="xo" opacity="${opFlor(c)}"`, `class="xp" opacity="${opEsp(c)}"`, (D, x) => fase(D, K_VIENTO, x, 2))
   if (creceC) {
-    const antes = hileras(cA)
+    // Morfar `d` repinta todo el campo cada cuadro: se funden fotos fijas, cada una interpolada una vez (--p ciclos).
+    const antes = formas(hileras(cA))
+    const hoy = formas(campoHoy)
+    const t = transcurrido(s.contextoMs, ahoraMs)
+    const m = Math.min(24, Math.ceil(Math.abs(c - cA) * 30))
+    const en = (p: number) => Math.min(99.9, +((instante(p) / TRANS_MS) * 100).toFixed(1))
+    // Fotos que se ven tan poco que el vaivén no avanza medio píxel van quietas: ahorra una capa por espiga.
+    const vaiven = [fase(5.6, K_VIENTO, 0, 2), fase(4.4, K_VIENTO, 1.3, 2)].map(f => f.match(/[\d.]+/g)!.map(Number) as [number, number])
+    const quieta = (j: number) => {
+      const desde = Math.max(t, j === 0 ? 0 : instante((j - 1) / m))
+      const hasta = instante((j + 1) / m)
+      if (j === m || vaiven.some(([dur]) => ((hasta - desde) / 1000) * (2.6 / dur) > 0.4)) return ''
+      const x = vaiven.map(([dur, del]) => {
+        const local = ((desde + hasta) / 2 - t) / 1000 + del
+        const k = Math.floor(local / dur)
+        const f = local / dur - k
+        return +(-1.5 + 3.3 * enOut(k % 2 ? 1 - f : f)).toFixed(2)
+      })
+      return `;--v:none;--x0:${x[0]}px;--x1:${x[1]}px`
+    }
+    const fotos = Array.from({ length: m + 1 }, (_, j) => j).filter(j => j === m || instante((j + 1) / m) > t)
     reglas.push(
-      pasoC('xc', `d:path("${antes.cuerpo}")`),
-      pasoC('xf', `d:path("${antes.flor}")`),
-      pasoC('xb', `d:path("${antes.bandas}")`),
-      pasoC('xg', `d:path("${antes.bflor}")`),
-      pasoC('xs0', `d:path("${antes.esp[0]}")`),
-      pasoC('xs1', `d:path("${antes.esp[1]}")`),
+      `svg{${hoy.map((v, i) => `--a${i}:path("${antes[i]}");--b${i}:path("${v}")`).join(';')}}`,
+      `${hoy.map((_, i) => `.q${i}`).join(',')}{animation:1ms linear -2ms forwards;animation-iteration-count:var(--p)}`,
+      hoy.map((_, i) => `.q${i}{animation-name:q${i}}@keyframes q${i}{from{d:var(--a${i})}to{d:var(--b${i})}}`).join(''),
+      `@media (prefers-reduced-motion:reduce){${hoy.map((_, i) => `.q${i}{d:var(--b${i})}`).join('')}.cv>use:not(:last-child){display:none}}`,
+      fotos
+        .map(j => {
+          const k = j === 0 ? '0%{opacity:1}' : `0%,${en((j - 1) / m)}%{opacity:0}${en(j / m) - en((j - 1) / m) > 6 ? `${en((j - 0.5) / m)}%{opacity:.5}` : ''}`
+          const fin = j === m ? 'to{opacity:1}' : `${en(j / m)}%,${en((j + 1) / m)}%{opacity:1}${+(en((j + 1) / m) + 0.1).toFixed(1)}%,to{opacity:0}`
+          return `.k${j}{animation-name:k${j}}@keyframes k${j}{${k}${fin}}`
+        })
+        .join(''),
+      `.cv>use{animation-duration:${TRANS_MS}ms;animation-timing-function:linear;animation-delay:-${Math.round(t)}ms;animation-fill-mode:both}`,
       pasoC('xo', `opacity:${opFlor(cA)}`),
-      pasoC('xp', `opacity:${opEsp(cA)}`),
       pasoC('xm', `transform:scaleY(${altoMata(cA).toFixed(4)})`),
     )
+    tierra =
+      `<defs><g id="c">${suelo(i => `class="q${i}"`, `style="opacity:calc(${+(0.22 + 0.78 * cA).toFixed(4)} + ${+(0.78 * (c - cA)).toFixed(4)} * var(--p))"`, `style="opacity:calc(${+((cA - 0.06) * 1.6).toFixed(4)} + ${+(1.6 * (c - cA)).toFixed(4)} * var(--p))"`, (D, x, i) => `${fase(D, K_VIENTO, x, 2)};animation-name:var(--v,ss);transform:translateX(var(--x${i}))`)}</g></defs><g class="cv">` +
+      fotos.map(j => `<use href="#c" class="k${j}" style="--p:${+(j / m).toFixed(4)}${quieta(j)}"/>`).join('') +
+      '</g>'
   }
 
   const usado = unidad(s.limite, 0)
@@ -536,7 +592,7 @@ export function lavanda(s: Estado, ahoraMs: number): string {
             : ''
   const peine =
     ev === 'compacta'
-      ? `<clipPath id="flores"><path d="${campoHoy.flor}"/><path d="${campoHoy.bflor}"/></clipPath><g clip-path="url(#flores)"><g transform="translate(${XV} ${YV})"><g class="pc" fill="#efe4ff" fill-opacity=".046" ${ret}>${ABANICO}</g></g></g>`
+      ? `<clipPath id="flores">${creceC ? '<path style="d:var(--b1)"/><path style="d:var(--b3)"/>' : `<path d="${campoHoy.flor}"/><path d="${campoHoy.bflor}"/>`}</clipPath><g clip-path="url(#flores)"><g transform="translate(${XV} ${YV})"><g class="pc" fill="#efe4ff" fill-opacity=".046" ${ret}>${ABANICO}</g></g></g>`
       : ''
   const globos =
     ev === 'envio'
@@ -641,16 +697,7 @@ ${globos}
 <path d="M1296 547h11v14h-11Z" fill="#1a1220"/><path d="M1316 578h10v12h-10Z" fill="#f5b862"/><path d="M1284 574h14v26h-14Z" fill="#150e1a"/>
 <path d="M1360 572h9v10h-9Z" fill="#1a1220"/>
 </g>
-<path d="M-20 600C60 594 140 588 230 596C320 604 400 612 480 612C560 612 640 606 720 606C820 606 920 604 1000 604C1080 604 1140 600 1200 599C1280 598 1360 599 1420 597C1490 595 1560 590 1640 584V1000H-20Z" fill="url(#suelo)"/><path d="M980 612C1100 606 1250 604 1420 603C1520 602 1600 598 1640 596V900H980Z" fill="url(#surco)"/>
-<path class="xb" d="${campoHoy.bandas}" fill="url(#mata)"/><g class="xo" opacity="${opFlor(c)}"><path class="xg" d="${campoHoy.bflor}" fill="url(#flor)"/></g>
-<ellipse cx="1496" cy="647" rx="46" ry="7" fill="url(#sombra)"/><path d="M1484 649C1489 640 1491 626 1491 610C1486 602 1480 596 1475 590L1480 588C1485 593 1490 598 1493 602C1493 596 1494 590 1495 586H1499C1499 592 1499 598 1498 604C1503 597 1509 590 1513 584L1517 587C1512 594 1505 602 1501 610C1500 626 1502 640 1508 649Z" fill="#140d1b"/>
-<path d="${COPA}" fill="url(#copa)"/>
-<path d="${SUELO}" fill="url(#surco)"/>
-<path d="${CAMINO}" fill="#3d3040"/><path d="${SURCOS}" fill="none" stroke="#2a1f2c" stroke-width="2"/>
-<path d="M${xy(campo(-BORDE - 0.6, 0.15))}C610 654 470 664 372 662C340 661 316 659 300 655L306 650C336 652 366 653 396 653C500 652 600 644 ${xy(campo(-BORDE - 0.6, 0.13))}Z" fill="#3a2d3c"/>
-<path class="xc" d="${campoHoy.cuerpo}" fill="url(#mata)"/>
-<g class="xo" opacity="${opFlor(c)}"><path class="xf" d="${campoHoy.flor}" fill="url(#flor)"/></g>
-<g class="xp" opacity="${opEsp(c)}" fill="none" stroke-linecap="round"><g class="ss" style="${fase(5.6, K_VIENTO, 0, 2)}"><path class="xs0" d="${campoHoy.esp[0]}" stroke="#a786e0" stroke-width="3"/></g><g class="ss" style="${fase(4.4, K_VIENTO, 1.3, 2)}"><path class="xs1" d="${campoHoy.esp[1]}" stroke="#9479c8" stroke-width="2"/></g></g>
+${tierra}
 <path d="M640 616C648 606 662 604 672 608C684 598 702 600 708 610C724 604 744 606 752 612C770 602 794 604 806 612C822 600 850 600 862 610C884 604 904 606 914 612C930 596 962 596 976 610C996 604 1022 606 1030 614C1052 608 1078 608 1090 616C1110 610 1140 612 1160 618C1170 622 1160 626 1140 626H660C640 626 632 622 640 616Z" fill="#150f20"/>
 <path d="M934 612C930 590 934 572 940 556C946 574 949 592 946 612Z" fill="#150f20"/><path d="M952 612C950 598 952 584 956 574C960 586 962 598 960 612Z" fill="#150f20"/>
 ${GRANERO}
