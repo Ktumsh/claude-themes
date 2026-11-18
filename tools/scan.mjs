@@ -2,7 +2,8 @@
 import { XMLValidator } from 'fast-xml-parser'
 import { escena, kit, resolverTemas, registro, T0, textos } from './lib.mjs'
 
-const MAX_CHARS = 110_000
+// The app refuses a backdrop over 131 072 characters; this keeps a margin under it.
+const MAX_CHARS = 122_000
 const ids = await resolverTemas(process.argv.slice(2))
 const { ESTADO_INICIAL, normalizar, siguiente, f, medio, trabajando, evento } = await kit()
 
@@ -16,6 +17,11 @@ const estados = [
   ...['fugaz', 'cometa', 'rayo', 'compacta', 'envio'].map(e => [`event ${e}`, evento(e), 500]),
   ...[0, 1000, 3000].map(d => [`rise 10>80 20>90 +${d}`, siguiente(f(10, 20), T0, { contexto: 80, limite: 90 }), d]),
   ...[0, 1000, 3000].map(d => [`fall 80>10 90>20 +${d}`, siguiente(f(80, 90), T0, { contexto: 10, limite: 20 }), d]),
+  ...[[100, 5, 3, 100, 'compacta'], [95, 5, 20, 90, 'compacta'], [0, 100, 100, 0, 'envio'], [0, 0, 100, 100, 'rayo']].map(([c0, l0, c1, l1, e]) => [
+    `extreme working ${c0}>${c1} ${l0}>${l1} ${e}`,
+    siguiente(siguiente(f(c0, l0), T0 - 10_000, { trabajando: true }), T0, { contexto: c1, limite: l1, evento: e }),
+    500,
+  ]),
   ['old shape', normalizar({ contexto: 45, limite: 50, trabajando: false, evento: null }), 0],
   ['old shape, null context', normalizar({ contexto: null, limite: 30, trabajando: true, evento: 'rayo' }), 0],
 ]
