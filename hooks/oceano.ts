@@ -71,7 +71,6 @@ const BALLENA = 'M-122 2C-122-12-104-27-66-31C-16-35 34-28 76-15C98-9 110-6 120-
 const ALETA = 'M-62 13C-54 28-38 44-20 52C-30 40-40 26-46 14Z'
 const JOROBA = 'M24-27C33-37 42-38 49-25Z'
 const COLA = 'M114 0C128-4 146-7 164-4C152 0 144 3 138 4C128 5 120 3 114 0Z'
-const GOTERAS = Array.from({ length: 14 }, (_, i) => ({ x: 1170 + i * 30 + n(-10, 10), f: n(0.1, 0.7), dy: n(50, 110), d: n(0, 1), h: n(8, 18) }))
 const BRILLOS_MOJADO = Array.from({ length: 22 }, () => ({ x: n(1170, 1590), f: n(0, 1), w: n(10, 34), op: n(0.25, 0.6) }))
 
 const ARENA = (() => {
@@ -100,6 +99,13 @@ const ROCA_P = quebrar(
   0.045,
 ).map((p): P => (Math.abs(p[0] - 1360) < 76 && p[1] < 410 ? [p[0], FY] : p))
 const ROCA = `M${linea(ROCA_P)}L1680 1010Z`
+const bordeRoca = (y: number) => {
+  for (let i = 1; i < ROCA_P.length; i++) {
+    const [a, b] = [ROCA_P[i - 1]!, ROCA_P[i]!]
+    if ((a[1] - y) * (b[1] - y) <= 0 && a[1] !== b[1]) return a[0] + ((y - a[1]) / (b[1] - a[1])) * (b[0] - a[0])
+  }
+  return 1600
+}
 const CARA = ROCA_P.filter(p => p[0] < 1280 && p[1] > 400)
 const franja = (ancho: (y: number) => number, desde = 0, hasta = 2000) => {
   const borde = CARA.filter(p => p[1] >= desde && p[1] <= hasta)
@@ -376,10 +382,8 @@ export function oceano(s: Estado, ahoraMs: number): string {
   const arriba = Math.min(Wa, W - 90)
   const mojado =
     ev === 'compacta'
-      ? `<g class="mo" ${ret}><rect x="1150" y="${f1(arriba)}" width="460" height="${f1(W - arriba + 40)}" fill="url(#mojado)"/><g fill="#d6e6ff">${BRILLOS_MOJADO.map(
-          (b, i) => `<circle class="cb" cx="${b.x}" cy="${f1(arriba + 12 + b.f * (W - arriba - 12))}" r="${f1(1 + b.op * 1.6)}" fill-opacity="${b.op + 0.3}" style="animation-delay:-${(i * 0.37).toFixed(2)}s"/>`,
-        ).join('')}${GOTERAS.map(
-          g => `<path class="gt" d="${lente(g.x, arriba + g.f * (W - arriba), 1.2, g.h * 1.4)}" style="--dy:${f1(g.dy)}px;animation-delay:${retraso(g.d)}"/>`,
+      ? `<linearGradient id="mojadoY" x1="0" y1="${f1(arriba)}" x2="0" y2="${f1(W + 40)}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#050915" stop-opacity="0"/><stop offset=".2" stop-color="#050915" stop-opacity=".45"/><stop offset=".85" stop-color="#050915" stop-opacity=".6"/><stop offset="1" stop-color="#050915" stop-opacity="0"/></linearGradient><g class="mo" ${ret}><use href="#roca1" fill="url(#mojadoY)"/><g fill="#d6e6ff">${BRILLOS_MOJADO.filter(b => b.x > bordeRoca(arriba + 12 + b.f * (W - arriba - 12)) + 8).map(
+          b => `<circle cx="${b.x}" cy="${f1(arriba + 12 + b.f * (W - arriba - 12))}" r="${f1(1 + b.op * 1.6)}" fill-opacity="${b.op + 0.3}"/>`,
         ).join('')}</g></g>`
       : ''
   const tiburon =
@@ -452,8 +456,6 @@ export function oceano(s: Estado, ahoraMs: number): string {
 .dr{transform:rotate(-50deg);animation:dr 1.6s linear 1 both}@keyframes dr{from{transform:rotate(-50deg)}to{transform:rotate(54deg)}}
 .go{fill:#d4eefa;opacity:0;animation:go .8s ease-out 1 forwards}@keyframes go{0%{opacity:0;transform:translate(0,0)}10%{opacity:1}50%{transform:translate(calc(var(--dx)*.6),-30px)}100%{opacity:0;transform:translate(var(--dx),10px)}}
 .mo{opacity:0;animation:mo 3s linear 1 both}@keyframes mo{0%{opacity:0}10%{opacity:1}70%{opacity:1}100%{opacity:0}}
-.cb{animation:cb 1.1s ease-in-out infinite alternate}@keyframes cb{from{opacity:.15}to{opacity:1}}
-.gt{opacity:0;animation:gt 2.4s ease-in 1 both}@keyframes gt{0%{opacity:0;transform:translateY(0)}15%{opacity:.8}100%{opacity:0;transform:translateY(var(--dy))}}
 .bl{transform:translate(0,56px);animation:bl 3s 1 both}@keyframes bl{0%{transform:translate(0,56px) rotate(0);animation-timing-function:cubic-bezier(.2,.7,.4,1)}30%{transform:translate(-16px,4px) rotate(-2deg)}58%{transform:translate(-30px,2px) rotate(1deg);animation-timing-function:cubic-bezier(.5,0,.8,.5)}100%{transform:translate(-50px,70px) rotate(10deg)}}
 .so{opacity:0;transform-origin:0 0;animation:so 3s ease-out 1 both}@keyframes so{0%,26%{opacity:0;transform:translate(0,0) scale(.35,.15)}34%{opacity:1;transform:translate(0,0) scale(.8,.85)}62%{opacity:.75;transform:translate(-6px,-6px) scale(1.05,1)}100%{opacity:0;transform:translate(-18px,-16px) scale(1.5,1.15)}}
 .ar{opacity:0;animation:ar 3s ease-out 1 both}@keyframes ar{0%,18%{opacity:0;transform:scale(.4,1)}30%{opacity:.7}100%{opacity:0;transform:scale(1.6,1)}}
@@ -475,7 +477,7 @@ ${ESQUINA}
 </g>
 <path d="${ARRECIFE}" fill="#0a2536" fill-opacity=".9"/>
 ${lejanos}${plancton}
-<use href="#roca1" fill="url(#roca)"/><g clip-path="url(#croca)">${mojado}<path d="${LUZ_ROCA}" fill="#a9bde0" fill-opacity=".1"/><path d="${BRILLO_ROCA}" fill="#c4d2ee" fill-opacity=".12"/><path d="${CIMA}" fill="#b6c6e6" fill-opacity=".16"/>${CARAS_ROCA.map(c => `<path d="${c.d}" fill="${c.fill}" fill-opacity="${c.op}"/>`).join('')}<rect x="1180" y="300" width="500" height="720" fill="url(#sombraRoca)"/>
+<use href="#roca1" fill="url(#roca)"/>${mojado}<g clip-path="url(#croca)"><path d="${LUZ_ROCA}" fill="#a9bde0" fill-opacity=".1"/><path d="${BRILLO_ROCA}" fill="#c4d2ee" fill-opacity=".12"/><path d="${CIMA}" fill="#b6c6e6" fill-opacity=".16"/>${CARAS_ROCA.map(c => `<path d="${c.d}" fill="${c.fill}" fill-opacity="${c.op}"/>`).join('')}<rect x="1180" y="300" width="500" height="720" fill="url(#sombraRoca)"/>
 <g class="xw" ${posAgua}><g class="ol" style="${fase(11, K_TRABAJO)}"><path class="xv" d="${ola(a, 700)}" fill="url(#velo)"/><path class="xl" d="${ola(a)}" fill="#8fd2f0" fill-opacity=".3"/></g></g></g>
 ${haz}<g transform="matrix(${ESC} 0 0 ${ESC} ${f1(FX * (1 - ESC))} ${f1(FY * (1 - ESC))})">${FARO}${CUPULA}${CASA}${lucesFaro}</g>
 <g class="xw" ${posAgua}>${boya}</g>

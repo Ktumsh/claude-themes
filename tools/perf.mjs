@@ -1,4 +1,4 @@
-// node tools/perf.mjs [theme[:medio|trabajando]...] [--seconds 5] [--no-fail]
+// node tools/perf.mjs [theme[:medio|trabajando|compacta|envio]...] [--seconds 5] [--no-fail]
 // Runs each scene in a sandboxed iframe (as the app does) at 1920x1080 and reports thread cost per second and compositor layers.
 // Budget (fails): main thread <= 10 ms/s, because that is what freezes the app. Layers (> 40) and layer area (>= 8 screens) only warn.
 // Numbers depend on the machine; compare against a known theme such as oceano.
@@ -11,14 +11,14 @@ const { values: o, positionals } = parseArgs({
   options: { seconds: { type: 'string', default: '5' }, 'no-fail': { type: 'boolean', default: false } },
 })
 const seg = Number(o.seconds)
-const { medio, trabajando } = await kit()
-const ESTADOS = { medio, trabajando }
+const { medio, trabajando, siguiente, f, evento } = await kit()
+const ESTADOS = { medio, trabajando, compacta: siguiente(f(85, 50), T0, { contexto: 20, evento: 'compacta' }), envio: evento('envio') }
 const CATEGORIAS = ['devtools.timeline', 'disabled-by-default-devtools.timeline', 'toplevel', 'cc', 'viz', 'gpu', 'disabled-by-default-gpu.service']
 
 const objetivos = []
 for (const a of positionals.length ? positionals : ['all']) {
   const [t, e = 'medio'] = a.split(':')
-  if (!ESTADOS[e]) throw new Error(`State "${e}" is medio or trabajando`)
+  if (!ESTADOS[e]) throw new Error(`State "${e}" is one of ${Object.keys(ESTADOS).join(', ')}`)
   for (const id of await resolverTemas([t])) objetivos.push([id, e])
 }
 
