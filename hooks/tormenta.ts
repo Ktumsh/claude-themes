@@ -582,6 +582,22 @@ const CSS_FIJO = `.sw{animation-name:sw;animation-timing-function:ease-in-out;an
 .cp{opacity:0;animation:cp 2.8s ease-in-out 1 forwards}@keyframes cp{0%{opacity:0;transform:translateX(260px)}30%{opacity:1}70%{opacity:1}100%{opacity:0;transform:translateX(-300px)}}
 .me{font:600 9.5px 'Segoe UI',system-ui,sans-serif;letter-spacing:1.4px;fill:#d9c9a8;text-anchor:middle}.mv{font:700 24px 'Segoe UI',system-ui,sans-serif;fill:#fff3da;text-anchor:middle}.mg{font:500 8px 'Segoe UI',system-ui,sans-serif;fill:#9fb7d6}`
 
+// Al final del módulo para no alterar la secuencia de azar de la escena.
+const FRENTE = cumulo('z', -140, 480, 492, 180, 0.3, { luz: [0.4, -1], k: [18, 6], bultos: 0, textura: 1.2 }).cuerpo
+const VELOS_FRENTE = [velo(30, 504, 150, 40), velo(200, 510, 130, 36), velo(370, 498, 80, 26)]
+const CSS_FRENTE = `.fa{opacity:0;transform-origin:0 712px;animation:fa 3s 1 both}@keyframes fa{0%{opacity:0;transform:none;animation-timing-function:cubic-bezier(.4,0,.6,1)}14%{opacity:1}50%{opacity:.8}100%{opacity:0;transform:translate(-80px,0) scale(.5)}}`
+const ARCO: P = [520, 1130]
+const CSS_ARCO = `.ab{opacity:0;animation-name:ab;animation-timing-function:linear;animation-iteration-count:1;animation-fill-mode:both}@keyframes ab{0%{opacity:0}34%,60%{opacity:1}100%{opacity:0}}`
+const ARCO_STOPS = [[0.78, '#dfe6ff', 0], [0.86, '#dfe6ff', 0.06], [0.875, '#cbc3f2', 0.11], [0.888, '#bcd6f7', 0.19], [0.9, '#e4f4e8', 0.25], [0.912, '#fbf4d8', 0.25], [0.924, '#f7d4c6', 0.17], [0.937, '#f7d4c6', 0], [0.955, '#03050a', 0.05], [1, '#03050a', 0]] as const
+const ARCO_DEFS = `<radialGradient id="arco" cx="${ARCO[0]}" cy="${ARCO[1]}" r="700" gradientUnits="userSpaceOnUse">${ARCO_STOPS.map(([o, c, a]) => `<stop offset="${o}" stop-color="${c}" stop-opacity="${a}"/>`).join('')}</radialGradient>`
+// Cuñas anidadas desde el pie: su suma da la caída hacia la cima sin costuras ni máscara (animada costaba ~40 ms/s).
+const caidaArco = (g: number) => (g <= 50 ? 1 : 0.5 * (1 + Math.cos((Math.PI * Math.min(36, g - 50)) / 36)))
+const TRAMOS_ARCO = Array.from({ length: 18 }, (_, k) => {
+  const [a0, a1] = [34, 50 + 2 * k].map(g => (g * Math.PI) / 180) as [number, number]
+  const pt = (R: number, a: number) => `${f1(ARCO[0] - R * Math.cos(a))} ${f1(ARCO[1] - R * Math.sin(a))}`
+  return { d: `M${pt(700, a0)}A700 700 0 0 1 ${pt(700, a1)}L${pt(546, a1)}A546 546 0 0 0 ${pt(546, a0)}Z`, op: +(caidaArco(50 + 2 * k) - caidaArco(52 + 2 * k)).toFixed(4) }
+})
+
 export function tormenta(s: Estado, ahoraMs: number): string {
   const etq = etiquetas(s)
   const fase = relojFase(s, ahoraMs)
@@ -732,7 +748,17 @@ export function tormenta(s: Estado, ahoraMs: number): string {
       ? `<g class="cg" ${ret}><circle cx="1250" cy="250" r="260" fill="url(#halo)"/></g><g transform="translate(1250 250)"><g class="cz" ${ret}><g class="cg" ${ret} filter="url(#difuso)" fill="url(#haz)">${HACES}</g></g></g>`
       : ''
   const claroSuelo = ev === 'cometa' ? `<g clip-path="url(#cl)"><g class="cp" ${ret}><path d="M780 770C900 752 1120 756 1260 774C1300 800 1240 836 1120 846C960 856 820 840 760 812C730 796 740 778 780 770Z" fill="#b9cbff" fill-opacity=".14" filter="url(#difuso)"/></g></g>` : ''
-  const destello = ev === 'rayo' ? `<rect class="ro" ${ret} width="1600" height="1000" fill="#b9caf4"/>` : ''
+  if (ev === 'compacta') reglas.push(CSS_FRENTE)
+  if (ev === 'envio') reglas.push(CSS_ARCO)
+  const frenteSeAleja =
+    ev === 'compacta'
+      ? `<g class="fa" ${ret}><g filter="url(#difuso)" opacity=".75">${VELOS_FRENTE.map(v => `<path d="${v.d}" fill="url(#velo)"/><path d="${v.nucleo}" fill="url(#velo)" opacity=".7"/>`).join('')}</g><path d="${FRENTE.d}" fill="url(#cN)" filter="url(#nl)"/></g>`
+      : ''
+  const arcoLunar =
+    ev === 'envio'
+      ? `<defs>${ARCO_DEFS}</defs><g fill="url(#arco)">${TRAMOS_ARCO.map((t, k) => `<g opacity="${t.op}"><path class="ab" style="animation-duration:${(3 - 0.035 * k).toFixed(3)}s;animation-delay:${retraso(0.035 * k)}" d="${t.d}"/></g>`).join('')}</g>`
+      : ''
+  const destello = ev === 'rayo' ?`<rect class="ro" ${ret} width="1600" height="1000" fill="#b9caf4"/>` : ''
   const impacto = ev === 'rayo' ? `<circle class="ri" ${ret} cx="${BUJE[0]}" cy="${BUJE[1]}" r="80" fill="url(#fl)"/>` : ''
 
   const fundeC = enCurso(s.contextoMs, ahoraMs, TEXTO_MS) && pct(s.contexto) !== pct(s.contextoTxt)
@@ -771,7 +797,7 @@ ${ESQUINA}
 <rect class="xo" width="1600" height="1000" fill="#03050a" opacity="${opO(c)}"/>
 <g class="xst" opacity="${opE(c)}">${estrellas}</g>
 ${capaLejana}
-<ellipse cx="950" cy="705" rx="1050" ry="80" fill="url(#horiz)"/>
+<ellipse cx="950" cy="705" rx="1050" ry="80" fill="url(#horiz)"/>${frenteSeAleja}${arcoLunar}
 ${atras}${puertas}${frente}
 ${granja}
 <use href="#cerros" fill="url(#cerro)"/><path d="${CERROS}V760H-60Z" fill="url(#bruma)"/>

@@ -215,28 +215,44 @@ const NV = VENT.length
 
 const VIDRIOS = ['', '', PANOS + [...VIDRIO].map(([w, d]) => `<path d="${d}" stroke="${CAPA[2]!.vidrio}" stroke-width="${w}"/>`).join('')]
 
-const luces = (l: number, ini: number, fin: number) => {
+const trazos = (lista: V[], l: number, corto = false) => {
   const g = new Map<string, string>()
-  for (const v of VENT.slice(ini, fin)) if (v.l === l) g.set(`${v.c}|${v.w}`, (g.get(`${v.c}|${v.w}`) ?? '') + `M${v.x} ${v.y}v${v.h}`)
+  for (const v of lista) if (v.l === l) g.set(`${v.c}|${v.w}`, (g.get(`${v.c}|${v.w}`) ?? '') + `M${v.x} ${v.y}v${v.h}`)
   return [...g]
     .map(([key, d]) => {
       const [c, w] = key.split('|')
       const [col, op] = LUZ[+c!]!
-      return `<path d="${d}" stroke="${col}" stroke-opacity="${f1(op * OPL[l]!)}" stroke-width="${w}"/>`
+      return corto ? `<path d="${d}" class="k${c}" stroke-width="${w}"/>` : `<path d="${d}" stroke="${col}" stroke-opacity="${f1(op * OPL[l]!)}" stroke-width="${w}"/>`
     })
     .join('')
 }
+const luces = (l: number, ini: number, fin: number) => trazos(VENT.slice(ini, fin), l)
 
-const reflejosVentanas = (ini: number, fin: number) => {
+const reflejos = (lista: V[], corto = false) => {
   const g = LUZ.map(() => '')
-  for (const v of VENT.slice(ini, fin))
+  for (const v of lista)
     if (v.l === 2 && v.y > 700) {
       const y = f1(AGUA + 4 + (SUELO - v.y - v.h) * 0.5)
       const j = Math.round((v.x * 7 + v.y * 3) % 5) - 2
       g[v.c] += `M${f1(v.x - v.w / 2 - 1 + j)} ${y}h${f1(v.w + 2)}m${f1(-v.w * 0.8 - 2 - j)} ${f1(3 + v.h * 0.2)}h${f1(v.w * 0.6)}`
     }
-  return g.map((d, c) => (d ? `<path d="${d}" stroke="${LUZ[c]![0]}" stroke-opacity="${f1(LUZ[c]![1] * 0.55)}" stroke-width="1.6"/>` : '')).join('')
+  return g.map((d, c) => (d ? corto ? `<path d="${d}" class="j${c}"/>` : `<path d="${d}" stroke="${LUZ[c]![0]}" stroke-opacity="${f1(LUZ[c]![1] * 0.55)}" stroke-width="1.6"/>` : '')).join('')
 }
+const reflejosVentanas = (ini: number, fin: number) => reflejos(VENT.slice(ini, fin))
+
+const CIERRE = (() => {
+  const { r } = azar(61)
+  const desfase = CERCA.map(() => r() * 0.14)
+  const vuelve = new Map<string, number>()
+  return VENT.map(v => {
+    if (v.l !== 2) return ''
+    const b = CERCA.findIndex(e => v.x >= e.x && v.x < e.x + e.w)
+    const piso = `${b}|${v.y}`
+    const apaga = Math.round(100 * Math.round((0.1 + ((v.y - 290) / 575) * 1.2 + (desfase[b] ?? 0)) / 0.15) * 0.15) / 100
+    if (!vuelve.has(piso)) vuelve.set(piso, r() < 0.5 || apaga > 1.4 ? 2.3 : 1.85)
+    return `${apaga}|${vuelve.get(piso)}`
+  })
+})()
 
 const yv = (x: number) => 742 - 28 * (1 - ((x - 800) / 800) ** 2)
 const ctl = (a: number) => (2 * (yv(800) + a) - (yv(-40) + a)).toFixed(1)
@@ -400,6 +416,28 @@ const RAMAS = [zig(TRONCO[3]![0], TRONCO[3]![1], TRONCO[3]![0] - 84, TRONCO[3]![
 const dz = (p: P[]) => 'M' + p.map(q => `${f1(q[0])} ${f1(q[1])}`).join('L')
 const RAYO = `<g fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="${dz(TRONCO)}" stroke="#a590ff" stroke-width="11" stroke-opacity=".28"/><path d="${RAMAS.map(dz).join('')}" stroke="#a590ff" stroke-width="5" stroke-opacity=".22"/><path d="${dz(TRONCO)}" stroke="#f4f0ff" stroke-width="2.6"/><path d="${RAMAS.map(dz).join('')}" stroke="#e6deff" stroke-width="1.2" stroke-opacity=".8"/></g><circle cx="${MX}" cy="${MY}" r="30" fill="url(#hrayo)"/>`
 
+const CASCO = 'M88 0C88-13 76-22 52-23C20-24-30-21-62-12C-78-7-88-3-92 0C-88 3-78 7-62 12C-30 21 20 24 52 23C76 22 88 13 88 0Z'
+const DEFS_DIRIGIBLE =
+  `<linearGradient id="dh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2e2350"/><stop offset=".5" stop-color="#1a1030"/><stop offset=".8" stop-color="#2a1340"/><stop offset="1" stop-color="#6a2a6e"/></linearGradient>` +
+  `<linearGradient id="dv" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#07030d" stop-opacity=".75"/><stop offset=".25" stop-color="#07030d" stop-opacity="0"/><stop offset=".7" stop-color="#07030d" stop-opacity="0"/><stop offset="1" stop-color="#07030d" stop-opacity=".55"/></linearGradient>` +
+  `<radialGradient id="dl"><stop offset="0" stop-color="#35e4ff" stop-opacity=".32"/><stop offset="1" stop-color="#35e4ff" stop-opacity="0"/></radialGradient>` +
+  `<radialGradient id="ds"><stop offset="0" stop-color="#b6a6e8" stop-opacity=".2"/><stop offset="1" stop-color="#b6a6e8" stop-opacity="0"/></radialGradient>` +
+  `<pattern id="led" patternUnits="userSpaceOnUse" width="1.8" height="1.8"><circle cx=".9" cy=".9" r=".72" fill="#dcfcff"/></pattern><clipPath id="dgc"><path d="${CASCO}"/></clipPath>`
+const MARQUESINA = (k: number) => Array.from({ length: 13 }, (_, i) => `${f1((i / 12) * 100)}%{opacity:${(i + k) % 2 ? 1 : 0.2}}`).join('')
+const dirigible = (txt: string, ret: string) =>
+  `<g transform="translate(0 232) scale(.9)"><g class="dg" ${ret}>` +
+  `<path d="M10 20H40Q44 20 43 23L41 28Q40 30 37 30H16Q12 30 11 27Z" fill="#241839"/><path d="M17 23.4h4v2.2h-4zM23 23.4h4v2.2h-4zM29 23.4h4v2.2h-4zM35 23.4h3v2.2h-3z" fill="#ffd9a0" fill-opacity=".7"/>` +
+  `<path d="M-60-11L-79-23.5Q-81-25-84-25H-89Q-92-25-92-22L-90-3Z" fill="#1d1334"/><path d="M-60 11L-79 23.5Q-81 25-84 25H-89Q-92 25-92 22L-90 3Z" fill="#3b1c4c"/>` +
+  `<path d="${CASCO}" fill="url(#dh)"/><path d="${CASCO}" fill="url(#dv)"/>` +
+  `<g clip-path="url(#dgc)"><ellipse cx="0" cy="-27" rx="95" ry="15" fill="url(#ds)"/><ellipse class="lo" ${ret} rx="62" ry="22" fill="url(#dl)"/></g>` +
+  `<path d="M-64-.5L-90-1Q-95 0-95 2L-90 3.2L-64 2.5Z" fill="#2a1d44"/>` +
+  `<rect x="-47" y="-10" width="94" height="20" rx="3" fill="#07040e"/>` +
+  `<g class="lo" ${ret}><rect x="-47" y="-10" width="94" height="20" rx="3" fill="#35e4ff" fill-opacity=".1"/>` +
+  `<text class="lt" y="4" fill="#35e4ff" fill-opacity=".45" stroke="#35e4ff" stroke-opacity=".3" stroke-width="2.4">${txt}</text><text class="lt" y="4" fill="url(#led)">${txt}</text>` +
+  `<g stroke="#ffd36b" stroke-width="1.4" stroke-linecap="round" stroke-dasharray=".01 3.6"><path class="ch" ${ret} d="M-43-7.6H43M-43 7.6H43"/><path class="cj" ${ret} d="M-41.2-7.6H43M-41.2 7.6H43"/></g></g>` +
+  `<g class="bk" ${ret}><circle cx="30" cy="-23.4" r="5" fill="url(#hr)"/><circle cx="30" cy="-23.4" r="1.1" fill="#ffd0d6"/></g><circle cx="-95.5" cy="1" r="3.5" fill="url(#hw)"/><circle cx="-95.5" cy="1" r=".9" fill="#fff"/>` +
+  `</g></g>`
+
 const fuegoR = azar(56)
 const FUEGOS = [
   { x: 392, y: 300, R: 88, c: 0, d: 0, y0: 480 },
@@ -470,7 +508,27 @@ export function neon(s: Estado, ahoraMs: number): string {
     const trans = vn.total > vn.desde ? (vn.sale ? `<g class="xfo" opacity="0">${f(vn.desde, vn.total)}</g>` : `<g class="xfi">${f(vn.desde, vn.total)}</g>`) : ''
     return f(0, vn.desde) + trans
   }
-  const ventanas = (l: number) => `<g fill="none">${VIDRIOS[l]}${conTransicion((a, b) => luces(l, a, b))}</g>`
+  const cierra = ev === 'compacta'
+  const quedanAOscuras = vn.sale && s.contextoMs === s.eventoMs
+  const tramos = new Map<string, number>()
+  const porCierre = (ini: number, fin: number, f: (vs: V[]) => string) => {
+    const vuelven = !(quedanAOscuras && ini === vn.desde && fin === vn.total)
+    const g = new Map<string, V[]>()
+    for (let i = ini; i < fin; i++) {
+      if (VENT[i]!.l !== 2) continue
+      const k = vuelven ? CIERRE[i]! : CIERRE[i]!.split('|')[0]!
+      g.set(k, [...(g.get(k) ?? []), VENT[i]!])
+    }
+    return [...g]
+      .map(([k, vs]) => {
+        const html = f(vs)
+        if (!html) return ''
+        if (!tramos.has(k)) tramos.set(k, tramos.size)
+        return `<g class="c${tramos.get(k)}">${html}</g>`
+      })
+      .join('')
+  }
+  const ventanas = (l: number) => `<g fill="none">${VIDRIOS[l]}${conTransicion((a, b) => (cierra && l === 2 && (a === 0 || vn.sale) ? porCierre(a, b, vs => trazos(vs, 2, true)) : luces(l, a, b)))}</g>`
 
   const L = unidad(s.limite, 0)
   const LA = unidad(antesL, 0)
@@ -536,6 +594,24 @@ ${tubo('lb', 34, 103, etq.limite, '#35e4ff', '#d6fbff')}${valor(109, s.limite, s
   const tren = ev === 'fugaz' ? `<g clip-path="url(#salida)"><g transform="translate(0 548)"><g class="tr" ${ret}>${TREN}</g></g></g>` : ''
   const rayo = ev === 'rayo' ? `<g class="bo" ${ret}>${RAYO}</g>` : ''
   const nubeLuz = ev === 'rayo' ? `<ellipse class="cf" ${ret} cx="1236" cy="80" rx="320" ry="130" fill="url(#hrayo)"/>` : ''
+  const capa2 = apaga(ventanas(2))
+  const reflejosV = conTransicion((a, b) => (cierra && (a === 0 || vn.sale) ? porCierre(a, b, vs => reflejos(vs, true)) : reflejosVentanas(a, b)))
+  if (cierra) reglas.push(LUZ.map(([col, op], c) => `.k${c},.j${c}{stroke:${col};stroke-opacity:${f1(op)}}.j${c}{stroke-opacity:${f1(op * 0.55)};stroke-width:1.6px}`).join(''))
+  const q = (t: number) => f1((t / 3) * 100)
+  for (const [k, n] of tramos) {
+    const [a, b] = k.split('|').map(Number) as [number, number | undefined]
+    const vuelta = b === undefined ? '' : `${q(b + 0.07)}%{opacity:.75}${q(b + 0.13)}%{opacity:.1}${q(b + 0.22)}%{opacity:.9}${q(b + 0.36)}%{opacity:1}`
+    reglas.push(`.c${n}{animation:c${n} 3s linear ${retraso()} 1 both}@keyframes c${n}{${q(a)}%{opacity:1}${q(a + 0.05)}%{opacity:.35}${q(a + 0.14)}%,${b === undefined ? 100 : q(b)}%{opacity:0}${vuelta}}`)
+  }
+  const zepelin = ev === 'envio' ? dirigible(s.idioma === 'es' ? '¡ENVIADO!' : 'SHIPPED!', ret) : ''
+  if (ev === 'envio')
+    reglas.push(
+      `.dg{opacity:0;animation:dg 3s linear 1 both}@keyframes dg{0%{opacity:0;transform:translate(-20px,6px)}10%{opacity:1}72%{opacity:1}100%{opacity:0;transform:translate(290px,-8px)}}` +
+        `.lo{opacity:0;animation:lo 3s linear 1 both}@keyframes lo{0%,6%{opacity:0}8%{opacity:.9}10%{opacity:.15}13%,100%{opacity:1}}` +
+        `.ch,.cj{animation:ch 3s steps(1) 1 both}.cj{animation-name:cj}@keyframes ch{${MARQUESINA(1)}}@keyframes cj{${MARQUESINA(0)}}` +
+        `.bk{opacity:.15;animation:bk 3s linear 1 both}@keyframes bk{0%,14%,47%,80%{opacity:.15}10%,43%,76%{opacity:1}}` +
+        `.lt{font:800 11px 'Segoe UI',system-ui,sans-serif;letter-spacing:1px;text-anchor:middle}`,
+    )
   const destello = ev === 'rayo' ? `<rect class="fl" ${ret} width="1600" height="1000" fill="#c9b8ff"/>` : ''
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice"><defs>
@@ -574,7 +650,7 @@ ${NUCLEO.map((col, i) => `<linearGradient id="rf${i}" gradientUnits="userSpaceOn
 <g id="fu"><path d="M24 -8L70 -13V-2Z" fill="url(#haz)"/><path d="M-24 0v-16q0-2 2-2h34q2 0 3.4 1.4l6 6.6q2.6.6 2.6 3V0z" fill="#150c24"/><path d="M13 -16h2l5.4 5.8H13z" fill="#4a3a6a" fill-opacity=".6"/><circle cx="23" cy="-7" r="9" fill="url(#hw)"/><circle cx="23.5" cy="-7" r="1.5" fill="#fff"/><circle cx="-23.5" cy="-8" r="6" fill="url(#hr)"/><circle cx="-23.5" cy="-8" r="1.2" fill="#ffc9cf"/></g>
 ${DEFS_LLUVIA}
 <path id="nbd" d="${NUBES_D.join('')}"/>${PATRONES}
-${DEFS_SEGS}
+${DEFS_SEGS}${ev === 'envio' ? DEFS_DIRIGIBLE : ''}
 </defs><style>
 .rn{animation-name:rn;animation-timing-function:linear;animation-iteration-count:infinite}@keyframes rn{to{transform:translate(-166.67px,1000px)}}
 .cu,.cd{animation-timing-function:linear;animation-iteration-count:infinite}.cu{animation-name:cu}.cd{animation-name:cd}
@@ -598,17 +674,17 @@ ${ESQUINA}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 <rect width="1600" height="1000" fill="url(#cielo)"/><ellipse cx="800" cy="700" rx="1050" ry="300" fill="url(#hz)"/><ellipse cx="800" cy="760" rx="800" ry="180" fill="url(#hz)"/>
-${NUBES}${nubeLuz}${destellos}
+${NUBES}${nubeLuz}${destellos}${zepelin}
 <g filter="url(#neb)">${CUERPOS[0]}</g>${ventanas(0)}<rect y="420" width="1600" height="580" fill="url(#bruma)"/>
 ${CUERPOS[1]}${ventanas(1)}<rect y="600" width="1600" height="290" fill="url(#bruma2)"/>
 ${fuegos}${rayo}
 ${capaLluvia(0)}
-${CUERPOS[2]}${apaga(ventanas(2))}
+${CUERPOS[2]}${capa2}
 ${ROJAS.map((p, i) => `<g class="bl" style="${fase(2.2 + i * 0.3, 1, i * 0.7)}"><circle cx="${p[0]}" cy="${p[1]}" r="3"/></g>`).join('')}
 ${apaga(ambiente + CARTELES.map(cartel).join(''))}
 ${RIEL}${apaga(ANDEN)}${tren}
 <path d="M-10 ${SUELO}H1610V${AGUA}H-10Z" fill="#0d0718"/><path d="M-10 ${SUELO}H1610v2.5H-10Z" fill="#251738"/><rect y="${AGUA}" width="1600" height="${1000 - AGUA}" fill="url(#agua)"/>
-<g class="sh" style="${fase(7, 1, 0, 2)}">${apaga(`${reflejoCarteles}${REFLEJO_FAROLES}<g fill="none">${conTransicion(reflejosVentanas)}</g>`)}${HOYUELOS}</g>
+<g class="sh" style="${fase(7, 1, 0, 2)}">${apaga(`${reflejoCarteles}${REFLEJO_FAROLES}<g fill="none">${reflejosV}</g>`)}${HOYUELOS}</g>
 ${PILARES}${ESPUMA}${CALZADA}${trafico}${BARRERA}${POSTES}${apaga(LUCES_FAROL)}
 ${capaLluvia(1)}${capaLluvia(2)}${extras ? conFundido(capaLluvia(3)) : ''}
 ${destello}${indicador}

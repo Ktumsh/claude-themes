@@ -520,6 +520,81 @@ const PUFFS = Array.from({ length: 6 }, (_, i) => ({ b: i % 3, vx: n(-55, 55), v
 const ESQUIRLAS = Array.from({ length: 9 }, () => ({ r: n(1.5, 3), vx: n(-130, 130), vy: n(-120, -40), d: n(0.95, 1.15) }))
 const LLOVIZNA = Array.from({ length: 7 }, (_, i) => ({ x: n(-10, 12), r: n(1, 2.2), d: 0.18 + i * 0.07 }))
 
+// Semilla aparte: sacar valores de azar(97) aquí movería todo lo que se genera después.
+const az = azar(733)
+
+// Ráfaga a ras de suelo: lenguas de nieve con la cabeza a sotavento (izquierda) y la cola larga hacia el viento.
+const SUELO_DE = [gf, gm, gy, gd]
+const lengua = (L: number, h: number) => {
+  const a = L / 2
+  return `M${-a} 0C${f1(-a * 0.62)} ${f1(-h * 0.85)} ${f1(-a * 0.2)} ${f1(-h * 1.05)} ${f1(a * 0.15)} ${f1(-h * 0.72)}C${f1(a * 0.45)} ${f1(-h * 0.46)} ${f1(a * 0.75)} ${f1(-h * 0.3)} ${a} 0C${f1(a * 0.3)} ${f1(h * 0.2)} ${f1(-a * 0.4)} ${f1(h * 0.22)} ${-a} 0Z`
+}
+const V_RAFAGA = 1050
+const CORRIENTES = ([
+  [3, 1560, 520, 40, 420, 2.3, 4], [3, 1420, 420, 30, 380, 2, 40], [2, 1580, 420, 30, 420, 2.2, 3], [2, 1440, 320, 22, 340, 1.9, 26], [1, 1540, 260, 13, 260, 1.7, 2],
+  [2, 640, 400, 28, 460, 1.8, 3], [2, 520, 300, 22, 340, 1.6, 30], [3, 700, 460, 36, 420, 1.7, 6],
+] as const).map(([capa, x, L, h, D, T, o]) => ({ capa, x, y: SUELO_DE[capa]!(x) + o, L, h, D, T, t0: Math.max(0, (1600 - x) / V_RAFAGA) }))
+const CSS_RAFAGA = '.rv{opacity:0;animation-timing-function:linear;animation-iteration-count:1;animation-fill-mode:both}' + CORRIENTES.map(({ capa, x, D, T }, i) => {
+  const g = SUELO_DE[capa]!
+  const kf = [0, 1, 2, 3, 4].map(k => {
+    const t = k / 4
+    const dx = -D * (1 - (1 - t) ** 2.2)
+    const giro = (Math.atan((g(x + dx + 30) - g(x + dx - 30)) / 60) * 60) / Math.PI
+    return `${f1(t * 100)}%{transform:translate(${R(dx)}px,${R(g(x + dx) - g(x))}px) rotate(${R(giro)}deg) scaleX(${f1(0.75 + 0.45 * t)})${k === 0 || k === 4 ? ';opacity:0' : k === 1 ? ';opacity:1' : k === 3 ? ';opacity:.7' : ''}}`
+  }).join('')
+  return `.r${i}{animation-name:r${i};animation-duration:${T}s}@keyframes r${i}{${kf}}`
+}).join('')
+const GRANOS = ([[2, 1460], [3, 1400], [2, 300], [3, 470]] as const).map(([capa, cx]) => ({
+  capa, vx: az.n(-300, -200), vy: az.n(-8, 6), d: Math.min(1.65, (1600 - cx) / V_RAFAGA + 0.15),
+  pts: Array.from({ length: 6 }, () => { const x = cx + az.n(-130, 130); return { x, y: SUELO_DE[capa]!(x) + az.n(2, 14), r: az.n(0.8, 1.8) } }),
+}))
+
+// Trineo de un caballo, de perfil hacia la izquierda; suelo en y=0, ~13 px por metro, reducido a .6 en el suelo lejano.
+const T_X0 = 1435
+const T_X1 = 1140
+const T_DUR = 2.9
+const PIERNAS = {
+  a: [pata([-52, -12], [-53.5, -6.5], [-50, -4], 1), pata([-37.5, -12.5], [-37, -5.5], [-39.5, 0], 1.15), pata([-53.5, -12], [-55, -5.5], [-57, 0], 1.05), pata([-36, -12.5], [-32.5, -6], [-33.8, -2.5], 1.15)],
+  b: [pata([-52, -12], [-53.5, -5.5], [-55.5, 0], 1), pata([-37.5, -12.5], [-34, -6], [-35.3, -2.5], 1.15), pata([-53.5, -12], [-55.5, -6.5], [-52, -4], 1.05), pata([-36, -12.5], [-35.5, -5.5], [-38, 0], 1.15)],
+}
+const pose = (p: string[], c: string) => `<g class="t${c}"><path d="${p[0]}${p[1]}" fill="#0d0d12"/><path d="${p[2]}${p[3]}" fill="#18171e"/></g>`
+const CABALLO =
+  pose(PIERNAS.a, 'A') + pose(PIERNAS.b, 'B') +
+  `<path d="M-51-20.5C-48-19.6-44-19.4-40-19.8C-37.5-20.4-34.8-19.6-34-18C-33.2-16.5-33-15-33.2-13.6C-33.5-12.3-34.1-11.6-35-11.3C-40-11-46-11.1-51-11.5C-53.5-11.8-55.6-12.8-56.6-14.6C-57.6-16.6-58.6-19.6-60-22C-60.8-23.4-61.6-24.3-62.4-24.6C-63.8-23.6-65.4-22-66.8-21.4C-67.8-21.2-68.4-21.9-68.2-22.9C-68-23.8-67.6-24.6-67.2-25.2C-66.4-26.6-65.4-28.2-64.2-29.4C-63.6-30.2-63-30.6-62.4-30.8L-62.3-33.2L-61.2-30.6C-58.6-29.6-56.4-27.4-54.6-24.6C-53.6-22.9-52.4-21.4-51-20.5Z" fill="#18171e"/>` +
+  `<path d="M-33.8-18.3C-31.6-16.8-30.5-12.6-30.9-8.2C-32.3-9.8-33-12.6-33.6-15.6Z" fill="#100f15"/>` +
+  `<path d="M-33.3-16.6C-32.7-15-32.8-13.2-33.6-11.8C-33.2-13.4-33.3-15-33.8-16.4Z" fill="#ffb466" fill-opacity=".55"/>` +
+  `<path d="M-57.6-17C-58.6-20.8-57.8-24.6-55.6-26.6L-54.2-25.4C-56.2-23.4-56.8-20.2-56-16.6Z" fill="#4a2c18"/><g fill="#f0c56e"><circle cx="-57.2" cy="-18.4" r=".55"/><circle cx="-57.4" cy="-21.2" r=".55"/><circle cx="-56.6" cy="-23.8" r=".55"/></g>`
+const PERSONAS =
+  `<path d="M8.6-10.5C8.4-15 9.2-18.4 11.2-19.5C13-20.3 14.6-19 14.8-16L14.8-10.8Z" fill="#14161e"/><circle cx="10.6" cy="-21.8" r="2.1" fill="#14161e"/><path d="M8.4-22.2C8.6-24.8 12.6-25 12.8-22.4Z" fill="#0e1016"/>` +
+  `<path d="M1.5-10.5C1-15 2-19.5 4.5-21.2C6.5-22.4 9.5-22 10.8-20C12.2-17 12-13 12-10.8Z" fill="#1d2130"/><path d="M4.8-21.4C6-21.9 8.4-21.9 9.6-21L9.3-19.8C8-20.5 6-20.4 4.9-20.1Z" fill="#8e2f22"/>` +
+  `<circle cx="6.6" cy="-24" r="2.3" fill="#1d2130"/><path d="M4.4-24.6C3.9-23.4 4.4-22.2 5.3-21.9C4.9-22.8 4.8-23.8 5.2-24.6Z" fill="#e3a46e" fill-opacity=".85"/><path d="M4-24.4C3.8-27.6 9.2-27.9 9.4-24.7C7.6-25.4 5.8-25.4 4-24.4Z" fill="#111318"/>` +
+  `<path d="M4-19.5C1.5-18.5-1-17.8-2.6-17.4L-2.4-16.2C0-16.5 2.8-16.8 5.2-17Z" fill="#1d2130"/>`
+const TRINEO =
+  `<path d="M-66-23.2Q-34-17.6-2.2-17.4L-2.2-16.8Q-34-17-66-22.6Z" fill="#2a1d15" fill-opacity=".9"/><path d="M-19.8-7.6L-52.5-15.4L-52.3-14.5L-19.6-6.8Z" fill="#2a1d15"/>` +
+  CABALLO + PERSONAS +
+  `<path d="M-17-4.5L12-4.5Q14.8-4.8 15-8L15.3-16.5Q15.2-18.3 13.6-18Q11-17.2 10.2-11L-9-10Q-13-10-16-13Q-18.5-16-21-15.8Q-20.8-10.5-19-7.2Q-18.2-4.8-17-4.5Z" fill="url(#tb)"/>` +
+  `<path d="M-9-10L10.2-11L10.3-10.3L-9-9.3Z" fill="#f2b474" fill-opacity=".5"/><path d="M-12.6-1.3h1.1v-3.3h-1.1ZM-.6-1.3h1.1v-3.3h-1.1ZM10.4-1.3h1.1v-3.3h-1.1Z" fill="#241a14"/>` +
+  `<path d="M16.5-1.3L-17-1.3Q-21.6-1.3-22-5Q-22.2-8.6-20.2-10.6L-21.2-11.2Q-23.5-9-23.2-4.8Q-22.6 0-17 0L16.5 0Q17.5 0 17.5-.6Q17.5-1.3 16.5-1.3Z" fill="#2a1f18"/>` +
+  `<path d="M15-16C16-22 16-28 13.5-31.5L13-31C15-27.5 15-22 14.2-16ZM-20.9-15.9L-21.4-18.6L-20.7-18.7L-20.3-16Z" fill="#2a1d15"/>` +
+  [[12.6, -30.6], [-22, -21.4]].map(([x, y]) => `<circle cx="${x! + 0.9}" cy="${y! + 1.8}" r="11" fill="url(#ln)"/><path d="M${x! - 0.4} ${y}h2.6v.9h-2.6ZM${x! - 0.3} ${y! + 3.7}h2.4v.7h-2.4Z" fill="#3a2a18"/><path d="M${x} ${y! + 0.9}h1.8v2.8h-1.8Z" fill="#ffe4a6"/>`).join('')
+const pista = gf
+const KF_TRINEO = Array.from({ length: 15 }, (_, i) => {
+  const t = i / 14
+  const x = T_X0 + (T_X1 - T_X0) * t
+  const giro = (Math.asin((pista(x) - pista(x - 28)) / 28) * 180) / Math.PI
+  return `${f1(t * 100)}%{transform:translate(${f1(x)}px,${f1(pista(x) + 0.6)}px) rotate(${f1(giro)}deg)${i === 0 || i === 14 ? ';opacity:0' : i === 1 || i === 13 ? ';opacity:1' : ''}}`
+}).join('')
+const KF_TROTE = (() => {
+  let a = ''
+  let b = ''
+  for (let i = 0; i <= 18; i++) {
+    a += `${f1((i / 18) * 100)}%{opacity:${i % 2 ? 0 : 1}}`
+    b += `${f1((i / 18) * 100)}%{opacity:${i % 2 ? 1 : 0}}`
+  }
+  return `@keyframes tA{${a}}@keyframes tB{${b}}`
+})()
+const CSS_TRINEO = `.tr{opacity:0;animation:tr ${T_DUR}s linear 1 both}@keyframes tr{${KF_TRINEO}}.tA,.tB{animation-duration:${T_DUR}s;animation-timing-function:steps(1,end);animation-iteration-count:1;animation-fill-mode:both}.tA{animation-name:tA}.tB{animation-name:tB;opacity:0}${KF_TROTE}`
+
 const yTecho = (x: number) => (x < 125 ? 36 - (32 * (x + 14)) / 139 : 4 + (32 * (x - 125)) / 139)
 const nieveTecho = (c: number) => {
   const h = 3 + 19 * c
@@ -695,6 +770,26 @@ export function nevada(s: Estado, ahoraMs: number): string {
     ? sube(2, `<g transform="translate(${R(tipX + 12)} ${R(gy(tipX + 10) + 4)})">${PUFFS.map(p => `<g transform="translate(${p.dx} 0)"><path class="du" fill="url(#pf)" d="${POLVOS[p.b]}" style="--vx:${(p.vx * tam).toFixed(0)}px;--vy:${(p.vy * tam).toFixed(0)}px;--sc:${(p.sc * tam).toFixed(2)};animation-delay:${retraso(p.d)}"/></g>`).join('')}${ESQUIRLAS.map(q => `<circle class="pr" r="${q.r}" style="--vx:${(q.vx * tam).toFixed(0)}px;--vy:${(q.vy * tam).toFixed(0)}px;animation-delay:${retraso(q.d)}"/>`).join('')}</g>`)
     : ''
 
+  if (ev === 'compacta') reglas.push(CSS_RAFAGA)
+  const barrido = (capa: number) => {
+    if (ev !== 'compacta') return ''
+    const lg = (L: number, h: number, x: number, y: number) => `<use href="#lg" transform="translate(${R(x)} ${R(y)}) scale(${R(L / 2)} ${f1(h)})"/>`
+    const hz = (L: number, h: number, x: number, y: number) => `<use href="#hz" transform="translate(${R(x)} ${R(y)}) scale(${R(L / 2)} ${f1(h)})"/>`
+    const lenguas = CORRIENTES.map((k, i) => k.capa !== capa ? '' :
+      `<g transform="translate(${k.x} ${R(k.y)})"><g class="rv r${i}" style="animation-delay:${retraso(k.t0)}">` +
+      hz(k.L * 1.1, k.h * 0.85, k.L * 0.05, -k.h * 0.35) + hz(k.L * 0.6, k.h * 0.6, -k.L * 0.15, -k.h * 0.3) + lg(k.L * 0.85, Math.max(1.4, k.h * 0.08), k.L * 0.04, -k.h * 0.2) + lg(k.L * 0.5, Math.max(1.1, k.h * 0.06), -k.L * 0.15, -k.h * 0.45)  +
+      `</g></g>`).join('')
+    const granos = GRANOS.filter(g => g.capa === capa).map(g => `<g class="pr" style="--vx:${R(g.vx)}px;--vy:${R(g.vy)}px;animation-delay:${retraso(g.d)}">${g.pts.map(q => `<circle cx="${R(q.x)}" cy="${R(q.y)}" r="${q.r}"/>`).join('')}</g>`).join('')
+    return sube(capa, `${capa === 1 ? `<defs><path id="lg" d="${lengua(2, 1)}" fill="url(#rv)"/><rect id="hz" x="-1" y="-1" width="2" height="2" fill="url(#vl)"/><linearGradient id="rv"><stop offset="0" stop-color="#eef3ff" stop-opacity="0"/><stop offset=".25" stop-color="#eef3ff" stop-opacity=".6"/><stop offset=".6" stop-color="#eef3ff" stop-opacity=".3"/><stop offset="1" stop-color="#eef3ff" stop-opacity="0"/></linearGradient><radialGradient id="vl"><stop offset="0" stop-color="#e8eefc" stop-opacity=".6"/><stop offset=".4" stop-color="#e8eefc" stop-opacity=".3"/><stop offset="1" stop-color="#e8eefc" stop-opacity="0"/></radialGradient></defs>` : ''}${lenguas}${granos}`)
+  }
+  if (ev === 'envio') reglas.push(CSS_TRINEO)
+  const trineo = ev === 'envio'
+    ? sube(0, `<defs><linearGradient id="tb"><stop offset="0" stop-color="#a24a28"/><stop offset=".45" stop-color="#5c2519"/><stop offset="1" stop-color="#2e130e"/></linearGradient><radialGradient id="ln"><stop offset="0" stop-color="#ffe2a6" stop-opacity=".85"/><stop offset=".3" stop-color="#ffb35a" stop-opacity=".3"/><stop offset="1" stop-color="#ffb35a" stop-opacity="0"/></radialGradient><radialGradient id="lp"><stop offset="0" stop-color="#ffb066" stop-opacity=".5"/><stop offset=".5" stop-color="#ffb066" stop-opacity=".16"/><stop offset="1" stop-color="#ffb066" stop-opacity="0"/></radialGradient><clipPath id="cpG0"><path d="${SUELOS[0]}"/></clipPath></defs>` +
+        `<g clip-path="url(#cpG0)"><g class="tr" ${ret}><ellipse cx="-10" cy="1" rx="28" ry="5" fill="url(#lp)"/></g></g>` +
+        
+        `<g class="tr" ${ret}><g transform="scale(.6)">${TRINEO.replace('class="tA"', `class="tA" ${ret}`).replace('class="tB"', `class="tB" ${ret}`)}</g></g>`)
+    : ''
+
   const fundeC = enCurso(s.contextoMs, ahoraMs, TEXTO_MS) && pct(s.contexto) !== pct(s.contextoTxt)
   const fundeL = enCurso(s.limiteMs, ahoraMs, TEXTO_MS) && pct(s.limite) !== pct(s.limiteTxt)
   if (fundeC) reglas.push(textoC('xi0', 'opacity:0'), textoC('xo0', 'opacity:1'))
@@ -795,14 +890,14 @@ ${ESQUINA}
 <use href="#sierra" fill="url(#roca0)"/><g clip-path="url(#cpSierra)"><path d="${MANTO}" fill="url(#sierraN)"/><path d="${compactar(ARISTAS)}" fill="#3a4874" fill-opacity=".7"/><path d="${compactar(SOMBRA_SIERRA)}" fill="#0f1738" fill-opacity=".4"/></g>${ventiscas}
 <path d="${BOSQUE_SIERRA}" fill="#18223d"/><rect y="470" width="1600" height="190" fill="url(#br)"/>
 <path d="${LOMAS}" fill="url(#lomas)"/><rect y="560" width="1600" height="100" fill="url(#br)" opacity=".7"/>
-${pinosLej}${sube(0, `<path d="${SUELOS[0]}" fill="url(#su0)"/>`)}<rect y="600" width="1600" height="130" fill="url(#br)" opacity=".6"/>
+${pinosLej}${sube(0, `<path d="${SUELOS[0]}" fill="url(#su0)"/>`)}${trineo}<rect y="600" width="1600" height="130" fill="url(#br)" opacity=".6"/>
 ${coposAtras}
-${pinosMed}${sueloMed}
+${pinosMed}${sueloMed}${barrido(1)}
 ${buho}
-${pinosCer}${aludRama}${sueloCer}
+${pinosCer}${aludRama}${sueloCer}${barrido(2)}
 ${zorro}
 ${sube(2, fuego)}${aludSuelo}
-${sueloFrente}
+${sueloFrente}${barrido(3)}
 ${coposFrente}
 ${rotulo}
 </svg>`
