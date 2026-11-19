@@ -40,7 +40,7 @@ export const TEXTOS: Record<Idioma, Textos> = {
     cerrar: 'Cerrar',
     sinDibujo: (nombre, motivo) => `${nombre}: esta ventana no dibuja fondos (${motivo}).`,
     campos: { tema: 'Tema al iniciar', vidrio: 'Vidrio', banda: 'Banda del chat', animaciones: 'Animaciones', eventos: 'Eventos', indicador: 'Indicador' },
-    ayudas: { tema: 'Qué tema se abre en cada sesión nueva. 🎲 en cada tarjeta lo deja dentro o fuera del azar', vidrio: 'Cuánto empañan la escena los paneles de la app: barra lateral, panel derecho y cuadro de texto', banda: 'Oscurece la escena detrás de la conversación, sin desenfocarla, para leer mejor', animaciones: 'Con No la escena queda quieta, pero sigue reaccionando', eventos: 'Efectos al terminar un turno, hacer commit, push o PR, compactar o fallar una herramienta', indicador: 'CONTEXTO y LÍMITE 5 H en la esquina' },
+    ayudas: { tema: 'Qué tema se abre en cada sesión nueva. 🎲 en cada tarjeta lo deja dentro o fuera del azar', vidrio: 'Cuánto empaña la escena el panel de la conversación', banda: 'Oscurece la escena detrás de la conversación, sin desenfocarla, para leer mejor', animaciones: 'Con No la escena queda quieta, pero sigue reaccionando', eventos: 'Efectos al terminar un turno, hacer commit, push o PR, compactar o fallar una herramienta', indicador: 'CONTEXTO y LÍMITE 5 H en la esquina' },
     valores: { random: 'Al azar', last: 'El último', este: 'Este', fijo: 'Fijo', off: 'Sin', light: 'Ligero', normal: 'Normal', strong: 'Fuerte', si: 'Sí', no: 'No' },
     temas: {
       cordillera: { nombre: 'Cordillera', descripcion: 'La nieve baja por la cordillera con el contexto, la luna y la ventana del refugio se apagan con tu límite y suben andinistas cuando trabajas' },
@@ -77,7 +77,7 @@ export const TEXTOS: Record<Idioma, Textos> = {
     cerrar: 'Close',
     sinDibujo: (nombre, motivo) => `${nombre}: this window doesn't draw backdrops (${motivo}).`,
     campos: { tema: 'Start theme', vidrio: 'Glass', banda: 'Chat band', animaciones: 'Motion', eventos: 'Events', indicador: 'Readout' },
-    ayudas: { tema: 'Which theme opens in each new session. 🎲 on each card keeps it in or out of Random', vidrio: "How much the app's panels frost the scene: sidebar, side pane and prompt box", banda: 'Darkens the scene behind the conversation, without blurring it, so it reads better', animaciones: 'Off keeps the scene still, still reacting to your session', eventos: 'Effects on turn end, commits, pushes and PRs, compaction and tool errors', indicador: 'CONTEXT and 5H LIMIT in the corner' },
+    ayudas: { tema: 'Which theme opens in each new session. 🎲 on each card keeps it in or out of Random', vidrio: "How much the conversation panel frosts the scene", banda: 'Darkens the scene behind the conversation, without blurring it, so it reads better', animaciones: 'Off keeps the scene still, still reacting to your session', eventos: 'Effects on turn end, commits, pushes and PRs, compaction and tool errors', indicador: 'CONTEXT and 5H LIMIT in the corner' },
     valores: { random: 'Random', last: 'Last used', este: 'This one', fijo: 'Fixed', off: 'None', light: 'Light', normal: 'Normal', strong: 'Strong', si: 'On', no: 'Off' },
     temas: {
       cordillera: { nombre: 'Mountains', descripcion: 'The snow creeps down the peaks with your context, the moon and the hut window fade with your limit and climbers head up when Claude works' },
