@@ -26,7 +26,7 @@ const VIDRIOS: Record<Vidrio, { blur: number; opacity: number }> = {
 
 const BANDAS: Record<Banda, number> = { off: 0, light: 0.4, strong: 0.6 }
 
-const AJUSTES: Ajustes = { tema: 'random', vidrio: 'light', banda: 'light', animaciones: true, eventos: true, indicador: true, excluidos: [] }
+const AJUSTES: Ajustes = { tema: 'random', vidrio: 'off', banda: 'light', animaciones: true, eventos: true, indicador: true, excluidos: [] }
 const ajustes = atom({ plugin: 'themes', key: 'ajustes' } as const, AJUSTES)
 let config = AJUSTES
 type Campo = Exclude<keyof Ajustes, 'excluidos'>
