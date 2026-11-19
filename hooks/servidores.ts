@@ -750,7 +750,7 @@ ${velo('M0 0h1600v1000H0z')}
 ${LUZ_FIJA}${lamparas}
 <g transform="${RS}"><g id="ledsR">${leds}</g>${tapa}${PUERTA_SVG}${velo(PUERTA_D)}</g>
 <g transform="${CARRO_M}">${PANTALLA}<g class="xm" opacity="${opMon(w1)}"><ellipse cx="1348" cy="562" rx="76" ry="60" fill="url(#verde)"/><ellipse cx="1340" cy="610" rx="56" ry="12" fill="url(#verde)"/></g>
-${calma(0, `<g clip-path="url(#txt)"><g transform="translate(1317 536)"><g class="tx" style="${fase(72, 6)}">${TEXTO}</g></g></g>`)}<path d="M1317 582h2v2.2h-2z" fill="#86ffb5"/><path class="cu" d="M1321 581.6h3.2v3h-3.2z" fill="#86ffb5"/></g>
+${calma(0, `<g clip-path="url(#txt)"><g transform="translate(1317 536)"><g class="tx" style="${fase(72, 6)}">${TEXTO}</g></g></g>`)}<path d="M1317 582h2v2.2h-2z" fill="#86ffb5"/><path class="cu" style="animation-delay:${enFase(ahoraMs, 1.1)}" d="M1321 581.6h3.2v3h-3.2z" fill="#86ffb5"/></g>
 ${clawd}${evento}
 ${indicador}
 </svg>`

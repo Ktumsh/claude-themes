@@ -73,7 +73,7 @@ export const VELOCIDAD = 70
 
 // Retardo anclado al reloj: un bucle de `ciclo` s queda en la misma fase aunque la escena se redibuje.
 export const enFase = (ahoraMs: number, ciclo: number, extra = 0) => `-${((ahoraMs / 1000 + extra) % ciclo).toFixed(2)}s`
-const CICLOS: [string, number, number?][] = [['kw1', 0.5], ['kw2', 0.5, 0.25], ['kr', 6.4], ['kb3', 2.8], ['kro', 2.6], ['kp', 2.6], ['kgo', 0.62]]
+const CICLOS: [string, number, number?][] = [['kw1', 0.5], ['kw2', 0.5, 0.25], ['kr', 6.4], ['kb3', 2.8], ['kro', 2.6], ['kp', 2.6]]
 export const fasesClawd = (ahoraMs: number) => CICLOS.map(([c, ciclo, extra]) => `svg .${c}{animation-delay:${enFase(ahoraMs, ciclo, extra)}}`).join('')
 
 export const CHISPAS_K = [[-26, -18], [-12, -30], [6, -34], [22, -24], [30, -8]] as const

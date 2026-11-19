@@ -703,7 +703,7 @@ function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: stri
     if (!entra && !sale && i >= s.ayudantes) return ''
     const p = entra ? paseo(`kae${i}`, fuera, est, s.ayudantesMs, ahoraMs, i * 0.6) : sale ? paseo(`kas${i}`, est, fuera, s.ayudantesMs, ahoraMs, i * 0.3) : null
     if (sale && !p?.vivo) return ''
-    const suyo = `<g transform="translate(17.3 -11.5) scale(.72)">${farol(0.6, ` style="animation-duration:${(1.1 + i * 0.23).toFixed(2)}s;animation-delay:${-i * 0.4}s"`)}</g>`
+    const suyo = `<g transform="translate(17.3 -11.5) scale(.72)">${farol(0.6, ` style="animation-duration:${(1.1 + i * 0.23).toFixed(2)}s;animation-delay:${enFase(ahoraMs, 2 * (1.1 + i * 0.23), i * 0.4)}"`)}</g>`
     if (p?.vivo) {
       reglas.push(p.css)
       return figura(sale ? fuera : est, `${escala(UA, sombra())}${evento(escala(UA, sprite({ anda: p.restante, mira: sale ? 1 : -1 })) + suyo, true)}`, entra ? `kae${i}` : `kas${i}`)

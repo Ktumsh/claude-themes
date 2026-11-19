@@ -496,13 +496,14 @@ const DEFS_PARAGUAS =
   `<g id="kpa"><path d="M-.18-13.6h.36V.4h-.36z" fill="#9a90b8"/><path d="M-.32.2h.64v1.4a1.1 1.1 0 0 1-2.2 0v-.5h.6v.5a.5.5 0 0 0 1 0z" fill="#3b2418"/></g>` +
   `<g id="kpd"><path d="M-10 4.2C-9.6 1.2-5.4-.2 0-.2S9.6 1.2 10 4.2Q7.6 3.2 5 4Q2.5 3 0 3.9Q-2.5 3-5 4Q-7.6 3.2-10 4.2Z"/><path d="M0-.2L-5 4M0-.2V3.9M0-.2L5 4" stroke="#fff" stroke-opacity=".25" stroke-width=".14" fill="none"/><path d="M-8.6 2.4C-7 .9-4.4.3-1.8.3C-4.4 1-6.6 1.6-8.6 2.4Z" fill="#fff" fill-opacity=".55"/></g>` +
   `<g id="kpf"><use href="#kpa"/><use href="#kpd" fill="url(#kpu)" transform="translate(0 -12.6)scale(.09 2.3)"/></g>`
-const GOTAS = `<g class="kps" opacity="0" fill="none" stroke="#e4ddff" stroke-width=".22" stroke-linecap="round">${[[-6.6, 1.4, 0, 0.62], [-2.2, 0.1, 0.27, 0.7], [2.7, 0.3, 0.5, 0.58], [7, 1.8, 0.13, 0.75]].map(([x, y, d, t]) => `<g transform="translate(${x} ${y})"><path class="kgo" style="animation-delay:-${d}s;animation-duration:${t}s" d="M-.5-.1l-.6-.8M.5-.1l.6-.8M0-.3v-1"/></g>`).join('')}</g>`
+const GOTAS_T = [[0, 0.62], [0.27, 0.7], [0.5, 0.58], [0.13, 0.75]] as const
+const GOTAS = `<g class="kps" opacity="0" fill="none" stroke="#e4ddff" stroke-width=".22" stroke-linecap="round">${[[-6.6, 1.4, 0, 0.62], [-2.2, 0.1, 0.27, 0.7], [2.7, 0.3, 0.5, 0.58], [7, 1.8, 0.13, 0.75]].map(([x, y], k) => `<g transform="translate(${x} ${y})"><path class="kgo kg${k}" d="M-.5-.1l-.6-.8M.5-.1l.6-.8M0-.3v-1"/></g>`).join('')}</g>`
 const mano = (g: string, c: string) => `<g class="${g}" opacity="0" transform="translate(16.4 5)rotate(-22)"><use href="#kpa"/><g transform="translate(0 -12.6)"><g class="${c}" transform="scale(.09 2.3)"><use href="#kpd" fill="url(#kpu)"/></g>${g === 'kpm' ? GOTAS : ''}</g></g>`
 const abierto = (col: string) => `<g transform="translate(16.4 5)rotate(-22)"><use href="#kpa"/><use href="#kpd" y="-12.6" fill="${col}" fill-opacity=".42"/></g>`
 const apoyado = (clase = '') => `<g${clase ? ` class="${clase}"` : ''} transform="translate(1330 752)rotate(-170)scale(${U})"><use href="#kpf"/></g>`
 const CSS_TAREA =
   TAREA.css +
-  `.ktm .kw1,.ktm .kw2{animation-duration:.3s}.ktm .kw2{animation-delay:-.15s}` +
+  `.ktm .kw1,.ktm .kw2{animation-duration:.3s}` +
   `.kpl{animation:kpl ${D_TAREA}s linear infinite}@keyframes kpl{0%,5%{transform:${APOYADO}}9%{opacity:1;transform:${EN_MANO}}9.1%,76.9%{opacity:0}77%{opacity:1;transform:${EN_MANO}}81%,100%{transform:${APOYADO}}}` +
   `.kpm{animation:kpm ${D_TAREA}s steps(1) infinite}@keyframes kpm{0%{opacity:0}9.05%{opacity:1}77%,100%{opacity:0}}` +
   `.kpc{animation:kpc ${D_TAREA}s ease-in-out infinite}@keyframes kpc{0%,10%{transform:${CERRADO}}16%,69%{transform:none}75%,100%{transform:${CERRADO}}}` +
@@ -538,7 +539,7 @@ const REFLEJO_PASARELA = `<path d="${PILAS_PAS.map(x => `M${x - 10} 951h20l-3 44
 
 
 function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: string[]) {
-  reglas.push(CLAWD_CSS)
+  reglas.push(CLAWD_CSS, `.ktm .kw1{animation-delay:${enFase(ahoraMs, 0.3)}}.ktm .kw2{animation-delay:${enFase(ahoraMs, 0.3, 0.15)}}`, GOTAS_T.map(([d, t], k) => `.kgo.kg${k}{animation-duration:${t}s;animation-delay:${enFase(ahoraMs, t, d)}}`).join(''))
   const retEv = retrasoEvento(s, ahoraMs)
   const evento = (html: string, ayudante = false) => {
     if (ev === 'cometa' || ev === 'envio') {

@@ -147,12 +147,13 @@ All tools live in `tools/` and use Chrome or Edge through `puppeteer-core`. They
 | `npm run sheet -- <id>` | Contact sheet `out/sheet-<id>.png`: 5/45/90 %, working, no data, the three events, 1200x1000, 2400x900 |
 | `npm run sheet -- <id> --transition` | Six frames of context 10 to 80 and limit 20 to 90 |
 | `npm run loops` | Finds infinite animations that jump when the cycle restarts. Exit 1 unless the animation is listed in `tools/loops-allow.json` |
+| `npm run phases` | Renders each state twice, 1.234 s apart, and fails if an infinite animation restarts instead of moving on: every redraw of the backdrop (a state change, an event) must land on the same phase. Use `relojFase` or `enFase` from `hooks/clawd.ts` for every loop |
 | `npm run miniaturas -- <id\|all>` | Renders each scene (mid state, centered 520x180 crop) as a JPEG inside an SVG and rewrites `hooks/miniaturas.ts`. Run it after changing a theme's look |
 | `npm run perf -- <id>:medio <id>:trabajando <id>:transicion` | Thread cost per second, layers and layer area. Fails only if the main thread is over 10 ms/s; layers and area only warn. Add `--no-fail` to only print, `--band` to measure with the chat band |
 
 Look at every capture at real size, or at 1:1 crops, never at a small mosaic. Fix what looks wrong: contrast, overlaps with the indicator, cuts at the edges, things under the chat column. Freeze the events at two or three times and confirm they show. Check the transition frames: smooth, and nothing out of place in the first frames (for example, particles outside their zone).
 
-CI runs `typecheck`, `scan`, `loops` and the plugin tests on every push and pull request. `render`, `sheet` and `perf` are for you and for the screenshots you attach.
+CI runs `typecheck`, `scan`, `loops`, `phases` and the plugin tests on every push and pull request. `render`, `sheet` and `perf` are for you and for the screenshots you attach.
 
 ## The pull request
 
@@ -181,6 +182,6 @@ Este repositorio es un mod de Claude Code con diecisiete fondos SVG animados que
 - **Clawd** es la única excepción a "sin marcas ni logos": se dibuja tal como lo dibuja Anthropic (`hooks/clawd.ts`).
 - **Reglas visuales:** nada flota, nada de patrones regulares, formas naturales, eventos con origen y destino físicos, paleta oscura, lo importante lejos del centro y del borde inferior, escena recortada por la app.
 - **Presupuesto:** hilo principal 10 ms/s o menos; capas y área son solo advertencias informativas.
-- **Verificar:** `npm run typecheck`, `npm test`, `npm run scan`, `npm run loops`, `npm run sheet -- <id>` (y `--transition`), `npm run perf -- <id>:medio <id>:trabajando <id>:transicion`. Mira las capturas a tamaño real.
+- **Verificar:** `npm run typecheck`, `npm test`, `npm run scan`, `npm run loops`, `npm run phases` (ningún bucle se reinicia al redibujar), `npm run sheet -- <id>` (y `--transition`), `npm run perf -- <id>:medio <id>:trabajando <id>:transicion`. Mira las capturas a tamaño real.
 - **PR:** usa la plantilla; adjunta la hoja de contacto, la transición y la medición de rendimiento.
 - **Releases:** cada versión es un tag anotado `vX.Y.Z` en `main` con su GitHub Release, y la versión de `package.json` y `.claude-plugin/plugin.json` coincide. Las notas van siempre en inglés y español: primero `## English`, luego `## Español`, con el mismo contenido.
