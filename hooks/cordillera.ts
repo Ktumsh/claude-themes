@@ -1,4 +1,4 @@
-import { CLAWD_CSS, CLAWD_DEFS, CSS_AYUDA, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, CSS_TROPIEZO, DEFS_FIESTA, DEFS_SUENO, escala, faseAlParar, figura, paseo, recorrido, retrasoTarea, sombra, sprite, zetas } from './clawd.ts'
+import { CLAWD_CSS, CLAWD_DEFS, CSS_AYUDA, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, CSS_TROPIEZO, DEFS_FIESTA, DEFS_SUENO, enFase, escala, faseAlParar, figura, paseo, recorrido, retrasoTarea, sombra, sprite, zetas } from './clawd.ts'
 import { azar, enCurso, enTarea, transcurrido, esquina, etiquetas, eventoVigente, mezcla, muestreada, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, unionItems, type Estado } from './comun.ts'
 
 const { n, r } = azar(19)
@@ -290,7 +290,7 @@ function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: stri
       reglas.push(p.css)
       return figura(sale ? fuera : est, `${escala(UA, sombra())}${evento(escala(UA, sprite({ anda: p.restante, mira: sale ? -1 : 1 })), true)}`, entra ? `kae${i}` : `kas${i}`)
     }
-    const bob = `<g class="kay" style="animation-delay:${(-i * 0.55).toFixed(2)}s">${escala(UA, sprite({ mira: -mira }))}</g>`
+    const bob = `<g class="kay" style="animation-delay:${enFase(ahoraMs, 3.2, i * 0.55)}">${escala(UA, sprite({ mira: -mira }))}</g>`
     return figura(est, `${escala(UA, sombra())}${evento(bob, true)}`)
   }).join('')
   if (s.ayudantes > 0) reglas.push(CSS_AYUDA)

@@ -71,6 +71,11 @@ export const faseAlParar = (s: Estado, dur: number) => (((s.tareaMs - s.tareaAnt
 
 export const VELOCIDAD = 70
 
+// Retardo anclado al reloj: un bucle de `ciclo` s queda en la misma fase aunque la escena se redibuje.
+export const enFase = (ahoraMs: number, ciclo: number, extra = 0) => `-${((ahoraMs / 1000 + extra) % ciclo).toFixed(2)}s`
+const CICLOS: [string, number, number?][] = [['kw1', 0.5], ['kw2', 0.5, 0.25], ['kr', 6.4], ['kb3', 2.8], ['kro', 2.6], ['kp', 2.6], ['kgo', 0.62]]
+export const fasesClawd = (ahoraMs: number) => CICLOS.map(([c, ciclo, extra]) => `svg .${c}{animation-delay:${enFase(ahoraMs, ciclo, extra)}}`).join('')
+
 export const CHISPAS_K = [[-26, -18], [-12, -30], [6, -34], [22, -24], [30, -8]] as const
 export const CSS_AYUDA = `.kay{animation:kay 1.6s ease-in-out infinite alternate}@keyframes kay{from{transform:translateY(0)}to{transform:translateY(-4px)}}`
 export const GLOBO = `<g transform="translate(-6 -6)"><path d="M0 0h7v3H5v1H4V3H0z" fill="#e9eefb" fill-opacity=".9"/><path d="M1 1h1v1H1zm2 0h1v1H3zm2 0h1v1H5z" class="kb3" fill="#3a4466"/></g>`

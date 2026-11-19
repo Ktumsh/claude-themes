@@ -48,3 +48,11 @@ test('la escena reacciona a la espera, a la inactividad y a los subagentes', () 
   const salen = siguiente(siguiente(siguiente(juntos, t + 60_000, { ayudantes: 2 }), t + 60_001, { ayudantes: 1 }), t + 60_002, { ayudantes: 0 })
   for (const i of [0, 1, 2]) expect(nevada(salen, t + 60_500)).toContain(`kas${i}`)
 })
+
+test('los bucles de los ayudantes siguen el reloj aunque la escena se redibuje', () => {
+  const base = siguiente(siguiente(ESTADO_INICIAL, 0, { contexto: 45, limite: 50 }), 0, { ayudantes: 1 })
+  const retardo = (t: number) => Number(/class="kay" style="animation-delay:(-[\d.]+)s/.exec(nevada(base, t))?.[1])
+  const a = retardo(60_000)
+  const b = retardo(61_000)
+  expect(((a - b + 3.2) % 3.2).toFixed(2)).toBe('1.00')
+})

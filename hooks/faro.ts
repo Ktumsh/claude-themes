@@ -1,4 +1,4 @@
-import { CHISPAS_K, CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, DEFS_FIESTA, DEFS_SUENO, escala, faseAlParar, figura, GLOBO, paseo, recorrido, retrasoTarea, sombra, sprite, VELOCIDAD, zetas } from './clawd.ts'
+import { CHISPAS_K, CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, DEFS_FIESTA, DEFS_SUENO, enFase, escala, faseAlParar, figura, GLOBO, paseo, recorrido, retrasoTarea, sombra, sprite, VELOCIDAD, zetas } from './clawd.ts'
 import { azar, enCurso, enTarea, esquina, etiquetas, eventoVigente, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, transcurrido, unidad, unionItems, type Estado } from './comun.ts'
 
 const { r, n } = azar(7331)
@@ -512,7 +512,7 @@ function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: stri
       return figura(sale ? camino[0]! : est, `${escala(UA, sombra())}${evento(escala(UA, andante(p.restante - p.espera, p.espera, sale ? 1 : -1) + LATA), true)}`, entra ? `kae${i}` : `kas${i}`)
     }
     reglas.push(CSS_RESPIRA)
-    return figura(est, `${escala(UA, sombra())}${evento(escala(UA, `<g class="kr" style="transform-origin:8.5px 10px;animation-delay:${(-i * 1.1).toFixed(1)}s">${sprite({ mira: 1 })}</g>${LATA}`), true)}`)
+    return figura(est, `${escala(UA, sombra())}${evento(escala(UA, `<g class="kr" style="transform-origin:8.5px 10px;animation-delay:${enFase(ahoraMs, 6.4, i * 1.1)}">${sprite({ mira: 1 })}</g>${LATA}`), true)}`)
   }).join('')
 
   return `${principal}${ayudantes}`

@@ -2,6 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, Timer } from 'claude-code'
 
 import type { Ajustes, Banda, Vidrio } from '../types/index.d.ts'
+import { fasesClawd } from './clawd.ts'
 import { banda, ESTADO_INICIAL, EVENTO_MS, normalizar, siguiente, type Cambios, type Evento, type Idioma } from './comun.ts'
 import { MINIATURAS } from './miniaturas.ts'
 import { TEMAS } from './temas.ts'
@@ -90,7 +91,7 @@ function programarInactivo($: EngineInterface) {
 }
 
 const esperas = new Set<string>()
-let modoAuto = false
+const pedidas = new Set<string>()
 const activos = new Set<string>()
 const contar = ($: EngineInterface) => cambiar($, { ayudantes: Math.min(3, activos.size) })
 const VIVOS: readonly string[] = ['pending', 'running', 'waiting']
@@ -189,6 +190,7 @@ export const register: Register = (on, options) => {
     await update($, eligiendo, () => false)
     dormir?.cancel()
     esperas.clear()
+    pedidas.clear()
     await cambiar($, { trabajando: true, inactivo: false, espera: false })
     return next(e)
   })
@@ -199,6 +201,7 @@ export const register: Register = (on, options) => {
       return next(e)
     }
     esperas.clear()
+    pedidas.clear()
     await cambiar($, { ...(await medida($)), trabajando: false, espera: false, evento: 'fugaz' })
     programarApagado($)
     programarInactivo($)
@@ -207,12 +210,16 @@ export const register: Register = (on, options) => {
 
   on('tool.check', async ($, e, next) => {
     const res = await next(e)
-    // En modo auto el clasificador resuelve casi todos los ask: no es una espera de la persona.
-    if (e.tool_use_id !== undefined && e.approver === 'person' && res.decision === 'ask' && !modoAuto) {
-      esperas.add(e.tool_use_id)
-      await cambiar($, { espera: true })
-    }
+    if (e.tool_use_id !== undefined && e.approver === 'person' && res.decision === 'ask') pedidas.add(e.tool_use_id)
     return res
+  })
+
+  // Un ask solo es espera cuando el diálogo llega a mostrarse: el modo auto y las reglas resuelven muchos antes.
+  on('classic.PermissionRequest', async ($, e, next) => {
+    for (const id of pedidas) esperas.add(id)
+    pedidas.clear()
+    if (esperas.size > 0) await cambiar($, { espera: true })
+    return next(e)
   })
 
   on('agent.spawn', async ($, e, next) => {
@@ -234,6 +241,7 @@ export const register: Register = (on, options) => {
     try {
       res = await next(e)
     } finally {
+      pedidas.delete(id)
       if (esperas.delete(id)) await cambiar($, { espera: esperas.size > 0 })
     }
     if (e.tool === 'Agent' && !res.isError) {
@@ -267,7 +275,6 @@ export const register: Register = (on, options) => {
   }
 
   on('ui.render', { component: 'SessionMode' }, async ($, e, next) => {
-    modoAuto = e.props.modes.some(m => /auto/i.test(m))
     if (e.surface !== 'desktop') return next(e)
     const { Box, Button, Text } = $.ui.resolve(e)
     const id = await read($, actual)
@@ -489,9 +496,10 @@ export const register: Register = (on, options) => {
     const { Svg } = $.ui.resolve(e)
     const i = await idioma($, options.language)
     const aj = normalizarAjustes(await read($, ajustes))
-    const reglas = (aj.animaciones ? '' : '*{animation:none!important}') + (aj.indicador ? '' : '.ind{display:none}')
+    const ahora = await $.clock.now()
+    const reglas = (aj.animaciones ? '' : '*{animation:none!important}') + (aj.indicador ? '' : '.ind{display:none}') + (aj.clawd ? fasesClawd(ahora) : '')
     const capa = e.surface === 'desktop' ? banda(tema.muestra[0], BANDAS[aj.banda]) : ''
-    const svg = tema.escena({ ...(await leer($)), idioma: i, clawd: aj.clawd }, await $.clock.now()).replace('</style>', `${reglas}</style>`)
+    const svg = tema.escena({ ...(await leer($)), idioma: i, clawd: aj.clawd }, ahora).replace('</style>', `${reglas}</style>`)
     const source = capa === '' ? svg : svg.replace(/<\/svg>\s*$/, `${capa}</svg>`)
     return Svg({ source, alt: textoTema(i, e.props.scene)?.descripcion ?? '', isInteractive: true })
   })
