@@ -357,16 +357,15 @@ export const register: Register = (on, options) => {
     const id = await read($, actual)
     const i = await idioma($, options.language)
     const t = TEXTOS[i]
-    const ids = [...Object.keys(TEMAS), ORIGINAL]
+    const ids = [ORIGINAL, ...Object.keys(TEMAS)]
     const tarjeta = (n: string, k: number) => {
       const nombre = textoTema(i, n)?.nombre ?? n
       const miniatura = MINIATURAS[n]
-      const tecla = n === ORIGINAL ? '0' : k < 9 ? String(k + 1) : undefined
+      const tecla = n === ORIGINAL ? '0' : k <= 9 ? String(k) : undefined
       return Box({
         key: `c-${n}`,
         flexDirection: 'column',
         gap: 'xs',
-        width: 112,
         children: [
           ...(Svg && miniatura ? [Svg({ source: miniatura, alt: nombre, width: 112, height: 39 })] : []),
           Button({ key: `sel-${n}`, label: `${nombre}${n === id ? ' ✓' : ''}`, ...(tecla ? { hotkey: tecla } : {}), variant: n === id ? 'primary' : 'secondary', onPress: () => {} }),
