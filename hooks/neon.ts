@@ -4,6 +4,7 @@ import { azar, enCurso, enTarea, esquina, etiquetas, eventoVigente, mezcla, msTr
 const SUELO = 885
 const AGUA = 897
 const f1 = (v: number) => Math.round(v * 10) / 10
+const f2 = (v: number) => Math.round(v * 100) / 100
 const lado = (x: number) => Math.min(1, Math.max(0, (Math.abs(x - 800) - 350) / 250))
 
 type Estilo = { e: 0 | 1 | 2; gx: number; gy: number; ww: number; wh: number }
@@ -479,7 +480,15 @@ const MIRADOR: P = [1368, 795]
 const D_TAREA = 9.6
 const TAREA = recorrido('kt', [[0, ...REFUGIO, 1], [0.18, ...REFUGIO, 1], [0.29, ...MIRADOR, 1], [0.31, ...MIRADOR, -1], [0.42, ...MIRADOR, -1], [0.445, 1362, 795, -1], [0.55, 1362, 795, -1], [0.66, ...REFUGIO, -1], [0.68, ...REFUGIO, 1], [0.87, ...REFUGIO, -1], [0.96, ...REFUGIO, 1], [1, ...REFUGIO, 1]], D_TAREA)
 const EN_MANO = `translate(${f1(REFUGIO[0] + 7.9 * U)}px,${REFUGIO[1] - 5 * U}px) rotate(-22deg) scale(${U})`
-const APOYADO = `translate(1330px,752px) rotate(-170deg) scale(${U})`
+const POSE_MANO = [REFUGIO[0] + 7.9 * U, REFUGIO[1] - 5 * U, -22]
+const POSE_APOYO = [1330, 752, -170]
+const pose = (a: number[], b: number[], u: number) => `translate(${f1(a[0]! + (b[0]! - a[0]!) * u)}px,${f1(a[1]! + (b[1]! - a[1]!) * u)}px) rotate(${f1(a[2]! + (b[2]! - a[2]!) * u)}deg) scale(${U})`
+const APOYADO = pose(POSE_APOYO, POSE_APOYO, 0)
+// Apertura del dosel según la fase de la tarea (misma forma que .kpc, con suavizado aproximado).
+const apertura = (f: number) => {
+  const u = f < 0.1 || f >= 0.75 ? 0 : f < 0.16 ? (f - 0.1) / 0.06 : f < 0.69 ? 1 : 1 - (f - 0.69) / 0.06
+  return u * u * (3 - 2 * u)
+}
 const CERRADO = 'scale(.09,2.3)'
 const DEFS_PARAGUAS =
   `<linearGradient id="kpu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eaf8ff" stop-opacity=".62"/><stop offset=".65" stop-color="#c9bcff" stop-opacity=".28"/><stop offset="1" stop-color="#ff9fdc" stop-opacity=".5"/></linearGradient>` +
@@ -523,8 +532,8 @@ const PASARELA =
   `<path d="M950 789L858 885H886L950 818z" fill="#0d0718"/><path d="M950 754L854 850v3L950 757z" fill="#2a1f40"/><path d="M950 754h690v3H950zM950 771h690v1.6H950z${BARROTES}" fill="#2a1f40"/><path d="M950 754h690v.9H950z" fill="#ff8fd0" fill-opacity=".3"/>` +
   `<path d="M1238 724h96v65h-96z" fill="#120a22" fill-opacity=".82"/><path d="M1300 732h28v50h-28z" fill="url(#kad)"/><path d="M1262 724h7l-20 65h-7z" fill="#fff" fill-opacity=".05"/><path d="M1235 721h3.2v68h-3.2zM1332 721h3.2v68h-3.2z" fill="#3a2c58"/>` +
   `<path d="M950 789H1640V801H950z" fill="url(#metal)"/><path d="M950 801H1640V818H950z" fill="#0d0718"/><path d="M950 801h690v1.2H950z" fill="#3a2c58"/>` +
-  PILAS_PAS.map(x => `<path d="M${x - 16} 818h32l-6 7h-20z" fill="#0b0614"/><path d="M${x - 9} 825h18l1.5 125h-21z" fill="url(#pil)"/>`).join('') +
-  `<path d="${PILAS_PAS.map(x => `M${x - 18} 950.5h12m5 0h20`).join('')}" stroke="#8a78c0" stroke-opacity=".25" stroke-width="1.2"/>` +
+  PILAS_PAS.map(x => `<path d="M${x - 16} 818h32l-6 7h-20z" fill="#0b0614"/><path d="M${x - 9} 825h18l1.5 149h-21z" fill="url(#pil)"/>`).join('') +
+  `<path d="${PILAS_PAS.map(x => `M${x - 18} 974.5h12m5 0h20`).join('')}" stroke="#8a78c0" stroke-opacity=".25" stroke-width="1.2"/>` +
   `<path d="M1281 724L1256 789H1318L1293 724z" fill="url(#conog)"/><ellipse cx="1287" cy="795" rx="40" ry="6" fill="url(#hl)" opacity=".3"/>` +
   `<path d="M1222 712h128l-3 11h-122z" fill="url(#placa)"/><path d="M1222 712h128v1.2h-128z" fill="#ff8fd0" fill-opacity=".35"/><path d="M1281 722h12v2h-12z" fill="#fff6e0"/>`
 const NEON_PASARELA = `<g fill="none"><path d="M1228 721.5h116M950 807H1640" stroke="#ff4fb4" stroke-opacity=".18" stroke-width="5"/><path d="M1228 721.5h116M950 807H1640" stroke="#ff8fd0" stroke-opacity=".6" stroke-width="1.2"/></g>`
@@ -556,15 +565,24 @@ function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: stri
   const vuelta = !tarea && s.tareaMs > 0 ? paseo('kv', TAREA.lugar(fase), REFUGIO, s.tareaMs, ahoraMs) : null
   const total = vuelta ? vuelta.dur + 1.2 : 0
   const guarda = !!vuelta && fase >= 0.09 && fase < 0.77 && enCurso(s.tareaMs, ahoraMs, total * 1000)
+  const t = transcurrido(s.tareaMs, ahoraMs) / 1000
+  const anim = (n: string, dur: number) => `.${n}{animation:${n} ${dur.toFixed(2)}s linear -${t.toFixed(2)}s 1 both}`
+  // Cortada mientras el paraguas va o vuelve del poste: termina el viaje hacia el poste desde donde estaba.
+  const ida = fase >= 0.05 && fase < 0.09
+  const vuelo = !!vuelta && (ida || (fase >= 0.77 && fase < 0.81))
+  if (vuelo) {
+    const u = ida ? (fase - 0.05) / 0.04 : (fase - 0.77) / 0.04
+    const dur = Math.max(0.05, (ida ? u : 1 - u) * 0.04 * D_TAREA)
+    if (t < dur) reglas.push(`${anim('kvl', dur)}@keyframes kvl{from{transform:${ida ? pose(POSE_APOYO, POSE_MANO, u) : pose(POSE_MANO, POSE_APOYO, u)}}to{transform:${APOYADO}}}`)
+  }
   let enMano = ''
   if (vuelta && guarda) {
     const pc = (t: number) => +((t / total) * 100).toFixed(1)
     const a = pc(vuelta.dur + 0.7)
     const b = pc(vuelta.dur + 0.75)
-    const anim = (n: string) => `.${n}{animation:${n} ${total.toFixed(2)}s linear -${(transcurrido(s.tareaMs, ahoraMs) / 1000).toFixed(2)}s 1 both}`
     reglas.push(
-      `${anim('kvm')}@keyframes kvm{0%,${a}%{opacity:1}${b}%,100%{opacity:0}}${anim('kvl')}@keyframes kvl{0%,${a}%{opacity:0;transform:${EN_MANO}}${b}%{opacity:1}100%{transform:${APOYADO}}}` +
-        (fase >= 0.13 && fase < 0.72 ? `${anim('kvc')}@keyframes kvc{0%,${pc(vuelta.dur)}%{transform:none}${pc(vuelta.dur + 0.55)}%,100%{transform:${CERRADO}}}` : ''),
+      `${anim('kvm', total)}@keyframes kvm{0%,${a}%{opacity:1}${b}%,100%{opacity:0}}${anim('kvl', total)}@keyframes kvl{0%,${a}%{opacity:0;transform:${EN_MANO}}${b}%{opacity:1}100%{transform:${APOYADO}}}` +
+        (apertura(fase) > 0 ? `${anim('kvc', total)}@keyframes kvc{0%,${pc(vuelta.dur)}%{transform:scale(${f2(0.09 + 0.91 * apertura(fase))},${f2(2.3 - 1.3 * apertura(fase))})}${pc(vuelta.dur + 0.55)}%,100%{transform:${CERRADO}}}` : ''),
     )
     enMano = mano('kvm', 'kvc')
   }
@@ -574,7 +592,7 @@ function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: stri
     principal = `<g transform="translate(${REFUGIO[0]} ${REFUGIO[1]})"><g class="kt">${escala(U, sombra())}${evento(escala(U, cuerpo))}</g></g>${apoyado('kpl')}`
   } else if (vuelta?.vivo) {
     reglas.push(vuelta.css)
-    principal = figura(REFUGIO, `${escala(U, sombra())}${evento(escala(U, sprite({ anda: vuelta.restante, mira: TAREA.lugar(fase)[0] < REFUGIO[0] ? 1 : -1 }) + enMano))}`, 'kv') + apoyado(guarda ? 'kvl' : '')
+    principal = figura(REFUGIO, `${escala(U, sombra())}${evento(escala(U, sprite({ anda: vuelta.restante, mira: TAREA.lugar(fase)[0] < REFUGIO[0] ? 1 : -1 }) + enMano))}`, 'kv') + apoyado(guarda || vuelo ? 'kvl' : '')
   } else {
     const ojos = s.inactivo ? 'cerrados' : 'abiertos'
     if (enCurso(s.inactivoMs, ahoraMs, 900)) reglas.push(pasada(s.inactivoMs, ahoraMs, 900)('ksi', `transform:translate(0px,${s.inactivo ? 0 : 1}px)`))
@@ -583,7 +601,7 @@ function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: stri
     const respira = s.inactivo || s.espera ? cuerpo : `<g class="kr" style="transform-origin:8.5px 10px">${cuerpo}</g>`
     const globo = s.espera ? `<g transform="translate(-6 -6)"><path d="M0 0h7v3H5v1H4V3H0z" fill="#e9eefb" fill-opacity=".9"/><path d="M1 1h1v1H1zm2 0h1v1H3zm2 0h1v1H5z" class="kb3" fill="#3a4466"/></g>` : ''
     const patas = s.inactivo && !enCurso(s.inactivoMs, ahoraMs, 900) ? '' : '<use href="#k1"/>'
-    principal = figura(REFUGIO, `${escala(U, sombra())}${evento(escala(U, `${patas}${respira}${enMano}${globo}${s.inactivo ? zetas(-((ahoraMs - s.inactivoMs) / 1000)) : ''}`))}`) + apoyado(guarda ? 'kvl' : '')
+    principal = figura(REFUGIO, `${escala(U, sombra())}${evento(escala(U, `${patas}${respira}${enMano}${globo}${s.inactivo ? zetas(-((ahoraMs - s.inactivoMs) / 1000)) : ''}`))}`) + apoyado(guarda || vuelo ? 'kvl' : '')
   }
 
   const ayudantes = ESTACIONES.map((est, i) => {
@@ -759,7 +777,7 @@ ${tubo('lb', 34, 103, etq.limite, '#35e4ff', '#d6fbff')}${valor(109, s.limite, s
         `.lt{font:800 11px 'Segoe UI',system-ui,sans-serif;letter-spacing:1px;text-anchor:middle}`,
     )
   const destello = ev === 'rayo' ? `<rect class="fl" ${ret} width="1600" height="1000" fill="#c9b8ff"/>` : ''
-  const pasarela = s.clawd ? `${PASARELA}${apaga(tenue(`<g class="xh2" opacity="${luzCartel(2, L)}">${BRILLO_PASARELA}</g>`) + NEON_PASARELA)}${escenaClawd(s, ahoraMs, ev, reglas)}` : ''
+  const pasarela = s.clawd ? `<g transform="translate(0 -24)">${PASARELA}${apaga(tenue(`<g class="xh2" opacity="${luzCartel(2, L)}">${BRILLO_PASARELA}</g>`) + NEON_PASARELA)}${escenaClawd(s, ahoraMs, ev, reglas)}</g>` : ''
   const defsClawd = s.clawd ? CLAWD_DEFS + DEFS_PARAGUAS + (s.inactivo ? DEFS_SUENO : '') + (ev === 'cometa' || ev === 'envio' ? DEFS_FIESTA : '') : ''
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice"><defs>

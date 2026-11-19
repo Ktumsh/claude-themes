@@ -386,25 +386,25 @@ const visibleMW = (l: number) => 1 - 0.88 * l
 
 const U = 3.2
 const UA = 2.3
-const CASA: P = [380, 793]
-const OCULAR: P = [355, 792]
-const ATRAS: P = [368, 794]
+const CASA: P = [360, 793]
+const OCULAR: P = [341, 792]
+const ATRAS: P = [352, 794]
 const D_TAREA = 15
 const TAREA = recorrido('kt', [[0, ...CASA, -1], [0.05, ...CASA, -1], [0.12, ...OCULAR, -1], [0.3, ...OCULAR, -1], [0.34, ...ATRAS, -1], [0.36, ...ATRAS, 1], [0.42, ...ATRAS, -1], [0.46, ...OCULAR, -1], [0.7, ...OCULAR, -1], [0.78, ...CASA, -1], [0.84, ...CASA, 1], [0.9, ...CASA, -1], [1, ...CASA, -1]], D_TAREA)
-const PIVOTE: P = [318, 757]
+const PIVOTE: P = [304, 757]
 const GIRO = -30
 const CSS_TAREA =
   TAREA.css +
   `.ktg{animation:ktg ${D_TAREA}s ease-in-out infinite}@keyframes ktg{0%,16%{transform:none}22%{transform:rotate(2.5deg)}26%,48%{transform:rotate(1.5deg)}54%{transform:rotate(-2deg)}58%{transform:rotate(-1.2deg)}64%,100%{transform:none}}`
-const ESTACIONES: P[] = [[402, 797], [282, 798], [336, 801]]
+const ESTACIONES: P[] = [[367, 795], [298, 799], [334, 800]]
 const ENTRADA = (y: number): P => [-60, y]
 const CSS_TROPIEZO =
-  `.kxr{animation:kxr 2.6s 1 both}@keyframes kxr{0%{transform:none}8%{transform:rotate(14deg);animation-timing-function:cubic-bezier(.5,0,.9,.6)}20%{transform:translate(16px,0) rotate(82deg)}62%{transform:translate(16px,0) rotate(82deg);animation-timing-function:ease-out}76%{transform:translate(6px,-8px) rotate(18deg)}88%,100%{transform:none}}` +
+  `.kxr{animation:kxr 2.6s 1 both}@keyframes kxr{0%{transform:none}8%{transform:rotate(-14deg);animation-timing-function:cubic-bezier(.5,0,.9,.6)}20%{transform:translate(-16px,0) rotate(-82deg)}62%{transform:translate(-16px,0) rotate(-82deg);animation-timing-function:ease-out}76%{transform:translate(-6px,-8px) rotate(-18deg)}88%,100%{transform:none}}` +
   `.kxp{opacity:0;animation:kxp 1.4s ease-out 1 both}@keyframes kxp{0%{opacity:0;transform:scale(.3)}12%{opacity:.9}100%{opacity:0;transform:translate(var(--x),-14px) scale(1.4)}}`
 const CSS_FIESTA =
   `.kxh{animation:kxh 1.8s 1 both}@keyframes kxh{0%,32%,64%{transform:translateY(0);animation-timing-function:cubic-bezier(.2,.7,.4,1)}16%,48%,80%{transform:translateY(-16px);animation-timing-function:cubic-bezier(.6,0,.8,.3)}96%,100%{transform:none}}` +
   `.kxs{opacity:0;animation:kxs .9s ease-out 1 both}@keyframes kxs{0%{opacity:0;transform:translate(0,0) scale(.4)}25%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(1)}}`
-const CHISPAS_K = [[-26, -18], [-12, -30], [6, -34], [22, -24], [30, -8]] as const
+const CHISPAS_K = [[-32, -10], [-22, -26], [-6, -34], [10, -30], [22, -16]] as const
 // Refractor blanco sobre trípode: el tubo apunta al cielo hacia la izquierda y el ocular queda abajo, a la altura de los ojos de Clawd.
 const TELESCOPIO = (gira: boolean) => {
   const tubo = `<g transform="translate(0 -16)"><path d="M-4.6-28h9.2v52h-9.2z" fill="#d9dbe2"/><path d="M1.5-28h3.1v52H1.5z" fill="#9fa3b2"/><path d="M-5.6-38h11.2v11h-11.2z" fill="#2a2830"/><path d="M-5.6 23h11.2v3h-11.2z" fill="#3a3842"/><path d="M-1.8 26h3.6v4h-3.6z" fill="#55525e"/><path d="M-9-14h3v14h-3z" fill="#4a4854"/><path d="M-10.2-17h5.4v3h-5.4z" fill="#24232b"/><circle cx="7" cy="2" r="1.6" fill="#24232b"/></g>`
@@ -423,7 +423,7 @@ function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: stri
       return `<g class="kxh" ${retEv}>${html}</g>${chispas}`
     }
     if (ev === 'rayo' && !ayudante) {
-      const polvo = [34, 24, 40].map((x, i) => `<g transform="translate(${x} ${-2 - i * 3})"><ellipse class="kxp" style="--x:${6 + i * 5}px;animation-delay:${retrasoEvento(s, ahoraMs)(0.42 + i * 0.06)}" rx="${7 + i * 2}" ry="${4 + i}" fill="#c9a89c"/></g>`).join('')
+      const polvo = [-34, -24, -40].map((x, i) => `<g transform="translate(${x} ${-2 - i * 3})"><ellipse class="kxp" style="--x:${-6 - i * 5}px;animation-delay:${retrasoEvento(s, ahoraMs)(0.42 + i * 0.06)}" rx="${7 + i * 2}" ry="${4 + i}" fill="#c9a89c"/></g>`).join('')
       return `<g class="kxr" ${retEv}>${html}</g>${polvo}`
     }
     return html
@@ -448,9 +448,9 @@ function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: stri
     const cuerpo = `<g class="ksi" transform="translate(0 ${s.inactivo ? 1 : 0})"><use href="#kb"/><g transform="translate(${s.espera ? 1 : -1} 0)"><use href="#k${ojos === 'cerrados' ? 'c' : 'o'}"/></g></g>`
     reglas.push(s.inactivo ? CSS_SUENO : s.espera ? CSS_ESPERA : CSS_RESPIRA)
     const respira = s.inactivo || s.espera ? cuerpo : `<g class="kr" style="transform-origin:8.5px 10px">${cuerpo}</g>`
-    const globo = s.espera ? `<g transform="translate(14 -6)"><path d="M0 0h7v3H3v1H2V3H0z" fill="#f2e6e2" fill-opacity=".9"/><path d="M1 1h1v1H1zm2 0h1v1H3zm2 0h1v1H5z" class="kb3" fill="#4a2a2a"/></g>` : ''
+    const globo = s.espera ? `<g transform="translate(9 -7)"><path d="M0 0h7v3H3v1H2V3H0z" fill="#f2e6e2" fill-opacity=".9"/><path d="M1 1h1v1H1zm2 0h1v1H3zm2 0h1v1H5z" class="kb3" fill="#4a2a2a"/></g>` : ''
     const patas = s.inactivo && !enCurso(s.inactivoMs, ahoraMs, 900) ? '' : '<use href="#k1"/>'
-    principal = figura(CASA, `${escala(U, sombra())}${evento(escala(U, `${patas}${respira}${globo}${s.inactivo ? zetas(-((ahoraMs - s.inactivoMs) / 1000)) : ''}`))}`)
+    principal = figura(CASA, `${escala(U, sombra())}${evento(escala(U, `${patas}${respira}${globo}${s.inactivo ? `<g transform="translate(-8 0)">${zetas(-((ahoraMs - s.inactivoMs) / 1000))}</g>` : ''}`))}`)
   }
 
   const ayudantes = ESTACIONES.map((est, i) => {

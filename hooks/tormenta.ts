@@ -1,5 +1,5 @@
 import { CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_RESPIRA, CSS_SUENO, DEFS_FIESTA, DEFS_SUENO, faseAlParar, paseo, recorrido, retrasoTarea, sombra, sprite, zetas } from './clawd.ts'
-import { azar, enCurso, enTarea, esquina, etiquetas, eventoVigente, mezcla, muestreada, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, unidad, type Estado } from './comun.ts'
+import { azar, enCurso, enTarea, esquina, etiquetas, eventoVigente, mezcla, muestreada, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, transcurrido, unidad, type Estado } from './comun.ts'
 
 const { r, n } = azar(4021)
 const q = Math.round
@@ -607,6 +607,16 @@ const LEJOS: P = [1366, 800]
 const GANCHO: P = [1252, 779]
 const D_TAREA = 10
 const TAREA = recorrido('kt', [[0, ...REPOSO, -1], [0.04, ...REPOSO, 1], [0.1, ...REPOSO, 1], [0.33, ...LEJOS, 1], [0.45, ...LEJOS, 0], [0.49, ...LEJOS, 1], [0.6, ...LEJOS, -1], [0.83, ...REPOSO, -1], [0.85, ...REPOSO, 1], [0.93, ...REPOSO, -1], [1, ...REPOSO, -1]], D_TAREA)
+// Farol respecto de Clawd, halo y brazo según la fase (mismas claves que .kl, .kg y .ka).
+const tramo = (pts: number[][], f: number) => {
+  const k = pts.findIndex(q => q[0]! > f)
+  const b = pts[k < 0 ? pts.length - 1 : k]!
+  const a = pts[k <= 0 ? 0 : k - 1]!
+  const u = b[0] === a[0] ? 0 : (f - a[0]!) / (b[0]! - a[0]!)
+  return a.slice(1).map((v, i) => +(v + (b[i + 1]! - v) * u).toFixed(2))
+}
+const G = [GANCHO[0] - REPOSO[0], GANCHO[1] - REPOSO[1]]
+const FAROL_FASES = [[0, ...G, 1, 0], [0.05, ...G, 1, 0], [0.09, 24, -16, 1, 0], [0.35, 24, -16, 1, 0.1], [0.39, 26, -34, 1.35, 1], [0.55, 26, -34, 1.35, 1], [0.59, 24, -16, 1, 0.1], [0.86, 24, -16, 1, 0], [0.9, ...G, 1, 0], [1, ...G, 1, 0]]
 const EN_GANCHO = `translate(${GANCHO[0] - REPOSO[0]}px,${GANCHO[1] - REPOSO[1]}px)`
 const CSS_TAREA =
   TAREA.css +
@@ -668,7 +678,14 @@ function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: stri
     const lleva = fase >= 0.05 && fase <= 0.9
     colgado = !lleva
     const destino = TAREA.lugar(fase)
-    principal = figura(REPOSO, `${escala(U, sombra())}${evento(escala(U, sprite({ anda: vuelta.restante, mira: destino[0] < REPOSO[0] ? 1 : -1 })) + (lleva ? `<g transform="translate(${GANCHO[0] - REPOSO[0]} ${GANCHO[1] - REPOSO[1]})">${farol()}</g>` : ''))}`, 'kv')
+    // El farol vuelve desde donde estaba (en alto, en la mano o camino al gancho) hasta la altura del gancho mientras camina.
+    const [fx, fy, fh, fa] = tramo(FAROL_FASES, fase) as [number, number, number, number]
+    const anim = (n: string, dur: number, kf: string) => `.${n}{animation:${n} ${dur.toFixed(2)}s linear -${(transcurrido(s.tareaMs, ahoraMs) / 1000).toFixed(2)}s 1 both}@keyframes ${n}{${kf}}`
+    const baja = Math.min(0.4, vuelta.dur)
+    if (lleva) reglas.push(anim('kvf', vuelta.dur, `from{transform:translate(${fx}px,${fy}px)}`), fh !== 1 ? anim('kvg', baja, `from{transform:scale(${fh})}`) : '', fa > 0 ? anim('kva', baja, `from{opacity:1;transform:scaleY(${fa})}99%{opacity:1}to{opacity:0;transform:scaleY(.1)}`) : '')
+    const brazo = lleva && fa > 0 ? `<rect class="kva" x="16" y="-.6" width="1.2" height="6.22" fill="#d77757" opacity="0" style="transform-origin:16.6px 5.62px"/>` : ''
+    const farolMano = `<g class="kvf" style="transform:translate(${G[0]}px,${G[1]}px)"><g class="kvg" style="transform-origin:0 7px">${HALO(0.8)}</g><g class="kp"><use href="#kf"/></g></g>`
+    principal = figura(REPOSO, `${escala(U, sombra())}${evento(escala(U, sprite({ anda: vuelta.restante, mira: destino[0] < REPOSO[0] ? 1 : -1 }) + brazo) + (lleva ? farolMano : ''))}`, 'kv')
   } else {
     const mira = -1
     if (enCurso(s.inactivoMs, ahoraMs, 900)) reglas.push(pasada(s.inactivoMs, ahoraMs, 900)('ksi', `transform:translate(0px,${s.inactivo ? 0 : 1}px)`))

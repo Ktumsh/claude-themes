@@ -721,6 +721,7 @@ function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: stri
 
   let principal: string
   const tarea = enTarea(s)
+  const cargaba = !tarea && s.tareaMs > 0 && faseAlParar(s, D_TAREA) > 0.31 && faseAlParar(s, D_TAREA) < 0.52
   const vuelta = !tarea && s.tareaMs > 0 ? paseo('kv', TAREA.lugar(faseAlParar(s, D_TAREA)), CASA, s.tareaMs, ahoraMs) : null
   if (tarea) {
     reglas.push(CSS_TAREA)
@@ -729,10 +730,16 @@ function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: stri
     reglas.push(CSS_RESPIRA)
     const cuerpo = `<g class="ktq"><use href="#k1"/></g><g class="ktm"><use class="kw1" href="#k1"/><use class="kw2" href="#k2" opacity="0"/></g><g class="kr" style="transform-origin:8.5px 10px"><use href="#kb"/><g class="kto"><use href="#ko"/></g><g class="ktc"><use href="#kt" x="4" y="-2"/></g></g>`
     principal = `<g transform="translate(${CASA[0]} ${CASA[1]})"><g class="kt">${escala(U, sombra())}${evento(escala(U, cuerpo))}</g></g><g class="ktv"><g transform="scale(${U}) translate(-4.5 -1)"><use href="#kt"/></g></g>`
-  } else if (vuelta?.vivo) {
+  } else if (vuelta && (vuelta.vivo || (cargaba && enCurso(s.tareaMs, ahoraMs, (vuelta.dur + 0.8) * 1000)))) {
     reglas.push(vuelta.css)
     const destino = TAREA.lugar(faseAlParar(s, D_TAREA))
-    principal = figura(CASA, `${escala(U, sombra())}${evento(escala(U, sprite({ anda: vuelta.restante, mira: destino[0] < CASA[0] ? 1 : -1 })))}`, 'kv')
+    const tronco = cargaba ? `<g class="kvc"><use href="#kt" x="4" y="-2"/></g>` : ''
+    if (cargaba) {
+      const t = transcurrido(s.tareaMs, ahoraMs) / 1000
+      reglas.push(`.kvc{animation:kvc ${vuelta.dur.toFixed(2)}s step-end ${(-t).toFixed(3)}s 1 both}@keyframes kvc{to{opacity:0}}.kvv{opacity:0;animation:kvv .7s linear ${(vuelta.dur - t).toFixed(3)}s 1 both}@keyframes kvv{0%{opacity:1;transform:translate(${CASA[0]}px,${CASA[1] - 37}px)}50%{transform:translate(1312px,736px) rotate(-40deg)}99%{opacity:1}100%{opacity:0;transform:translate(1268px,770px) rotate(-80deg)}}`)
+    }
+    const vuela = cargaba ? `<g class="kvv"><g transform="scale(${U})translate(-4.5-1)"><use href="#kt"/></g></g>` : ''
+    principal = figura(CASA, `${escala(U, sombra())}${evento(escala(U, sprite({ anda: vuelta.restante, mira: destino[0] < CASA[0] ? 1 : -1 }) + tronco))}`, 'kv') + vuela
   } else {
     const ojos = s.inactivo ? 'cerrados' : 'abiertos'
     const mira = -1

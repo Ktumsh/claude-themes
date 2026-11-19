@@ -41,6 +41,7 @@ export const unidad = (v: number | null, siNulo: number) => Math.min(1, Math.max
 export const TRANS_MS = 3500
 export const TEXTO_MS = 600
 export const EVENTO_MS = 3000
+const RAFAGA_MS = 300
 const CURVA = [0.4, 0, 0.2, 1] as const
 export const CSS_CURVA = `cubic-bezier(${CURVA.join(',')})`
 
@@ -127,9 +128,13 @@ export function siguiente(s: Estado, ahoraMs: number, c: Cambios): Estado {
     n.inactivoMs = ahoraMs
   }
   if (c.ayudantes !== undefined && c.ayudantes !== s.ayudantes) {
-    n.ayudantesAntes = s.ayudantes
+    // Varios subagentes que parten o terminan juntos son una sola entrada o salida escalonada.
+    const rafaga = ahoraMs - s.ayudantesMs < RAFAGA_MS && Math.sign(c.ayudantes - s.ayudantes) === Math.sign(s.ayudantes - s.ayudantesAntes)
+    if (!rafaga) {
+      n.ayudantesAntes = s.ayudantes
+      n.ayudantesMs = ahoraMs
+    }
     n.ayudantes = c.ayudantes
-    n.ayudantesMs = ahoraMs
   }
   if (enTarea(n) !== enTarea(s)) {
     n.tareaAntes = s.tareaMs

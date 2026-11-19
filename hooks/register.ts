@@ -90,6 +90,7 @@ function programarInactivo($: EngineInterface) {
 }
 
 const esperas = new Set<string>()
+let modoAuto = false
 const activos = new Set<string>()
 const contar = ($: EngineInterface) => cambiar($, { ayudantes: Math.min(3, activos.size) })
 const VIVOS: readonly string[] = ['pending', 'running', 'waiting']
@@ -206,7 +207,8 @@ export const register: Register = (on, options) => {
 
   on('tool.check', async ($, e, next) => {
     const res = await next(e)
-    if (e.tool_use_id !== undefined && e.approver === 'person' && res.decision === 'ask') {
+    // En modo auto el clasificador resuelve casi todos los ask: no es una espera de la persona.
+    if (e.tool_use_id !== undefined && e.approver === 'person' && res.decision === 'ask' && !modoAuto) {
       esperas.add(e.tool_use_id)
       await cambiar($, { espera: true })
     }
@@ -265,6 +267,7 @@ export const register: Register = (on, options) => {
   }
 
   on('ui.render', { component: 'SessionMode' }, async ($, e, next) => {
+    modoAuto = e.props.modes.some(m => /auto/i.test(m))
     if (e.surface !== 'desktop') return next(e)
     const { Box, Button, Text } = $.ui.resolve(e)
     const id = await read($, actual)

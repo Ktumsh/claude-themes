@@ -418,7 +418,29 @@ const CSS_FIESTA =
 const CHISPAS_K = [[-26, -18], [-12, -30], [6, -34], [22, -24], [30, -8]] as const
 const CSS_AYUDA = `.kay{animation:kay 1.6s ease-in-out infinite alternate}@keyframes kay{from{transform:translateY(0)}to{transform:translateY(-4px)}}`
 
-type EscenaK = { reposo: P; chat: number; dur: number; tarea: ReturnType<typeof recorrido>; css: string; mano: string; pasos?: string; suelto?: string; estaciones: P[]; salida: number; carga: string; polvo: string }
+type Suelta = { atras?: string; frente?: string; css: string; fin: number; tapa?: boolean }
+type EscenaK = {
+  reposo: P; chat: number; dur: number; tarea: ReturnType<typeof recorrido>; css: string; mano: string; pasos?: string; suelto?: string; estaciones: P[]; salida: number; carga: string; polvo: string
+  quieto?: string
+  paso?: (f: number) => P | null
+  suelta?: (f: number, d1: number, t: number) => Suelta
+}
+
+// Valores de una tabla de keyframes [porcentaje, ...valores] en la fase f, con la misma interpolación lineal que CSS.
+const muestra = (tabla: number[][], f: number) => {
+  const p = f * 100
+  const i = tabla.findIndex(r => r[0]! >= p)
+  if (i <= 0) return tabla[i < 0 ? tabla.length - 1 : 0]!.slice(1)
+  const [a, b] = [tabla[i - 1]!, tabla[i]!]
+  const u = b[0] === a[0] ? 1 : (p - a[0]!) / (b[0]! - a[0]!)
+  return a.slice(1).map((v, j) => v + (b[j + 1]! - v) * u)
+}
+const kfs = (tabla: number[][], decl: (v: number[]) => string) => tabla.map(r => `${r[0]}%{${decl(r.slice(1))}}`).join('')
+// Animación de una sola vez que ya lleva t segundos: [segundo, declaraciones].
+const unaVez = (nombre: string, t: number, pasos: [number, string][]) => {
+  const T = Math.max(0.1, ...pasos.map(p => p[0]))
+  return `.${nombre}{animation:${nombre} ${T.toFixed(2)}s linear ${(-t).toFixed(3)}s 1 both}@keyframes ${nombre}{${pasos.map(([seg, d]) => `${+((seg / T) * 100).toFixed(1)}%{${d}}`).join('')}}`
+}
 
 // Espera e inactivo atenúan capas de la escena: [opacidad en espera, opacidad en reposo] por capa.
 function sosiego(s: Estado, ahoraMs: number, reglas: string[], ops: [number, number][]) {
@@ -447,15 +469,24 @@ function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: stri
   const figura = ([x, y]: P, dentro: string, clase = '') => `<g${clase ? ` class="${clase}"` : ''} style="transform:translate(${x}px,${y}px)">${dentro}</g>`
 
   let principal: string
-  const vuelta = !enTarea(s) && s.tareaMs > 0 ? paseo('kv', k.tarea.lugar(faseAlParar(s, k.dur)), k.reposo, s.tareaMs, ahoraMs) : null
+  const corto = !enTarea(s) && s.tareaMs > 0
+  const f = faseAlParar(s, k.dur)
+  const desde = k.tarea.lugar(f)
+  const paso = corto ? (k.paso?.(f) ?? null) : null
+  const t = Math.max(0, (ahoraMs - s.tareaMs) / 1000)
+  const ida = paso ? paseo('kv1', [desde[0] - paso[0], desde[1] - paso[1]], [0, 0], s.tareaMs, ahoraMs) : null
+  const vuelta = corto ? paseo('kv', paso ?? desde, k.reposo, s.tareaMs, ahoraMs, ida?.dur ?? 0) : null
+  const suelta = paso && k.suelta ? k.suelta(f, ida!.dur, t) : null
+  const devuelve = !!vuelta?.vivo || (suelta !== null && t < suelta.fin)
   if (enTarea(s)) {
     reglas.push(k.tarea.css + k.css, `[class^=kt]{animation-delay:${retrasoTarea(s, ahoraMs)}}`, CSS_RESPIRA)
     const cuerpo = `<g class="ktq"><use href="#k1"/></g><g class="ktm">${k.pasos ?? ''}<use class="kw1" href="#k1"/><use class="kw2" href="#k2" opacity="0"/></g><g class="kr" style="transform-origin:8.5px 10px"><use href="#kb"/><g class="kto"><use href="#ko"/></g>${k.mano}</g>`
     principal = `<g transform="translate(${k.reposo[0]} ${k.reposo[1]})"><g class="kt">${escalaK(KU, sombra())}${evento(escalaK(KU, cuerpo))}</g></g>${k.suelto ?? ''}`
-  } else if (vuelta?.vivo) {
-    reglas.push(vuelta.css)
-    const desde = k.tarea.lugar(faseAlParar(s, k.dur))
-    principal = figura(k.reposo, `${escalaK(KU, sombra())}${evento(escalaK(KU, sprite({ anda: vuelta.restante, mira: desde[0] < k.reposo[0] ? 1 : -1 })))}`, 'kv')
+  } else if (devuelve) {
+    reglas.push(vuelta!.css + (ida?.css ?? '') + (suelta?.css ?? ''))
+    const rumbo = paso && ida!.vivo && Math.abs(paso[0] - desde[0]) > 4 ? paso[0] - desde[0] : k.reposo[0] - (paso ?? desde)[0]
+    const cuerpo = `${escalaK(KU, sombra())}${evento(escalaK(KU, sprite({ anda: vuelta!.vivo ? vuelta!.restante : false, mira: Math.sign(rumbo) || k.chat })))}`
+    principal = (suelta?.atras ?? '') + figura(k.reposo, ida?.vivo ? `<g class="kv1">${cuerpo}</g>` : cuerpo, vuelta!.vivo ? 'kv' : '') + (suelta?.frente ?? '')
   } else {
     if (enCurso(s.inactivoMs, ahoraMs, 900)) reglas.push(pasada(s.inactivoMs, ahoraMs, 900)('ksi', `transform:translate(0px,${s.inactivo ? 0 : 1}px)`))
     const cuerpo = `<g class="ksi" transform="translate(0 ${s.inactivo ? 1 : 0})"><use href="#kb"/><use href="#k${s.inactivo ? 'c' : 'o'}" x="${k.chat}"/></g>`
@@ -467,6 +498,8 @@ function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: stri
     const patas = s.inactivo && !enCurso(s.inactivoMs, ahoraMs, 900) ? '' : '<use href="#k1"/>'
     principal = figura(k.reposo, `${escalaK(KU, sombra())}${evento(escalaK(KU, `${patas}${respira}${globo}${s.inactivo ? zetas(-((ahoraMs - s.inactivoMs) / 1000)) : ''}`))}`)
   }
+
+  if (!enTarea(s) && k.quieto && !(devuelve && suelta?.tapa)) principal = k.quieto + principal
 
   const ayudantes = k.estaciones.map((est, i) => {
     const fuera: P = [k.salida, est[1]]
@@ -494,20 +527,42 @@ const PALETA_K = 360
 const LIENZO_K = 330
 const D_TAREA = 12
 const TAREA = recorrido('kt', [[0, ...ATRIL, -1], [0.05, ...ATRIL, -1], [0.1, FRASCO_K, TABLA, -1], [0.15, FRASCO_K, TABLA, 1], [0.27, PALETA_K, TABLA, 1], [0.37, PALETA_K, TABLA, -1], [0.43, LIENZO_K, TABLA, -1], [0.66, LIENZO_K, TABLA, -1], [0.74, FRASCO_K, TABLA, -1], [0.86, FRASCO_K, TABLA, 1], [0.92, ...ATRIL, 1], [0.95, ...ATRIL, -1], [1, ...ATRIL, -1]], D_TAREA)
-const giro = (pares: [number, number][]) => pares.map(([t, a]) => `${t}%{transform:rotate(${a}deg)}`).join('')
+const GIRO_KF = [[0, -33], [15, -33], [20, -21], [27, -21], [30, -110], [34, -110], [37, -21], [43, -21], [46, -13], [49, -21], [52, -13], [55, -21], [58, -12], [61, -21], [74, -21], [77, -33], [100, -33]]
+const PINCEL_KF = [[0, 0], [10, 0], [13, 1], [84, 1], [86, 0], [100, 0]]
+const PUNTA_KF = [[0, 0], [29, 0], [31, 1], [78, 1], [82, 0], [100, 0]]
 const PINCELADAS = ['M289 566q5-2.4 11-.6q-5 1.4-11 .6Z', 'M292 571q4-1.6 9 .4q-4 1-9-.4Z', 'M287 561q4-1.8 8-.2q-4 1.2-8 .2Z']
+const TRAZO_KF = PINCELADAS.map((_, i) => [[0, 0], [46 + i * 6, 0], [48 + i * 6, 0.75], [95, 0], [100, 0]])
+const opa = ([o]: number[]) => `opacity:${o}`
+const pincel = (punta: string) => `<path d="M-.3 1h.6v-6h-.6z" fill="#6b4a2c"/><path d="M-.35-5h.7v-1.4h-.7z" fill="#b9b3a6"/><path d="M-.4-6.4h.8l-.4-2.6z" fill="#3a2c22"/><path ${punta} d="M-.4-6.4h.8l-.4-2.6z" fill="#5b6fc0"/>`
+const enMano = ([x, y]: P, a: number, o: number) => `transform:translate(${+(x - 23.4).toFixed(1)}px,${y - 16}px) rotate(${+a.toFixed(1)}deg);opacity:${+o.toFixed(2)}`
+const FRASCO_P: P = [FRASCO_K, TABLA]
 const CLAWD_ATRIL: EscenaK = {
   reposo: ATRIL,
   chat: 1,
   dur: D_TAREA,
   tarea: TAREA,
   css:
-    `.ktp{transform-origin:0 0;animation:ktp ${D_TAREA}s linear infinite}@keyframes ktp{${giro([[0, -33], [15, -33], [20, -21], [27, -21], [30, -110], [34, -110], [37, -21], [43, -21], [46, -13], [49, -21], [52, -13], [55, -21], [58, -12], [61, -21], [74, -21], [77, -33], [100, -33]])}}` +
-    `.ktk{animation:ktk ${D_TAREA}s linear infinite}@keyframes ktk{0%,10%{opacity:0}13%,84%{opacity:1}86%,100%{opacity:0}}` +
-    `.ktn{animation:ktn ${D_TAREA}s linear infinite}@keyframes ktn{0%,29%{opacity:0}31%,78%{opacity:1}82%,100%{opacity:0}}` +
-    PINCELADAS.map((_, i) => `.ktr${i}{animation:ktr${i} ${D_TAREA}s linear infinite}@keyframes ktr${i}{0%,${46 + i * 6}%{opacity:0}${48 + i * 6}%{opacity:.75}95%,100%{opacity:0}}`).join(''),
-  mano: '<g class="ktk" transform="translate(1.2 5)"><g class="ktp"><path d="M-.3 1h.6v-6h-.6z" fill="#6b4a2c"/><path d="M-.35-5h.7v-1.4h-.7z" fill="#b9b3a6"/><path d="M-.4-6.4h.8l-.4-2.6z" fill="#3a2c22"/><path class="ktn" d="M-.4-6.4h.8l-.4-2.6z" fill="#5b6fc0"/></g></g>',
+    `.ktp{transform-origin:0 0;animation:ktp ${D_TAREA}s linear infinite}@keyframes ktp{${kfs(GIRO_KF, ([a]) => `transform:rotate(${a}deg)`)}}` +
+    `.ktk{animation:ktk ${D_TAREA}s linear infinite}@keyframes ktk{${kfs(PINCEL_KF, opa)}}` +
+    `.ktn{animation:ktn ${D_TAREA}s linear infinite}@keyframes ktn{${kfs(PUNTA_KF, opa)}}` +
+    TRAZO_KF.map((kf, i) => `.ktr${i}{animation:ktr${i} ${D_TAREA}s linear infinite}@keyframes ktr${i}{${kfs(kf, opa)}}`).join(''),
+  mano: `<g class="ktk" transform="translate(1.2 5)"><g class="ktp">${pincel('class="ktn"')}</g></g>`,
   suelto: `<g fill="#8f9ad6">${PINCELADAS.map((d, i) => `<path class="ktr${i}" d="${d}" opacity="0"/>`).join('')}</g>`,
+  paso: f => (muestra(PINCEL_KF, f)[0]! > 0 ? FRASCO_P : null),
+  suelta: (f, d1, t) => {
+    const a = muestra(GIRO_KF, f)[0]!
+    const o = muestra(PINCEL_KF, f)[0]!
+    const trazos = PINCELADAS.map((d, i) => [d, muestra(TRAZO_KF[i]!, f)[0]!] as const).filter(([, v]) => v > 0)
+    return {
+      frente:
+        `<g class="kvb"><g transform="scale(${KU})">${pincel(`opacity="${+muestra(PUNTA_KF, f)[0]!.toFixed(2)}"`)}</g></g>` +
+        (trazos.length ? `<g class="kvs" fill="#8f9ad6">${trazos.map(([d, v]) => `<path d="${d}" opacity="${+v.toFixed(2)}"/>`).join('')}</g>` : ''),
+      css:
+        unaVez('kvb', t, [[0, enMano(TAREA.lugar(f), a, o)], [d1, enMano(FRASCO_P, a, o)], [d1 + 0.3, enMano(FRASCO_P, -33, o)], [d1 + 0.7, enMano(FRASCO_P, -33, 0)]]) +
+        (trazos.length ? unaVez('kvs', t, [[0, 'opacity:1'], [1.5, 'opacity:0']]) : ''),
+      fin: Math.max(d1 + 0.7, trazos.length ? 1.5 : 0),
+    }
+  },
   estaciones: [[110, 752], [150, 766], [192, 748]],
   salida: -60,
   carga: '<use href="#khj"/>',
