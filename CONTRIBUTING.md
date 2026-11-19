@@ -29,7 +29,7 @@ Do not rename or remove anything under `hooks/` or `types/` casually: the app lo
 .claude-plugin/plugin.json      manifest (name, version, userConfig.language, types)
 .claude-plugin/marketplace.json makes the repository installable
 hooks/hooks.json                points to register.ts
-hooks/register.ts               engine hooks: state, commands, panel, backdrop render
+hooks/register.ts               engine hooks: state, commands, panel, quick picker, backdrop render
 hooks/comun.ts                  State type, normalizing, transitions, phase clock, events, helpers
 hooks/temas.ts                  registry TEMAS: scene + palette + backdrop look per theme
 hooks/textos.ts                 names, descriptions and UI strings in Spanish and English
@@ -114,7 +114,7 @@ Every signal needs its own metaphor inside the scene. Generic layers shared betw
 - **Physical coherence of events.** A train does not appear or vanish in mid air: it comes from something or leaves the screen. Every event has an origin and a destination.
 - **Dark palette** with enough contrast between layers: the far background cannot be confused with the sky.
 - **No straight artificial bands** (rectangles of light, hard-edged stripes). Blur and use organic shapes.
-- **Keep the important things away from the horizontal center** (the chat column covers about 760 px) and from the bottom center (the input box).
+- **Keep the important things away from the horizontal center** (the chat column covers about 760 px, and the Chat band setting darkens x 420 to 1180 with soft edges) and from the bottom center (the input box).
 - **The app crops the scene** (`xMidYMid slice`). At 2400x900 only y of about 200 to 800 is visible; at 1200x1000 only x of about 200 to 1400. Whatever reacts must be visible inside those zones.
 - **Flat vector illustration with layers**, like Ocean and Mountains. Original art only: no brands or logos.
 - Look at the result at real size with a critical illustrator's eye before you open the pull request.
@@ -138,12 +138,12 @@ All tools live in `tools/` and use Chrome or Edge through `puppeteer-core`. They
 | `npm run typecheck` | `tsc` over `hooks/*.ts` with the Claude Code types in `tools/types/` |
 | `npm test` | `claude plugin test .`: the `hooks/*.test.ts` files (settings panel, start theme) |
 | `npm run scan` | No browser. For every theme and state (null, low, mid, high, working, each event, transitions, extreme combinations of working, a large jump and an event, old state shape): no `@property`, no `--` in `@keyframes`, clean root `<svg>`, no `NaN` or `undefined`, under 122 000 characters, valid XML, reduced-motion rule, texts in both languages. `npm run scan -- oceano` checks one theme |
-| `npm run render -- <id\|all> --states medio,rayo --sizes all --times 0,1000 --guides` | PNG renders into `out/`. States: `nulo bajo medio alto trabajando fugaz cometa rayo transicion`. `--sizes all` adds 1910x960, 1200x1000 and 2400x900. `--guides` draws the chat column and the input box |
+| `npm run render -- <id\|all> --states medio,rayo --sizes all --times 0,1000 --guides` | PNG renders into `out/`. States: `nulo bajo medio alto trabajando fugaz cometa rayo transicion`. `--sizes all` adds 1910x960, 1200x1000 and 2400x900. `--guides` draws the chat column and the input box. `--band` lays the default chat band over the scene |
 | `npm run sheet -- <id>` | Contact sheet `out/sheet-<id>.png`: 5/45/90 %, working, no data, the three events, 1200x1000, 2400x900 |
 | `npm run sheet -- <id> --transition` | Six frames of context 10 to 80 and limit 20 to 90 |
 | `npm run loops` | Finds infinite animations that jump when the cycle restarts. Exit 1 unless the animation is listed in `tools/loops-allow.json` |
 | `npm run miniaturas -- <id\|all>` | Renders each scene (mid state, centered 520x180 crop) as a JPEG inside an SVG and rewrites `hooks/miniaturas.ts`. Run it after changing a theme's look |
-| `npm run perf -- <id>:medio <id>:trabajando <id>:transicion` | Thread cost per second, layers and layer area. Fails only if the main thread is over 10 ms/s; layers and area only warn. Add `--no-fail` to only print |
+| `npm run perf -- <id>:medio <id>:trabajando <id>:transicion` | Thread cost per second, layers and layer area. Fails only if the main thread is over 10 ms/s; layers and area only warn. Add `--no-fail` to only print, `--band` to measure with the chat band |
 
 Look at every capture at real size, or at 1:1 crops, never at a small mosaic. Fix what looks wrong: contrast, overlaps with the indicator, cuts at the edges, things under the chat column. Freeze the events at two or three times and confirm they show. Check the transition frames: smooth, and nothing out of place in the first frames (for example, particles outside their zone).
 

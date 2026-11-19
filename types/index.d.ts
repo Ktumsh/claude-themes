@@ -22,9 +22,12 @@ export type Estado = {
 
 export type Vidrio = 'off' | 'light' | 'normal' | 'strong'
 
+export type Banda = 'off' | 'light' | 'strong'
+
 export type Ajustes = {
   tema: string
   vidrio: Vidrio
+  banda: Banda
   animaciones: boolean
   eventos: boolean
   indicador: boolean
@@ -33,6 +36,6 @@ export type Ajustes = {
 
 declare module 'claude-code' {
   interface PluginState {
-    themes: { actual: string; sesion: Estado; ajustes: Ajustes }
+    themes: { actual: string; sesion: Estado; ajustes: Ajustes; eligiendo: boolean }
   }
 }

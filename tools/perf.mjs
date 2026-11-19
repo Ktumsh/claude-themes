@@ -1,14 +1,14 @@
-// node tools/perf.mjs [theme[:medio|trabajando|compacta|envio|transicion]...] [--seconds 5] [--no-fail]
+// node tools/perf.mjs [theme[:medio|trabajando|compacta|envio|transicion]...] [--seconds 5] [--no-fail] [--band]
 // Runs each scene in a sandboxed iframe (as the app does) at 1920x1080 and reports thread cost per second and compositor layers.
 // Budget (fails): main thread <= 10 ms/s, because that is what freezes the app. Layers (> 40) and layer area (>= 8 screens) only warn.
 // Numbers depend on the machine; compare against a known theme such as oceano.
 import { parseArgs } from 'node:util'
-import { escena, kit, lanzar, pagina, resolverTemas, T0 } from './lib.mjs'
+import { conBanda, escena, kit, lanzar, pagina, resolverTemas, T0 } from './lib.mjs'
 
 const BUDGET = { main: 10, capas: 40, pantallas: 8 }
 const { values: o, positionals } = parseArgs({
   allowPositionals: true,
-  options: { seconds: { type: 'string', default: '5' }, 'no-fail': { type: 'boolean', default: false } },
+  options: { seconds: { type: 'string', default: '5' }, 'no-fail': { type: 'boolean', default: false }, band: { type: 'boolean', default: false } },
 })
 const seg = Number(o.seconds)
 const { medio, trabajando, siguiente, f, evento } = await kit()
@@ -26,7 +26,8 @@ const browser = await lanzar()
 const filas = []
 try {
   for (const [id, e] of objetivos) {
-    const svg = (await escena(id))(ESTADOS[e], T0)
+    const crudo = (await escena(id))(ESTADOS[e], T0)
+    const svg = o.band ? await conBanda(id, crudo) : crudo
     const p = await browser.newPage()
     await p.setViewport({ width: 1920, height: 1080, deviceScaleFactor: 1 })
     const cdp = await p.createCDPSession()

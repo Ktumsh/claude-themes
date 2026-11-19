@@ -1,8 +1,8 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, Timer } from 'claude-code'
 
-import type { Ajustes, Vidrio } from '../types/index.d.ts'
-import { ESTADO_INICIAL, EVENTO_MS, normalizar, siguiente, type Cambios, type Evento, type Idioma } from './comun.ts'
+import type { Ajustes, Banda, Vidrio } from '../types/index.d.ts'
+import { banda, ESTADO_INICIAL, EVENTO_MS, normalizar, siguiente, type Cambios, type Evento, type Idioma } from './comun.ts'
 import { MINIATURAS } from './miniaturas.ts'
 import { TEMAS } from './temas.ts'
 import { ALIAS, TEXTOS, textoTema } from './textos.ts'
@@ -13,6 +13,8 @@ const PANEL = 'themes'
 const actual = atom({ plugin: 'themes', key: 'actual' } as const, ORIGINAL)
 const sesion = atom({ plugin: 'themes', key: 'sesion' } as const, ESTADO_INICIAL)
 
+const eligiendo = atom({ plugin: 'themes', key: 'eligiendo' } as const, false)
+
 const leer = async ($: EngineInterface) => normalizar(await read($, sesion))
 
 const VIDRIOS: Record<Vidrio, { blur: number; opacity: number }> = {
@@ -22,7 +24,9 @@ const VIDRIOS: Record<Vidrio, { blur: number; opacity: number }> = {
   strong: { blur: 28, opacity: 0.7 },
 }
 
-const AJUSTES: Ajustes = { tema: 'random', vidrio: 'light', animaciones: true, eventos: true, indicador: true, excluidos: [] }
+const BANDAS: Record<Banda, number> = { off: 0, light: 0.4, strong: 0.6 }
+
+const AJUSTES: Ajustes = { tema: 'random', vidrio: 'light', banda: 'light', animaciones: true, eventos: true, indicador: true, excluidos: [] }
 const ajustes = atom({ plugin: 'themes', key: 'ajustes' } as const, AJUSTES)
 let config = AJUSTES
 type Campo = Exclude<keyof Ajustes, 'excluidos'>
@@ -32,6 +36,7 @@ function normalizarAjustes(v: unknown): Ajustes {
   return {
     tema: typeof o.tema === 'string' ? o.tema : AJUSTES.tema,
     vidrio: o.vidrio !== undefined && o.vidrio in VIDRIOS ? o.vidrio : AJUSTES.vidrio,
+    banda: o.banda !== undefined && o.banda in BANDAS ? o.banda : AJUSTES.banda,
     animaciones: o.animaciones !== false,
     eventos: o.eventos !== false,
     indicador: o.indicador !== false,
@@ -87,7 +92,8 @@ async function idiomaEfectivo($: EngineInterface, opcion: unknown): Promise<Idio
   }
 }
 
-async function aplicar($: EngineInterface, id: string, i: Idioma): Promise<string> {
+async function aplicar($: EngineInterface, id: string, i: Idioma, avisar = false): Promise<string> {
+  let motivo: string | undefined
   if (id === ORIGINAL) {
     await $.theme.clear()
   } else {
@@ -95,12 +101,15 @@ async function aplicar($: EngineInterface, id: string, i: Idioma): Promise<strin
     if (tema === undefined) return TEXTOS[i].noExiste(id)
     const unpainted = tema.problems.find(line => line.startsWith("Desktop won't paint"))
     if (unpainted !== undefined) $.ui.toast(unpainted)
-    await $.theme.set({ ...tema.look, backdrop: { scene: id, glass: { ...VIDRIOS[config.vidrio], tint: tema.muestra[0] } } })
+    const set = await $.theme.set({ ...tema.look, backdrop: { scene: id, glass: { ...VIDRIOS[config.vidrio], tint: tema.muestra[0] } } })
+    if (!set.isDrawn) motivo = set.reason
   }
+  if (avisar) $.ui.status(motivo === undefined ? undefined : TEXTOS[i].sinDibujo(textoTema(i, id)?.nombre ?? id, motivo))
   await $.store.set(`s:${await $.session.id()}`, { tema: id, t: await $.clock.now() })
   await $.store.set('ultimo', id)
   await update($, actual, () => id)
-  return TEXTOS[i].sesion(textoTema(i, id)?.nombre ?? TEXTOS[i].original.nombre)
+  const nombre = textoTema(i, id)?.nombre ?? TEXTOS[i].original.nombre
+  return avisar && motivo !== undefined ? TEXTOS[i].sinDibujo(nombre, motivo) : TEXTOS[i].sesion(nombre)
 }
 
 let idiomaCache: Promise<Idioma> | undefined
@@ -148,6 +157,7 @@ export const register: Register = (on, options) => {
   })
 
   on('prompt.submit', async ($, e, next) => {
+    await update($, eligiendo, () => false)
     await cambiar($, { trabajando: true })
     return next(e)
   })
@@ -178,10 +188,10 @@ export const register: Register = (on, options) => {
       const i = await idioma($, options.language)
       const arg = e.args.trim().toLowerCase().replace(/\s+/g, '-')
       if (arg === '') {
-        await abrirPanel($, i)
+        await update($, eligiendo, () => true)
         return {}
       }
-      return { text: await aplicar($, ALIAS[arg] ?? arg, i) }
+      return { text: await aplicar($, ALIAS[arg] ?? arg, i, true) }
     })
   }
 
@@ -294,6 +304,7 @@ export const register: Register = (on, options) => {
           children: [
             fila('tema', [opcion('tema', 'random', t.valores.random), opcion('tema', 'last', t.valores.last), Button({ key: `aj-tema-${id}`, label: temaFijo, variant: fijo ? 'primary' : 'secondary', onPress: () => {} })]),
             fila('vidrio', (['off', 'light', 'normal', 'strong'] as const).map(v => opcion('vidrio', v, t.valores[v]))),
+            fila('banda', (['off', 'light', 'strong'] as const).map(v => opcion('banda', v, t.valores[v]))),
             siNo('animaciones'),
             siNo('eventos'),
             siNo('indicador'),
@@ -307,10 +318,10 @@ export const register: Register = (on, options) => {
 
   on('ui.press', async ($, e, next) => {
     if (e.plugin !== $.plugin.name) return next(e)
-    const a = /^aj-(tema|vidrio|animaciones|eventos|indicador)-(.+)$/.exec(e.element)
+    const a = /^aj-(tema|vidrio|banda|animaciones|eventos|indicador)-(.+)$/.exec(e.element)
     if (a?.[1] !== undefined && a[2] !== undefined) {
       const campo = a[1] as Campo
-      const valor = campo === 'tema' || campo === 'vidrio' ? a[2] : a[2] === 'true'
+      const valor = campo === 'tema' || campo === 'vidrio' || campo === 'banda' ? a[2] : a[2] === 'true'
       await guardarAjustes($, { [campo]: valor })
       const id = await read($, actual)
       if (campo === 'vidrio' && TEMAS[id] !== undefined) await aplicar($, id, await idioma($, options.language))
@@ -321,11 +332,72 @@ export const register: Register = (on, options) => {
       await guardarAjustes($, { excluidos: config.excluidos.includes(z) ? config.excluidos.filter(n => n !== z) : [...config.excluidos, z] })
       return { element: e.element }
     }
+    if (e.element === 'sel-cerrar' || e.element === 'sel-ajustes') {
+      await update($, eligiendo, () => false)
+      if (e.element === 'sel-ajustes') await abrirPanel($, await idioma($, options.language))
+      return { element: e.element }
+    }
+    const s = /^sel-(.+)$/.exec(e.element)?.[1]
+    if (s !== undefined) {
+      await aplicar($, s, await idioma($, options.language), true)
+      return { element: e.element }
+    }
     const m = /^(?:usar|nom)-(.+)$/.exec(e.element)
     if (m?.[1] === undefined) return next(e)
-    await aplicar($, m[1], await idioma($, options.language))
+    await aplicar($, m[1], await idioma($, options.language), true)
     await $.ui.close({ id: PANEL })
     return { element: e.element }
+  })
+
+  on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
+    if (e.props.hasSurvey || !(await read($, eligiendo))) return next(e)
+    const el = $.ui.resolve(e)
+    const { Box, Button, Text } = el
+    const Svg = 'Svg' in el ? el.Svg : undefined
+    const id = await read($, actual)
+    const i = await idioma($, options.language)
+    const t = TEXTOS[i]
+    const ids = [...Object.keys(TEMAS), ORIGINAL]
+    const tarjeta = (n: string, k: number) => {
+      const nombre = textoTema(i, n)?.nombre ?? n
+      const miniatura = MINIATURAS[n]
+      const tecla = n === ORIGINAL ? '0' : k < 9 ? String(k + 1) : undefined
+      return Box({
+        key: `c-${n}`,
+        flexDirection: 'column',
+        gap: 'xs',
+        width: 112,
+        children: [
+          ...(Svg && miniatura ? [Svg({ source: miniatura, alt: nombre, width: 112, height: 39 })] : []),
+          Button({ key: `sel-${n}`, label: `${nombre}${n === id ? ' ✓' : ''}`, ...(tecla ? { hotkey: tecla } : {}), variant: n === id ? 'primary' : 'secondary', onPress: () => {} }),
+        ],
+      })
+    }
+    return Box({
+      flexDirection: 'column',
+      gap: 'xs',
+      paddingX: 'sm',
+      borderStyle: 'round',
+      children: [
+        Box({
+          flexDirection: 'row',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          children: [
+            Box({ flexDirection: 'row', gap: 'sm', children: [Text({ weight: 'semibold', children: [`/${t.comando}`] }), Text({ dimColor: true, children: [t.selector] })] }),
+            Box({
+              flexDirection: 'row',
+              gap: 'sm',
+              children: [
+                Button({ key: 'sel-ajustes', label: t.ajustes, dimColor: true, onPress: () => {} }),
+                Button({ key: 'sel-cerrar', label: t.cerrar, role: 'dismiss', onPress: () => {} }),
+              ],
+            }),
+          ],
+        }),
+        Box({ flexDirection: 'row', flexWrap: 'wrap', gap: 'sm', children: ids.map(tarjeta) }),
+      ],
+    })
   })
 
   on('ui.render', { component: 'Backdrop' }, async ($, e, next) => {
@@ -336,7 +408,9 @@ export const register: Register = (on, options) => {
     const i = await idioma($, options.language)
     const aj = normalizarAjustes(await read($, ajustes))
     const reglas = (aj.animaciones ? '' : '*{animation:none!important}') + (aj.indicador ? '' : '.ind{display:none}')
-    const source = tema.escena({ ...(await leer($)), idioma: i }, await $.clock.now()).replace('</style>', `${reglas}</style>`)
+    const capa = e.surface === 'desktop' ? banda(tema.muestra[0], BANDAS[aj.banda]) : ''
+    const svg = tema.escena({ ...(await leer($)), idioma: i }, await $.clock.now()).replace('</style>', `${reglas}</style>`)
+    const source = capa === '' ? svg : svg.replace(/<\/svg>\s*$/, `${capa}</svg>`)
     return Svg({ source, alt: textoTema(i, e.props.scene)?.descripcion ?? '', isInteractive: true })
   })
 }

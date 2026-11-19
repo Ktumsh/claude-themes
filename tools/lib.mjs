@@ -18,6 +18,12 @@ export async function escena(id) {
   return tema.escena
 }
 
+// The chat band register.ts lays over a scene on desktop, at the default strength.
+export async function conBanda(id, svg, opacidad = 0.4) {
+  const { banda } = await comun()
+  return svg.replace(/<\/svg>\s*$/, banda((await registro())[id].muestra[0], opacidad) + "</svg>")
+}
+
 export async function resolverTemas(ids) {
   const todos = Object.keys(await registro())
   const lista = ids.length === 0 || ids.includes('all') ? todos : ids

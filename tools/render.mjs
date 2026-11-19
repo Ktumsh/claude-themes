@@ -1,9 +1,9 @@
 // node tools/render.mjs <theme|all> [--states medio,alto|all] [--sizes main|all] [--times 0,700,1400] [--guides]
-//   [--scale 0.75] [--format png|jpeg] [--quality 85] [--out dir] [--plain]
+//   [--scale 0.75] [--format png|jpeg] [--quality 85] [--out dir] [--plain] [--band]
 // States: nulo bajo medio alto trabajando fugaz cometa rayo compacta envio transicion. Events and the transition are frozen at each --times value (ms).
 import { parseArgs } from 'node:util'
 import { join, resolve } from 'node:path'
-import { carpeta, escena, estados, foto, lanzar, OUT, resolverTemas, ROOT, T0 } from './lib.mjs'
+import { carpeta, conBanda, escena, estados, foto, lanzar, OUT, resolverTemas, ROOT, T0 } from './lib.mjs'
 
 const { values: o, positionals } = parseArgs({
   allowPositionals: true,
@@ -17,6 +17,7 @@ const { values: o, positionals } = parseArgs({
     quality: { type: 'string', default: '85' },
     out: { type: 'string', default: OUT },
     plain: { type: 'boolean', default: false },
+    band: { type: 'boolean', default: false },
   },
 })
 
@@ -45,7 +46,8 @@ try {
         for (const [w, h] of tams) {
           const sufijo = animado ? `-t${t}` : ''
           const ruta = join(salida, o.plain ? `${id}.${ext}` : `${id}-${e}${sufijo}-${w}x${h}.${ext}`)
-          await foto(browser, fn(todos[e], T0), { w, h, t, guias: o.guides, escala: Number(o.scale), formato: o.format, calidad: Number(o.quality), ruta })
+          const svg = fn(todos[e], T0)
+          await foto(browser, o.band ? await conBanda(id, svg) : svg, { w, h, t, guias: o.guides, escala: Number(o.scale), formato: o.format, calidad: Number(o.quality), ruta })
           console.log(ruta)
         }
     }

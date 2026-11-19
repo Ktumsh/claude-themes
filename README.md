@@ -59,6 +59,7 @@ Answer `y` to add the marketplace, then pick a scope. In the desktop app, where 
 ## Use
 
 - Click the 🎨 button at the bottom of the app to open the theme gallery.
+- Type `/theme` (or `/tema`) with no name for a quick picker above the prompt: thumbnails, keys 1–9 for the first nine themes and 0 for Original.
 - Or type `/theme <name>` (`/tema <name>` also works), for example `/theme ocean`. Spanish ids and English names both work.
 - Each new session starts with the theme set under Settings (random by default). A choice you make applies to the current session.
 - `Original` goes back to the app's own look.
@@ -71,7 +72,8 @@ At the bottom of the 🎨 panel. They apply right away and are kept across sessi
 | --- | --- | --- |
 | Start theme | Random, Last used, or the current theme fixed | Random |
 | 🎲 on each card | In or out of Random: Random only picks the themes marked, and never the one from your previous session | All in |
-| Glass | None, Light, Normal, Strong: how much the conversation panel frosts the scene | Light |
+| Glass | None, Light, Normal, Strong: how much the app's panels (sidebar, side pane, prompt box) frost the scene | Light |
+| Chat band | None, Light, Strong: darkens the scene behind the conversation, without blurring it, so it reads better | Light |
 | Motion | On, Off: Off keeps the scene still, still reacting to your session | On |
 | Events | On, Off: the end-of-turn, commit, push or PR, compaction and tool-error effects | On |
 | Readout | On, Off: the CONTEXT and 5H LIMIT readout | On |
@@ -143,6 +145,7 @@ Responde `y` para agregar el marketplace y elige un alcance. En la app de escrit
 ## Uso
 
 - Haz clic en el botón 🎨 al pie de la app para abrir la galería de temas.
+- Escribe `/tema` (o `/theme`) sin nombre para abrir un selector rápido sobre el cuadro de texto: miniaturas, teclas 1–9 para los primeros nueve temas y 0 para Original.
 - O escribe `/tema <nombre>` (también funciona `/theme <nombre>`), por ejemplo `/tema oceano`. Sirven tanto los ids en español como los nombres en inglés.
 - Cada sesión nueva empieza con el tema que indiques en Ajustes (al azar por defecto). Lo que elijas vale para la sesión actual.
 - `Original` vuelve al aspecto propio de la app.
@@ -154,7 +157,8 @@ Al final del panel 🎨. Se aplican al instante y se mantienen entre sesiones.
 | Ajuste | Valores | Por defecto |
 | --- | --- | --- |
 | Tema al iniciar | Al azar, El último, o el tema actual fijo | Al azar |
-| Vidrio | Sin, Ligero, Normal, Fuerte: cuánto empaña la escena el panel de la conversación | Ligero |
+| Vidrio | Sin, Ligero, Normal, Fuerte: cuánto empañan la escena los paneles de la app (barra lateral, panel derecho, cuadro de texto) | Ligero |
+| Banda del chat | Sin, Ligero, Fuerte: oscurece la escena detrás de la conversación, sin desenfocarla, para leer mejor | Ligero |
 | Animaciones | Sí, No: con No la escena queda quieta, pero sigue reaccionando a tu sesión | Sí |
 | Eventos | Sí, No: los efectos de fin de turno, commit y error de herramienta | Sí |
 | Indicador | Sí, No: el indicador de CONTEXTO y LÍMITE 5 H | Sí |
