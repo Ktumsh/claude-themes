@@ -20,10 +20,13 @@ export type Estado = {
   idioma: Idioma
 }
 
+export type Vidrio = 'off' | 'light' | 'normal' | 'strong'
+
 export type Banda = 'off' | 'light' | 'strong'
 
 export type Ajustes = {
   tema: string
+  vidrio: Vidrio
   banda: Banda
   animaciones: boolean
   eventos: boolean
