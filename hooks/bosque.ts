@@ -1,4 +1,4 @@
-import { CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_RESPIRA, CSS_SUENO, DEFS_FIESTA, DEFS_SUENO, faseAlParar, paseo, recorrido, retrasoTarea, sombra, sprite, zetas } from './clawd.ts'
+import { CHISPAS_K, CLAWD_CSS, CLAWD_DEFS, CSS_AYUDA, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, CSS_TROPIEZO, DEFS_FIESTA, DEFS_SUENO, escala, faseAlParar, figura, GLOBO, paseo, recorrido, retrasoTarea, sombra, sprite, zetas } from './clawd.ts'
 import { azar, enCurso, enTarea, esquina, etiquetas, eventoVigente, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, transcurrido, unidad, unionItems, type Estado } from './comun.ts'
 
 const { r } = azar(101)
@@ -630,14 +630,6 @@ const DEFS_FRASCO = `<g id="kj"><path d="M-1.9-4.5h3.8V0h-3.8z" fill="#cfeee2" f
 const FRASCO = '<use href="#kj" x="8.5"/><use href="#kjl" x="8.5"/>'
 const ESTACIONES: P[] = [[1210, 776], [1268, 771], [1380, 773]]
 const SALIDA_X = 1690
-const CSS_TROPIEZO =
-  `.kxr{animation:kxr 2.6s 1 both}@keyframes kxr{0%{transform:none}8%{transform:rotate(-14deg);animation-timing-function:cubic-bezier(.5,0,.9,.6)}20%{transform:translate(-16px,0) rotate(-82deg)}62%{transform:translate(-16px,0) rotate(-82deg);animation-timing-function:ease-out}76%{transform:translate(-6px,-8px) rotate(-18deg)}88%,100%{transform:none}}` +
-  `.kxp{opacity:0;animation:kxp 1.4s ease-out 1 both}@keyframes kxp{0%{opacity:0;transform:scale(.3)}12%{opacity:.9}100%{opacity:0;transform:translate(var(--x),-14px) scale(1.4)}}`
-const CSS_FIESTA =
-  `.kxh{animation:kxh 1.8s 1 both}@keyframes kxh{0%,32%,64%{transform:translateY(0);animation-timing-function:cubic-bezier(.2,.7,.4,1)}16%,48%,80%{transform:translateY(-16px);animation-timing-function:cubic-bezier(.6,0,.8,.3)}96%,100%{transform:none}}` +
-  `.kxs{opacity:0;animation:kxs .9s ease-out 1 both}@keyframes kxs{0%{opacity:0;transform:translate(0,0) scale(.4)}25%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(1)}}`
-const CHISPAS_K = [[-26, -18], [-12, -30], [6, -34], [22, -24], [30, -8]] as const
-const escala = (k: number, html: string) => `<g transform="scale(${k})translate(-8.5-10)">${html}</g>`
 
 function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: string[]) {
   reglas.push(CLAWD_CSS)
@@ -653,7 +645,6 @@ function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: stri
     }
     return html
   }
-  const figura = ([x, y]: P, dentro: string, clase = '') => `<g${clase ? ` class="${clase}"` : ''} style="transform:translate(${x}px,${y}px)">${dentro}</g>`
   // Al cortar la tarea, las luciérnagas que llevaba se sueltan de vuelta al bosque.
   const suelta = () => {
     if (!s.tareaMs || !enCurso(s.tareaMs, ahoraMs, 1800)) return ''
@@ -693,7 +684,7 @@ function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: stri
     const cuerpo = `<g class="ksi" transform="translate(0 ${s.inactivo ? 1 : 0})"><use href="#kb"/><use href="#k${ojos === 'cerrados' ? 'c' : 'o'}" x="${mira}"/></g>`
     reglas.push(s.inactivo ? CSS_SUENO : s.espera ? CSS_ESPERA : CSS_RESPIRA)
     const respira = s.inactivo || s.espera ? cuerpo : `<g class="kr" style="transform-origin:8.5px 10px">${cuerpo}</g>`
-    const globo = s.espera ? `<g transform="translate(-6 -6)"><path d="M0 0h7v3H5v1H4V3H0z" fill="#e9eefb" fill-opacity=".9"/><path d="M1 1h1v1H1zm2 0h1v1H3zm2 0h1v1H5z" class="kb3" fill="#3a4466"/></g>` : ''
+    const globo = s.espera ? GLOBO : ''
     const patas = s.inactivo && !enCurso(s.inactivoMs, ahoraMs, 900) ? '' : '<use href="#k1"/>'
     const frasco = `<g class="kjb"${s.inactivo ? ` style="${suelo}"` : ''}>${FRASCO}</g>`
     principal = figura(REPOSO, `${escala(U, sombra())}${evento(escala(U, `${patas}${respira}${frasco}${globo}${s.inactivo ? zetas(-((ahoraMs - s.inactivoMs) / 1000)) : ''}`))}${suelta()}`)
@@ -714,7 +705,7 @@ function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: stri
     const bob = `<g class="kay" style="animation-delay:${(-i * 0.55).toFixed(2)}s">${escala(UA, sprite({ mira: est[0] < REPOSO[0] ? 1 : -1 }) + FRASCO + luz)}</g>`
     return figura(est, `${escala(UA, sombra())}${evento(bob, true)}`)
   }).join('')
-  if (s.ayudantes > 0) reglas.push(`.kay{animation:kay 1.6s ease-in-out infinite alternate}@keyframes kay{from{transform:translateY(0)}to{transform:translateY(-4px)}}`)
+  if (s.ayudantes > 0) reglas.push(CSS_AYUDA)
 
   return `${ayudantes}${principal}`
 }

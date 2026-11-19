@@ -1,4 +1,4 @@
-import { CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, DEFS_FIESTA, DEFS_SUENO, CSS_RESPIRA, CSS_SUENO, faseAlParar, paseo, recorrido, retrasoTarea, sombra, sprite, zetas } from './clawd.ts'
+import { CHISPAS_K, CLAWD_CSS, CLAWD_DEFS, CSS_AYUDA, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, CSS_TROPIEZO, DEFS_FIESTA, DEFS_SUENO, escala, faseAlParar, figura, GLOBO, paseo, recorrido, retrasoTarea, sombra, sprite, zetas } from './clawd.ts'
 import { azar, ease, enCurso, enTarea, esquina, etiquetas, eventoVigente, mezcla, muestreada, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, TRANS_MS, transcurrido, unidad, unionItems, type Estado } from './comun.ts'
 
 const { r, n } = azar(97)
@@ -683,13 +683,6 @@ const CSS_TAREA =
   `.ktv{animation:ktv ${D_TAREA}s linear infinite}@keyframes ktv{0%,52%{opacity:0;transform:translate(${BRASERO[0]}px,${BRASERO[1] - 37}px)}52.1%{opacity:1}56%{transform:translate(1306px,738px) rotate(-40deg)}60%{opacity:1;transform:translate(1268px,770px) rotate(-80deg)}61%,100%{opacity:0;transform:translate(1268px,770px) rotate(-80deg)}}`
 const ESTACIONES: P[] = [[1502, 792], [1541, 779], [1576, 790]]
 const SALIDA_X = 1690
-const CSS_TROPIEZO =
-  `.kxr{animation:kxr 2.6s 1 both}@keyframes kxr{0%{transform:none}8%{transform:rotate(-14deg);animation-timing-function:cubic-bezier(.5,0,.9,.6)}20%{transform:translate(-16px,0) rotate(-82deg)}62%{transform:translate(-16px,0) rotate(-82deg);animation-timing-function:ease-out}76%{transform:translate(-6px,-8px) rotate(-18deg)}88%,100%{transform:none}}` +
-  `.kxp{opacity:0;animation:kxp 1.4s ease-out 1 both}@keyframes kxp{0%{opacity:0;transform:scale(.3)}12%{opacity:.9}100%{opacity:0;transform:translate(var(--x),-14px) scale(1.4)}}`
-const CSS_FIESTA =
-  `.kxh{animation:kxh 1.8s 1 both}@keyframes kxh{0%,32%,64%{transform:translateY(0);animation-timing-function:cubic-bezier(.2,.7,.4,1)}16%,48%,80%{transform:translateY(-16px);animation-timing-function:cubic-bezier(.6,0,.8,.3)}96%,100%{transform:none}}` +
-  `.kxs{opacity:0;animation:kxs .9s ease-out 1 both}@keyframes kxs{0%{opacity:0;transform:translate(0,0) scale(.4)}25%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(1)}}`
-const CHISPAS_K = [[-26, -18], [-12, -30], [6, -34], [22, -24], [30, -8]] as const
 // Leñera: troncos de grosor distinto con la corteza hacia atrás, apilados entre dos estacas, nieve sobre la fila de arriba.
 const PILA_LENA = (() => {
   const filas = [
@@ -701,7 +694,6 @@ const PILA_LENA = (() => {
   return `<g transform="translate(1466 777)"><defs><g id="kln"><path d="M0-1L1.4-1.2V.9L0 1Z" fill="#3d2716"/><circle r="1" fill="#4f321b"/><circle r=".8" fill="#a77a4c"/><circle r=".3" fill="#8c6238"/></g></defs><ellipse cx="4" cy="7" rx="38" ry="5" fill="#060a1673"/><path d="M-31 7V-24h3V7ZM29 6V-22h3V6Z" fill="#2a1a0e"/>${troncos}<path d="M-15-29C-13-33-4-33-2-31C1-34 9-34 12-30C13-27 10-27 8-28C4-28 1-26-2-28C-6-27-11-26-15-29Z" fill="url(#capa)"/></g>`
 })()
 
-const escala = (u: number, html: string) => `<g transform="scale(${u})translate(-8.5-10)">${html}</g>`
 
 function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: string[]) {
   reglas.push(CLAWD_CSS)
@@ -717,7 +709,6 @@ function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: stri
     }
     return html
   }
-  const figura = ([x, y]: P, dentro: string, clase = '') => `<g${clase ? ` class="${clase}"` : ''} style="transform:translate(${x}px,${y}px)">${dentro}</g>`
 
   let principal: string
   const tarea = enTarea(s)
@@ -747,7 +738,7 @@ function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: stri
     const cuerpo = `<g class="ksi" transform="translate(0 ${s.inactivo ? 1 : 0})"><use href="#kb"/><use href="#k${ojos === 'cerrados' ? 'c' : 'o'}" x="${mira}"/></g>`
     reglas.push(s.inactivo ? CSS_SUENO : s.espera ? CSS_ESPERA : CSS_RESPIRA)
     const respira = s.inactivo || s.espera ? cuerpo : `<g class="kr" style="transform-origin:8.5px 10px">${cuerpo}</g>`
-    const globo = s.espera ? `<g transform="translate(-6 -6)"><path d="M0 0h7v3H5v1H4V3H0z" fill="#e9eefb" fill-opacity=".9"/><path d="M1 1h1v1H1zm2 0h1v1H3zm2 0h1v1H5z" class="kb3" fill="#3a4466"/></g>` : ''
+    const globo = s.espera ? GLOBO : ''
     const patas = s.inactivo && !enCurso(s.inactivoMs, ahoraMs, 900) ? '' : '<use href="#k1"/>'
     principal = figura(CASA, `${escala(U, sombra())}${evento(escala(U, `${patas}${respira}${globo}${s.inactivo ? zetas(-((ahoraMs - s.inactivoMs) / 1000)) : ''}`))}`)
   }
@@ -767,7 +758,7 @@ function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: stri
     const bob = `<g class="kay" style="animation-delay:${(-i * 0.55).toFixed(2)}s">${escala(UA, sprite({ mira: -1, carga: true }))}</g>`
     return figura(est, `${escala(UA, sombra())}${evento(bob, true)}`)
   }).join('')
-  if (s.ayudantes > 0) reglas.push(`.kay{animation:kay 1.6s ease-in-out infinite alternate}@keyframes kay{from{transform:translateY(0)}to{transform:translateY(-4px)}}`)
+  if (s.ayudantes > 0) reglas.push(CSS_AYUDA)
 
   return `${PILA_LENA}${principal}${ayudantes}`
 }

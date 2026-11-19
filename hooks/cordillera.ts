@@ -1,4 +1,4 @@
-import { CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_RESPIRA, CSS_SUENO, DEFS_FIESTA, DEFS_SUENO, faseAlParar, paseo, recorrido, retrasoTarea, sombra, sprite, zetas } from './clawd.ts'
+import { CLAWD_CSS, CLAWD_DEFS, CSS_AYUDA, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, CSS_TROPIEZO, DEFS_FIESTA, DEFS_SUENO, escala, faseAlParar, figura, paseo, recorrido, retrasoTarea, sombra, sprite, zetas } from './clawd.ts'
 import { azar, enCurso, enTarea, transcurrido, esquina, etiquetas, eventoVigente, mezcla, muestreada, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, unionItems, type Estado } from './comun.ts'
 
 const { n, r } = azar(19)
@@ -218,12 +218,6 @@ const D_TAREA = 16
 const TAREA = recorrido('kt', [[0, ...CASA, 1], [0.06, ...CASA, -1], [0.22, ...PIE, -1], [0.25, ...PIE, -1], [0.32, ...ALTO, -1], [0.4, ...ALTO, 1], [0.54, ...ALTO, 1], [0.58, ...ALTO, -1], [0.62, ...ALTO, 1], [0.69, ...PIE, 1], [0.72, ...PIE, 1], [0.86, ...CASA, 1], [1, ...CASA, 1]], D_TAREA)
 const ESTACIONES: P[] = [[296, 754], suelo(367), [329, 753]]
 const ENTRADA = (y: number): P => [-60, y < 770 ? 860 : y + 64]
-const CSS_TROPIEZO =
-  `.kxr{animation:kxr 2.6s 1 both}@keyframes kxr{0%{transform:none}8%{transform:rotate(-14deg);animation-timing-function:cubic-bezier(.5,0,.9,.6)}20%{transform:translate(-16px,0) rotate(-82deg)}62%{transform:translate(-16px,0) rotate(-82deg);animation-timing-function:ease-out}76%{transform:translate(-6px,-8px) rotate(-18deg)}88%,100%{transform:none}}` +
-  `.kxp{opacity:0;animation:kxp 1.4s ease-out 1 both}@keyframes kxp{0%{opacity:0;transform:scale(.3)}12%{opacity:.9}100%{opacity:0;transform:translate(var(--x),-14px) scale(1.4)}}`
-const CSS_FIESTA =
-  `.kxh{animation:kxh 1.8s 1 both}@keyframes kxh{0%,32%,64%{transform:translateY(0);animation-timing-function:cubic-bezier(.2,.7,.4,1)}16%,48%,80%{transform:translateY(-16px);animation-timing-function:cubic-bezier(.6,0,.8,.3)}96%,100%{transform:none}}` +
-  `.kxs{opacity:0;animation:kxs .9s ease-out 1 both}@keyframes kxs{0%{opacity:0;transform:translate(0,0) scale(.4)}25%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(1)}}`
 const CHISPAS_K = [[-32, -10], [-22, -26], [-6, -34], [10, -30], [22, -16]] as const
 const CINTA = '<path d="M2 1h13v.7H2z" fill="#262436"/>'
 const FRONTAL = (encendido: boolean) => `${encendido ? '<circle cx="8.5" cy="1.1" r="3.2" fill="url(#frontal)"/>' : ''}<path d="M7.7.3h1.6v1.6H7.7z" fill="${encendido ? '#ffe2a8' : '#6a6458'}"/>`
@@ -244,7 +238,6 @@ function tramo(nombre: string, pts: P[], desdeMs: number, ahoraMs: number, retar
 }
 const PIE_LOMO = suelo(252)
 
-const escala = (u: number, html: string) => `<g transform="scale(${u})translate(-8.5-10)">${html}</g>`
 
 function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: string[]) {
   reglas.push(CLAWD_CSS)
@@ -260,7 +253,6 @@ function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: stri
     }
     return html
   }
-  const figura = ([x, y]: P, dentro: string, clase = '') => `<g${clase ? ` class="${clase}"` : ''} style="transform:translate(${x}px,${y}px)">${dentro}</g>`
 
   let principal: string
   const tarea = enTarea(s)
@@ -301,7 +293,7 @@ function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: stri
     const bob = `<g class="kay" style="animation-delay:${(-i * 0.55).toFixed(2)}s">${escala(UA, sprite({ mira: -mira }))}</g>`
     return figura(est, `${escala(UA, sombra())}${evento(bob, true)}`)
   }).join('')
-  if (s.ayudantes > 0) reglas.push(`.kay{animation:kay 1.6s ease-in-out infinite alternate}@keyframes kay{from{transform:translateY(0)}to{transform:translateY(-4px)}}`)
+  if (s.ayudantes > 0) reglas.push(CSS_AYUDA)
 
   return `${ayudantes}${principal}`
 }

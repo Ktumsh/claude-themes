@@ -1,4 +1,4 @@
-import { CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_RESPIRA, CSS_SUENO, DEFS_FIESTA, DEFS_SUENO, faseAlParar, paseo, recorrido, retrasoTarea, sombra, sprite, VELOCIDAD, zetas } from './clawd.ts'
+import { CHISPAS_K, CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_RESPIRA, CSS_SUENO, DEFS_FIESTA, DEFS_SUENO, escala, faseAlParar, figura, GLOBO, paseo, recorrido, retrasoTarea, sombra, sprite, VELOCIDAD, zetas } from './clawd.ts'
 import { azar, enCurso, enTarea, esquina, etiquetas, eventoVigente, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, transcurrido, unidad, unionItems, type Estado } from './comun.ts'
 
 const { r } = azar(6113)
@@ -354,7 +354,6 @@ const CSS_TROPIEZO = (bote: boolean) =>
 const CSS_FIESTA = (h: number) =>
   `.kxh{animation:kxh 1.8s 1 both}@keyframes kxh{0%,32%,64%{transform:translateY(0);animation-timing-function:cubic-bezier(.2,.7,.4,1)}16%,48%,80%{transform:translateY(-${h}px);animation-timing-function:cubic-bezier(.6,0,.8,.3)}96%,100%{transform:none}}` +
   `.kxs{opacity:0;animation:kxs .9s ease-out 1 both}@keyframes kxs{0%{opacity:0;transform:translate(0,0) scale(.4)}25%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(1)}}`
-const CHISPAS_K = [[-26, -18], [-12, -30], [6, -34], [22, -24], [30, -8]] as const
 
 const MUELLE = (() => {
   const k = azar(5021)
@@ -393,8 +392,6 @@ const BOTE_FRENTE =
   `<use href="#kbh" fill="url(#kbg)"/><path d="M-41-6C-26-4.4-12-4 0-4C12-4 26-4.4 41-6" fill="none" stroke="#0f0a07" stroke-opacity=".55" stroke-width=".7"/>` +
   `<path d="M-44-12C-30-9.5-12-8.6 0-8.6C12-8.6 30-9.5 44-12" fill="none" stroke="#b9c4ea" stroke-opacity=".38" stroke-width=".9"/>`
 
-const escala = (u: number, html: string) => `<g transform="scale(${u})translate(-8.5-10)">${html}</g>`
-const figura = ([x, y]: P, dentro: string, clase = '') => `<g${clase ? ` class="${clase}"` : ''} style="transform:translate(${x}px,${y}px)">${dentro}</g>`
 const lado = (clase: string, html: string) => `<g transform="translate(${AMARRE[0]} ${AMARRE[1]})"><g${clase ? ` class="${clase}"` : ''}>${html}</g></g>`
 const bote = (clase: string, remoClase: string, remo: K) => [
   lado(clase, BOTE_ATRAS),
@@ -475,7 +472,7 @@ function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: stri
     if (enCurso(s.inactivoMs, ahoraMs, 900)) reglas.push(pasada(s.inactivoMs, ahoraMs, 900)('ksi', `transform:translate(0px,${s.inactivo ? 0 : 2}px)`))
     reglas.push(s.inactivo ? CSS_SUENO : s.espera ? CSS_ESPERA : CSS_RESPIRA)
     const cara = `<use href="#kb"/><use href="#k${ojos}" x="-1"/>`
-    const globo = s.espera ? `<g transform="translate(-6 -6)"><path d="M0 0h7v3H5v1H4V3H0z" fill="#e9eefb" fill-opacity=".9"/><path d="M1 1h1v1H1zm2 0h1v1H3zm2 0h1v1H5z" class="kb3" fill="#3a4466"/></g>` : ''
+    const globo = s.espera ? GLOBO : ''
     const respira = s.inactivo || s.espera ? cara : `<g class="kr" style="transform-origin:8.5px 10px">${cara}</g>`
     const cuerpo = `<g class="ksi" transform="translate(0 ${s.inactivo ? 2 : 0})"><use href="#k1"/>${respira}${globo}${s.inactivo ? zetas(-((ahoraMs - s.inactivoMs) / 1000)) : ''}</g>`
     principal = figura(CASA, `${escala(U, sombra())}${evento(escala(U, cuerpo))}`)

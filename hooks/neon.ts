@@ -1,4 +1,4 @@
-import { CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_RESPIRA, CSS_SUENO, DEFS_FIESTA, DEFS_SUENO, faseAlParar, paseo, recorrido, retrasoTarea, sombra, sprite, zetas } from './clawd.ts'
+import { CHISPAS_K, CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, DEFS_FIESTA, DEFS_SUENO, escala, faseAlParar, figura, GLOBO, paseo, recorrido, retrasoTarea, sombra, sprite, zetas } from './clawd.ts'
 import { azar, enCurso, enTarea, esquina, etiquetas, eventoVigente, mezcla, msTrabajados, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, transcurrido, unidad, unionItems, type Estado } from './comun.ts'
 
 const SUELO = 885
@@ -515,10 +515,6 @@ const CSS_TROPIEZO =
   `.kxr{transform-origin:-20px 0;animation:kxr 2.6s 1 both}@keyframes kxr{0%{transform:none}8%{transform:translate(3px,0) rotate(-5deg);animation-timing-function:cubic-bezier(.5,0,.9,.6)}17%{transform:translate(-5px,0) rotate(-30deg)}22%{transform:translate(-5px,0) rotate(-24deg)}26%,60%{transform:translate(-5px,0) rotate(-27deg);animation-timing-function:ease-out}76%{transform:translate(-2px,-6px) rotate(-6deg)}88%,100%{transform:none}}` +
   `.kxp{opacity:0;animation:kxp .85s cubic-bezier(.3,.6,.5,1) 1 both}@keyframes kxp{0%{opacity:0;transform:none}10%{opacity:.9}45%{transform:translate(calc(var(--x)*.55),var(--y))}100%{opacity:0;transform:translate(var(--x),2px)}}` +
   `.kxq{opacity:0;animation:kxq .7s ease-out 1 both}@keyframes kxq{0%{opacity:0;transform:scale(.3,.1)}15%{opacity:.75}100%{opacity:0;transform:scale(1.4,1)}}`
-const CSS_FIESTA =
-  `.kxh{animation:kxh 1.8s 1 both}@keyframes kxh{0%,32%,64%{transform:translateY(0);animation-timing-function:cubic-bezier(.2,.7,.4,1)}16%,48%,80%{transform:translateY(-16px);animation-timing-function:cubic-bezier(.6,0,.8,.3)}96%,100%{transform:none}}` +
-  `.kxs{opacity:0;animation:kxs .9s ease-out 1 both}@keyframes kxs{0%{opacity:0;transform:translate(0,0) scale(.4)}25%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(1)}}`
-const CHISPAS_K = [[-26, -18], [-12, -30], [6, -34], [22, -24], [30, -8]] as const
 const SALPICA = [[-16, -11, 0], [-7, -16, 0.05], [5, -14, 0.03], [14, -9, 0.09]] as const
 
 const barR = azar(71)
@@ -540,8 +536,6 @@ const NEON_PASARELA = `<g fill="none"><path d="M1228 721.5h116M950 807H1640" str
 const BRILLO_PASARELA = `<g filter="url(#neb)" opacity=".6"><path d="M1236 790h5v11h-5zM1250 790h3v10h-3zM1342 790h4v11h-4z" fill="#35e4ff" fill-opacity=".28"/><path d="M1268 790h6v11h-6zM1290 790h4v11h-4zM1309 790h5v11h-5z" fill="#ff4fb4" fill-opacity=".28"/><path d="M1324 790h3v10h-3z" fill="#ffd36b" fill-opacity=".25"/></g>`
 const REFLEJO_PASARELA = `<path d="${PILAS_PAS.map(x => `M${x - 10} 951h20l-3 44h-14z`).join('')}" fill="url(#kre)"/>`
 
-const escala = (u: number, html: string) => `<g transform="scale(${u})translate(-8.5-10)">${html}</g>`
-const figura = ([x, y]: P, dentro: string, clase = '') => `<g${clase ? ` class="${clase}"` : ''} style="transform:translate(${x}px,${y}px)">${dentro}</g>`
 
 function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: string[]) {
   reglas.push(CLAWD_CSS)
@@ -599,7 +593,7 @@ function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: stri
     const cuerpo = `<g class="ksi" transform="translate(0 ${s.inactivo ? 1 : 0})"><use href="#kb"/><use href="#k${ojos === 'cerrados' ? 'c' : 'o'}" x="-1"/></g>`
     reglas.push(s.inactivo ? CSS_SUENO : s.espera ? CSS_ESPERA : CSS_RESPIRA)
     const respira = s.inactivo || s.espera ? cuerpo : `<g class="kr" style="transform-origin:8.5px 10px">${cuerpo}</g>`
-    const globo = s.espera ? `<g transform="translate(-6 -6)"><path d="M0 0h7v3H5v1H4V3H0z" fill="#e9eefb" fill-opacity=".9"/><path d="M1 1h1v1H1zm2 0h1v1H3zm2 0h1v1H5z" class="kb3" fill="#3a4466"/></g>` : ''
+    const globo = s.espera ? GLOBO : ''
     const patas = s.inactivo && !enCurso(s.inactivoMs, ahoraMs, 900) ? '' : '<use href="#k1"/>'
     principal = figura(REFUGIO, `${escala(U, sombra())}${evento(escala(U, `${patas}${respira}${enMano}${globo}${s.inactivo ? zetas(-((ahoraMs - s.inactivoMs) / 1000)) : ''}`))}`) + apoyado(guarda || vuelo ? 'kvl' : '')
   }
