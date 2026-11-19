@@ -1,7 +1,7 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, Timer } from 'claude-code'
 
-import type { Ajustes, Banda, Vidrio } from '../types/index.d.ts'
+import type { Ajustes, Banda } from '../types/index.d.ts'
 import { banda, ESTADO_INICIAL, EVENTO_MS, normalizar, siguiente, type Cambios, type Evento, type Idioma } from './comun.ts'
 import { MINIATURAS } from './miniaturas.ts'
 import { TEMAS } from './temas.ts'
@@ -17,16 +17,9 @@ const eligiendo = atom({ plugin: 'themes', key: 'eligiendo' } as const, false)
 
 const leer = async ($: EngineInterface) => normalizar(await read($, sesion))
 
-const VIDRIOS: Record<Vidrio, { blur: number; opacity: number }> = {
-  off: { blur: 0, opacity: 0 },
-  light: { blur: 12, opacity: 0.45 },
-  normal: { blur: 18, opacity: 0.6 },
-  strong: { blur: 28, opacity: 0.7 },
-}
-
 const BANDAS: Record<Banda, number> = { off: 0, light: 0.4, strong: 0.6 }
 
-const AJUSTES: Ajustes = { tema: 'random', vidrio: 'light', banda: 'light', animaciones: true, eventos: true, indicador: true, excluidos: [] }
+const AJUSTES: Ajustes = { tema: 'random', banda: 'light', animaciones: true, eventos: true, indicador: true, excluidos: [] }
 const ajustes = atom({ plugin: 'themes', key: 'ajustes' } as const, AJUSTES)
 let config = AJUSTES
 type Campo = Exclude<keyof Ajustes, 'excluidos'>
@@ -35,7 +28,6 @@ function normalizarAjustes(v: unknown): Ajustes {
   const o = (typeof v === 'object' && v !== null ? v : {}) as Partial<Ajustes>
   return {
     tema: typeof o.tema === 'string' ? o.tema : AJUSTES.tema,
-    vidrio: o.vidrio !== undefined && o.vidrio in VIDRIOS ? o.vidrio : AJUSTES.vidrio,
     banda: o.banda !== undefined && o.banda in BANDAS ? o.banda : AJUSTES.banda,
     animaciones: o.animaciones !== false,
     eventos: o.eventos !== false,
@@ -101,7 +93,7 @@ async function aplicar($: EngineInterface, id: string, i: Idioma, avisar = false
     if (tema === undefined) return TEXTOS[i].noExiste(id)
     const unpainted = tema.problems.find(line => line.startsWith("Desktop won't paint"))
     if (unpainted !== undefined) $.ui.toast(unpainted)
-    const set = await $.theme.set({ ...tema.look, backdrop: { scene: id, glass: { ...VIDRIOS[config.vidrio], tint: tema.muestra[0] } } })
+    const set = await $.theme.set({ ...tema.look, backdrop: { scene: id, glass: false } })
     if (!set.isDrawn) motivo = set.reason
   }
   if (avisar) $.ui.status(motivo === undefined ? undefined : TEXTOS[i].sinDibujo(textoTema(i, id)?.nombre ?? id, motivo))
@@ -303,7 +295,6 @@ export const register: Register = (on, options) => {
           borderColor: '#ffffff22',
           children: [
             fila('tema', [opcion('tema', 'random', t.valores.random), opcion('tema', 'last', t.valores.last), Button({ key: `aj-tema-${id}`, label: temaFijo, variant: fijo ? 'primary' : 'secondary', onPress: () => {} })]),
-            fila('vidrio', (['off', 'light', 'normal', 'strong'] as const).map(v => opcion('vidrio', v, t.valores[v]))),
             fila('banda', (['off', 'light', 'strong'] as const).map(v => opcion('banda', v, t.valores[v]))),
             siNo('animaciones'),
             siNo('eventos'),
@@ -318,13 +309,11 @@ export const register: Register = (on, options) => {
 
   on('ui.press', async ($, e, next) => {
     if (e.plugin !== $.plugin.name) return next(e)
-    const a = /^aj-(tema|vidrio|banda|animaciones|eventos|indicador)-(.+)$/.exec(e.element)
+    const a = /^aj-(tema|banda|animaciones|eventos|indicador)-(.+)$/.exec(e.element)
     if (a?.[1] !== undefined && a[2] !== undefined) {
       const campo = a[1] as Campo
-      const valor = campo === 'tema' || campo === 'vidrio' || campo === 'banda' ? a[2] : a[2] === 'true'
+      const valor = campo === 'tema' || campo === 'banda' ? a[2] : a[2] === 'true'
       await guardarAjustes($, { [campo]: valor })
-      const id = await read($, actual)
-      if (campo === 'vidrio' && TEMAS[id] !== undefined) await aplicar($, id, await idioma($, options.language))
       return { element: e.element }
     }
     const z = /^azar-(.+)$/.exec(e.element)?.[1]

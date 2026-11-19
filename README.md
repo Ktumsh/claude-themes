@@ -72,7 +72,6 @@ At the bottom of the 🎨 panel. They apply right away and are kept across sessi
 | --- | --- | --- |
 | Start theme | Random, Last used, or the current theme fixed | Random |
 | 🎲 on each card | In or out of Random: Random only picks the themes marked, and never the one from your previous session | All in |
-| Glass | None, Light, Normal, Strong: how much the app's panels (sidebar, side pane, prompt box) frost the scene | Light |
 | Chat band | None, Light, Strong: darkens the scene behind the conversation, without blurring it, so it reads better | Light |
 | Motion | On, Off: Off keeps the scene still, still reacting to your session | On |
 | Events | On, Off: the end-of-turn, commit, push or PR, compaction and tool-error effects | On |
@@ -157,7 +156,6 @@ Al final del panel 🎨. Se aplican al instante y se mantienen entre sesiones.
 | Ajuste | Valores | Por defecto |
 | --- | --- | --- |
 | Tema al iniciar | Al azar, El último, o el tema actual fijo | Al azar |
-| Vidrio | Sin, Ligero, Normal, Fuerte: cuánto empañan la escena los paneles de la app (barra lateral, panel derecho, cuadro de texto) | Ligero |
 | Banda del chat | Sin, Ligero, Fuerte: oscurece la escena detrás de la conversación, sin desenfocarla, para leer mejor | Ligero |
 | Animaciones | Sí, No: con No la escena queda quieta, pero sigue reaccionando a tu sesión | Sí |
 | Eventos | Sí, No: los efectos de fin de turno, commit y error de herramienta | Sí |
