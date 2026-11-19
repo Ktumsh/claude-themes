@@ -1,5 +1,5 @@
 // node tools/contact-sheet.mjs <theme> [--transition] [--out dir]
-// Default: 10 frames (5/45/90 %, working, no data, 3 events, 1200x1000, 2400x900) -> out/sheet-<theme>.png
+// Default: 16 frames (5/45/90 %, working, no data, 5 events, waiting, idle, subagents in and out, 1200x1000, 2400x900) -> out/sheet-<theme>.png
 // --transition: context 10>80 and limit 20>90 in 6 frames -> out/sheet-<theme>-transition.png
 import { parseArgs } from 'node:util'
 import { writeFileSync } from 'node:fs'
@@ -18,7 +18,7 @@ if (!id) {
 }
 
 const fn = await escena(id)
-const { ESTADO_INICIAL, siguiente, f, medio, evento } = await kit()
+const { ESTADO_INICIAL, siguiente, f, medio, evento, espera, inactivo, ayudantes, salen } = await kit()
 const cuadros = o.transition
   ? (s => [0, 700, 1400, 2100, 2800, 3500].map(t => [`${t} ms`, s, t]))(siguiente(f(10, 20), T0, { contexto: 80, limite: 90 }))
   : [
@@ -32,6 +32,10 @@ const cuadros = o.transition
       ['rayo 1000 ms', evento('rayo'), 1000],
       ['compacta 85 to 20, 1200 ms', siguiente(f(85, 50), T0, { contexto: 20, evento: 'compacta' }), 1200],
       ['envio 1200 ms', evento('envio'), 1200],
+      ['waiting for you', espera],
+      ['idle', inactivo],
+      ['3 subagents walking in, 1500 ms', ayudantes, 1500],
+      ['3 subagents leaving, 1000 ms', salen, 1000],
       ['90-95 at 1200x1000', f(90, 95), 0, 1200, 1000],
       ['5-10 at 2400x900', f(5, 10), 0, 2400, 900],
     ]

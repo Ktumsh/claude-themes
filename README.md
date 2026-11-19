@@ -18,6 +18,8 @@ Living animated backdrops for the Claude Code desktop app. Seventeen illustrated
 
 Each scene answers the same signals in its own way. Events last under three seconds: the end of a turn is subtle, a commit and a push or PR are celebrations, compaction is a release, a tool error is an alert.
 
+Two more states change the whole scene: while Claude waits for your permission or your answer the scene pauses, and after a few minutes without turns it calms down. Clawd, Claude Code's pixel crab, lives in every scene: it does the scene's own task while Claude works, celebrates commits, pushes and PRs, stumbles on a tool error, stops and looks at the chat while it waits for you, and falls asleep when idle. Each running subagent brings a small helper Clawd (up to three) that walks in from the edge of the scene and leaves the same way.
+
 | Theme | Context | 5-hour limit | Claude is working | End of turn | Commit | Push or PR | Compaction | Tool error |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | **Mountains** (`cordillera`) | The snow creeps down the peaks | The moon wanes and the hut window dims | Climbers' headlamps head up the ridge and a second window lights | A shooting star | Three shooting stars | The climbers reach the summit and light a flare | The wind tears plumes of snow off the summits | A serac breaks off the summit and an avalanche runs down the couloir |
@@ -77,6 +79,8 @@ At the bottom of the 🎨 panel. They apply right away and are kept across sessi
 | Motion | On, Off: Off keeps the scene still, still reacting to your session | On |
 | Events | On, Off: the end-of-turn, commit, push or PR, compaction and tool-error effects | On |
 | Readout | On, Off: the CONTEXT and 5H LIMIT readout | On |
+| Clawd | On, Off: Clawd and one helper per running subagent in the scene | On |
+| Idle after | 5, 10, 20 min without turns before the scene calms down and Clawd falls asleep | 10 min |
 
 The plugin also has a `language` option: `auto` (follows Claude Code's language, then your system), `en` or `es`. It changes the interface texts and the labels of the readout.
 
@@ -96,13 +100,15 @@ Ideas, bug reports and new themes are welcome. Read [CONTRIBUTING.md](CONTRIBUTI
 
 # Claude Themes (español)
 
-Fondos animados vivos para la app de escritorio de Claude Code. Diecisiete escenas ilustradas quedan detrás de la conversación y reaccionan a tu sesión: cuánto se ha llenado la ventana de contexto, cuánto de tu límite de 5 horas llevas usado, si Claude está trabajando y tres eventos (fin de turno, commit de git y error de una herramienta). Cada escena tiene su propia metáfora para cada señal y un pequeño indicador con el estilo del tema en la esquina inferior izquierda.
+Fondos animados vivos para la app de escritorio de Claude Code. Diecisiete escenas ilustradas quedan detrás de la conversación y reaccionan a tu sesión: cuánto se ha llenado la ventana de contexto, cuánto de tu límite de 5 horas llevas usado, si Claude está trabajando y cinco eventos (fin de turno, commit de git, push de git o un PR nuevo, compactación y error de una herramienta). Cada escena tiene su propia metáfora para cada señal y un pequeño indicador con el estilo del tema en la esquina inferior izquierda.
 
 La galería, con una captura por tema, está arriba, en la versión en inglés.
 
 ## Qué reacciona a qué
 
 Cada escena responde a las mismas señales a su manera. Los eventos duran menos de tres segundos: el fin de turno es sutil, el commit es una celebración y el error es una alerta.
+
+Hay dos estados más que cambian toda la escena: mientras Claude espera tu permiso o tu respuesta, la escena hace una pausa, y tras unos minutos sin turnos se calma. Clawd, el cangrejo en píxeles de Claude Code, vive en cada escena: hace la tarea propia de la escena mientras Claude trabaja, celebra los commits, push y PR, tropieza con un error de herramienta, se detiene y mira el chat cuando te espera y se duerme cuando no hay actividad. Cada subagente en marcha trae un Clawd chico que ayuda (hasta tres), que entra por el borde de la escena y sale por el mismo lugar.
 
 | Tema | Contexto | Límite de 5 h | Claude trabaja | Fin de turno | Commit | Error |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -162,6 +168,8 @@ Al final del panel 🎨. Se aplican al instante y se mantienen entre sesiones.
 | Animaciones | Sí, No: con No la escena queda quieta, pero sigue reaccionando a tu sesión | Sí |
 | Eventos | Sí, No: los efectos de fin de turno, commit y error de herramienta | Sí |
 | Indicador | Sí, No: el indicador de CONTEXTO y LÍMITE 5 H | Sí |
+| Clawd | Sí, No: Clawd y un ayudante por cada subagente en marcha | Sí |
+| Inactivo tras | 5, 10, 20 min sin turnos antes de que la escena se calme y Clawd se duerma | 10 min |
 
 El plugin también tiene la opción `language`: `auto` (sigue el idioma de Claude Code y luego el del sistema), `en` o `es`. Cambia los textos de la interfaz y las etiquetas del indicador.
 

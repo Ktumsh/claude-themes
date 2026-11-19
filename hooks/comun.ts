@@ -19,6 +19,16 @@ export const ESTADO_INICIAL: Estado = {
   trabajoAntes: 0,
   eventoMs: 0,
   idioma: 'en',
+  espera: false,
+  esperaMs: 0,
+  inactivo: false,
+  inactivoMs: 0,
+  ayudantes: 0,
+  ayudantesAntes: 0,
+  ayudantesMs: 0,
+  tareaMs: 0,
+  tareaAntes: 0,
+  clawd: true,
 }
 
 export const normalizar = (leido: Partial<Estado> | undefined): Estado => ({ ...ESTADO_INICIAL, ...leido })
@@ -74,7 +84,9 @@ export function unionItems(n: number, v: number, antes: number, anima: boolean) 
 export const msTrabajados = (s: Estado, ahoraMs: number) => s.trabajadoMs + (s.desdeMs === null ? 0 : Math.max(0, ahoraMs - s.desdeMs))
 export const intensidad = (s: Estado, ahoraMs: number) => mezcla(s.trabajoAntes, s.trabajando ? 1 : 0, progreso(s.trabajoMs, ahoraMs))
 
-export type Cambios = { contexto?: number | null; limite?: number | null; trabajando?: boolean; evento?: Evento | null; idioma?: Idioma }
+export type Cambios = { contexto?: number | null; limite?: number | null; trabajando?: boolean; evento?: Evento | null; idioma?: Idioma; espera?: boolean; inactivo?: boolean; ayudantes?: number }
+
+export const enTarea = (s: Pick<Estado, 'trabajando' | 'espera'>) => s.trabajando && !s.espera
 
 // Etiqueta dominante en pantalla al interrumpir: el fundido del texto dura TEXTO_MS y a la mitad domina el valor nuevo.
 const etiqueta = (s: Estado, ahoraMs: number, clave: 'contexto' | 'limite') =>
@@ -106,6 +118,23 @@ export function siguiente(s: Estado, ahoraMs: number, c: Cambios): Estado {
     if (c.evento !== null) n.eventoMs = ahoraMs
   }
   if (c.idioma !== undefined) n.idioma = c.idioma
+  if (c.espera !== undefined && c.espera !== s.espera) {
+    n.espera = c.espera
+    n.esperaMs = ahoraMs
+  }
+  if (c.inactivo !== undefined && c.inactivo !== s.inactivo) {
+    n.inactivo = c.inactivo
+    n.inactivoMs = ahoraMs
+  }
+  if (c.ayudantes !== undefined && c.ayudantes !== s.ayudantes) {
+    n.ayudantesAntes = s.ayudantes
+    n.ayudantes = c.ayudantes
+    n.ayudantesMs = ahoraMs
+  }
+  if (enTarea(n) !== enTarea(s)) {
+    n.tareaAntes = s.tareaMs
+    n.tareaMs = ahoraMs
+  }
   return n
 }
 
@@ -130,7 +159,7 @@ export function muestreada(desdeMs: number, ahoraMs: number) {
   return (nombre: string, valor: (p: number) => string, n = 10) =>
     t >= TRANS_MS
       ? ''
-      : `.${nombre}{animation:${nombre} ${TRANS_MS}ms linear -${Math.round(t)}ms 1 both}@keyframes ${nombre}{${Array.from({ length: n + 1 }, (_, i) => `${(i * 100) / n}%{${valor(ease(i / n))}}`).join('')}}`
+      : `.${nombre}{animation:${nombre} ${TRANS_MS}ms linear -${Math.round(t)}ms 1 both}@keyframes ${nombre}{${Array.from({ length: n + 1 }, (_, i) => `${+((i * 100) / n).toFixed(2)}%{${valor(ease(i / n))}}`).join('')}}`
 }
 
 // Bucle de duración D (ciclo completo, `ciclos` = 2 si alterna) que trabajando va k veces más rápido, sin saltos de fase.

@@ -1,4 +1,5 @@
-import { azar, enCurso, esquina, etiquetas, eventoVigente, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, unidad, type Estado } from './comun.ts'
+import { CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_RESPIRA, CSS_SUENO, DEFS_FIESTA, DEFS_SUENO, faseAlParar, paseo, recorrido, retrasoTarea, sombra, sprite, zetas } from './clawd.ts'
+import { azar, enCurso, enTarea, esquina, etiquetas, eventoVigente, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, unidad, type Estado } from './comun.ts'
 
 const { r, n } = azar(67)
 
@@ -381,6 +382,97 @@ const CUPULA_CSS =
 
 const visibleMW = (l: number) => 1 - 0.88 * l
 
+// ---------- Clawd: ajusta el telescopio en el salar ----------
+
+const U = 3.2
+const UA = 2.3
+const CASA: P = [380, 793]
+const OCULAR: P = [355, 792]
+const ATRAS: P = [368, 794]
+const D_TAREA = 15
+const TAREA = recorrido('kt', [[0, ...CASA, -1], [0.05, ...CASA, -1], [0.12, ...OCULAR, -1], [0.3, ...OCULAR, -1], [0.34, ...ATRAS, -1], [0.36, ...ATRAS, 1], [0.42, ...ATRAS, -1], [0.46, ...OCULAR, -1], [0.7, ...OCULAR, -1], [0.78, ...CASA, -1], [0.84, ...CASA, 1], [0.9, ...CASA, -1], [1, ...CASA, -1]], D_TAREA)
+const PIVOTE: P = [318, 757]
+const GIRO = -30
+const CSS_TAREA =
+  TAREA.css +
+  `.ktg{animation:ktg ${D_TAREA}s ease-in-out infinite}@keyframes ktg{0%,16%{transform:none}22%{transform:rotate(2.5deg)}26%,48%{transform:rotate(1.5deg)}54%{transform:rotate(-2deg)}58%{transform:rotate(-1.2deg)}64%,100%{transform:none}}`
+const ESTACIONES: P[] = [[402, 797], [282, 798], [336, 801]]
+const ENTRADA = (y: number): P => [-60, y]
+const CSS_TROPIEZO =
+  `.kxr{animation:kxr 2.6s 1 both}@keyframes kxr{0%{transform:none}8%{transform:rotate(14deg);animation-timing-function:cubic-bezier(.5,0,.9,.6)}20%{transform:translate(16px,0) rotate(82deg)}62%{transform:translate(16px,0) rotate(82deg);animation-timing-function:ease-out}76%{transform:translate(6px,-8px) rotate(18deg)}88%,100%{transform:none}}` +
+  `.kxp{opacity:0;animation:kxp 1.4s ease-out 1 both}@keyframes kxp{0%{opacity:0;transform:scale(.3)}12%{opacity:.9}100%{opacity:0;transform:translate(var(--x),-14px) scale(1.4)}}`
+const CSS_FIESTA =
+  `.kxh{animation:kxh 1.8s 1 both}@keyframes kxh{0%,32%,64%{transform:translateY(0);animation-timing-function:cubic-bezier(.2,.7,.4,1)}16%,48%,80%{transform:translateY(-16px);animation-timing-function:cubic-bezier(.6,0,.8,.3)}96%,100%{transform:none}}` +
+  `.kxs{opacity:0;animation:kxs .9s ease-out 1 both}@keyframes kxs{0%{opacity:0;transform:translate(0,0) scale(.4)}25%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(1)}}`
+const CHISPAS_K = [[-26, -18], [-12, -30], [6, -34], [22, -24], [30, -8]] as const
+// Refractor blanco sobre trípode: el tubo apunta al cielo hacia la izquierda y el ocular queda abajo, a la altura de los ojos de Clawd.
+const TELESCOPIO = (gira: boolean) => {
+  const tubo = `<g transform="translate(0 -16)"><path d="M-4.6-28h9.2v52h-9.2z" fill="#d9dbe2"/><path d="M1.5-28h3.1v52H1.5z" fill="#9fa3b2"/><path d="M-5.6-38h11.2v11h-11.2z" fill="#2a2830"/><path d="M-5.6 23h11.2v3h-11.2z" fill="#3a3842"/><path d="M-1.8 26h3.6v4h-3.6z" fill="#55525e"/><path d="M-9-14h3v14h-3z" fill="#4a4854"/><path d="M-10.2-17h5.4v3h-5.4z" fill="#24232b"/><circle cx="7" cy="2" r="1.6" fill="#24232b"/></g>`
+  const cabeza = `<path d="M-5 4h10v7h-10z" fill="#2c2b33"/>`
+  return `<g transform="translate(${PIVOTE[0]} ${PIVOTE[1]})"><ellipse cy="38" rx="30" ry="4" fill="#0a050680"/><path d="M-1.5 10L-21 38h3L-.5 12zM1.5 10L18 37h3L.5 12zM-.8 10L-2 40h2.2L.8 10z" fill="#3a3842"/><path d="M-12 25h24v1.6h-24z" fill="#3a3842"/>${cabeza}<g${gira ? ' class="ktg"' : ''}><g transform="rotate(${GIRO})">${tubo}</g><path d="M6 11.2h3.4v5.6H6z" fill="#55525e"/><path d="M9.4 12.3h6.6v3.4H9.4z" fill="#1c1b22"/></g></g>`
+}
+
+const escala = (u: number, html: string) => `<g transform="scale(${u})translate(-8.5-10)">${html}</g>`
+
+function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: string[]) {
+  reglas.push(CLAWD_CSS)
+  const retEv = `style="animation-delay:${retrasoEvento(s, ahoraMs)()}"`
+  const evento = (html: string, ayudante = false) => {
+    if (ev === 'cometa' || ev === 'envio') {
+      const chispas = ayudante ? '' : `<g transform="translate(0 -38)" style="animation-delay:${retrasoEvento(s, ahoraMs)(0.2)}">${CHISPAS_K.map(([x, y]) => `<g class="kxs" style="--x:${x}px;--y:${y}px;animation-delay:inherit"><use href="#ks" transform="scale(2)"/></g>`).join('')}</g>`
+      return `<g class="kxh" ${retEv}>${html}</g>${chispas}`
+    }
+    if (ev === 'rayo' && !ayudante) {
+      const polvo = [34, 24, 40].map((x, i) => `<g transform="translate(${x} ${-2 - i * 3})"><ellipse class="kxp" style="--x:${6 + i * 5}px;animation-delay:${retrasoEvento(s, ahoraMs)(0.42 + i * 0.06)}" rx="${7 + i * 2}" ry="${4 + i}" fill="#c9a89c"/></g>`).join('')
+      return `<g class="kxr" ${retEv}>${html}</g>${polvo}`
+    }
+    return html
+  }
+  const figura = ([x, y]: P, dentro: string, clase = '') => `<g${clase ? ` class="${clase}"` : ''} style="transform:translate(${x}px,${y}px)">${dentro}</g>`
+
+  let principal: string
+  const tarea = enTarea(s)
+  const vuelta = !tarea && s.tareaMs > 0 ? paseo('kv', TAREA.lugar(faseAlParar(s, D_TAREA)), CASA, s.tareaMs, ahoraMs) : null
+  if (tarea) {
+    reglas.push(CSS_TAREA, CSS_RESPIRA)
+    reglas.push(`.kt,.kto,.ktq,.ktm,.ktg{animation-delay:${retrasoTarea(s, ahoraMs)}}`)
+    const cuerpo = `<g class="ktq"><use href="#k1"/></g><g class="ktm"><use class="kw1" href="#k1"/><use class="kw2" href="#k2" opacity="0"/></g><g class="kr" style="transform-origin:8.5px 10px"><use href="#kb"/><g class="kto"><use href="#ko"/></g></g>`
+    principal = `<g transform="translate(${CASA[0]} ${CASA[1]})"><g class="kt">${escala(U, sombra())}${evento(escala(U, cuerpo))}</g></g>`
+  } else if (vuelta?.vivo) {
+    reglas.push(vuelta.css)
+    const mira = TAREA.lugar(faseAlParar(s, D_TAREA))[0] < CASA[0] ? 1 : -1
+    principal = figura(CASA, `${escala(U, sombra())}${evento(escala(U, sprite({ anda: vuelta.restante, mira })))}`, 'kv')
+  } else {
+    const ojos = s.inactivo ? 'cerrados' : 'abiertos'
+    if (enCurso(s.inactivoMs, ahoraMs, 900)) reglas.push(pasada(s.inactivoMs, ahoraMs, 900)('ksi', `transform:translate(0px,${s.inactivo ? 0 : 1}px)`))
+    const cuerpo = `<g class="ksi" transform="translate(0 ${s.inactivo ? 1 : 0})"><use href="#kb"/><g transform="translate(${s.espera ? 1 : -1} 0)"><use href="#k${ojos === 'cerrados' ? 'c' : 'o'}"/></g></g>`
+    reglas.push(s.inactivo ? CSS_SUENO : s.espera ? CSS_ESPERA : CSS_RESPIRA)
+    const respira = s.inactivo || s.espera ? cuerpo : `<g class="kr" style="transform-origin:8.5px 10px">${cuerpo}</g>`
+    const globo = s.espera ? `<g transform="translate(14 -6)"><path d="M0 0h7v3H3v1H2V3H0z" fill="#f2e6e2" fill-opacity=".9"/><path d="M1 1h1v1H1zm2 0h1v1H3zm2 0h1v1H5z" class="kb3" fill="#4a2a2a"/></g>` : ''
+    const patas = s.inactivo && !enCurso(s.inactivoMs, ahoraMs, 900) ? '' : '<use href="#k1"/>'
+    principal = figura(CASA, `${escala(U, sombra())}${evento(escala(U, `${patas}${respira}${globo}${s.inactivo ? zetas(-((ahoraMs - s.inactivoMs) / 1000)) : ''}`))}`)
+  }
+
+  const ayudantes = ESTACIONES.map((est, i) => {
+    const fuera = ENTRADA(est[1])
+    const entra = i >= s.ayudantesAntes && i < s.ayudantes
+    const sale = i >= s.ayudantes && i < s.ayudantesAntes
+    if (!entra && !sale && i >= s.ayudantes) return ''
+    const p = entra ? paseo(`kae${i}`, fuera, est, s.ayudantesMs, ahoraMs, i * 0.6) : sale ? paseo(`kas${i}`, est, fuera, s.ayudantesMs, ahoraMs, i * 0.3) : null
+    if (sale && !p?.vivo) return ''
+    const mira = est[0] < PIVOTE[0] ? -1 : 1
+    if (p?.vivo) {
+      reglas.push(p.css)
+      return figura(sale ? fuera : est, `${escala(UA, sombra())}${evento(escala(UA, sprite({ anda: p.restante, mira: sale ? -1 : 1 })), true)}`, entra ? `kae${i}` : `kas${i}`)
+    }
+    const bob = `<g class="kay" style="animation-delay:${(-i * 0.55).toFixed(2)}s">${escala(UA, sprite({ mira: -mira }))}</g>`
+    return figura(est, `${escala(UA, sombra())}${evento(bob, true)}`)
+  }).join('')
+  if (s.ayudantes > 0) reglas.push(`.kay{animation:kay 1.6s ease-in-out infinite alternate}@keyframes kay{from{transform:translateY(0)}to{transform:translateY(-4px)}}`)
+
+  return `${TELESCOPIO(tarea)}${ayudantes}${principal}`
+}
+
 export function atacama(s: Estado, ahoraMs: number): string {
   const etq = etiquetas(s)
   const fase = relojFase(s, ahoraMs)
@@ -485,6 +577,17 @@ export function atacama(s: Estado, ahoraMs: number): string {
         ? CUPULA_CSS
         : ''
 
+  const velo = (espera: boolean, calma: boolean) => [espera ? 0 : calma ? 0.3 : 1, espera ? 0.6 : calma ? 0.35 : 1]
+  const veloAhora = velo(s.espera, s.inactivo)
+  const veloAntes = velo(enCurso(s.esperaMs, ahoraMs, 1500) ? !s.espera : s.espera, enCurso(s.inactivoMs, ahoraMs, 1500) ? !s.inactivo : s.inactivo)
+  const pasoVelo = pasada(Math.max(s.esperaMs, s.inactivoMs), ahoraMs, 1500)
+  veloAhora.forEach((o, i) => o !== veloAntes[i] && reglas.push(pasoVelo(`xq${i}`, `opacity:${veloAntes[i]}`)))
+  const conVelo = (i: number, html: string) => (veloAhora[i] === 1 && veloAntes[i] === 1 ? html : `<g class="xq${i}" opacity="${veloAhora[i]}">${html}</g>`)
+  const fiesta = ev === 'cometa' || ev === 'envio'
+  const clawd = s.clawd ? escenaClawd(s, ahoraMs, ev, reglas) : TELESCOPIO(false)
+  if (s.clawd && fiesta) reglas.push(CSS_FIESTA)
+  if (s.clawd && ev === 'rayo') reglas.push(CSS_TROPIEZO)
+
   const fundeC = enCurso(s.contextoMs, ahoraMs, TEXTO_MS) && pct(s.contexto) !== pct(s.contextoTxt)
   const fundeL = enCurso(s.limiteMs, ahoraMs, TEXTO_MS) && pct(s.limite) !== pct(s.limiteTxt)
   if (fundeC) reglas.push(textoC('xi0', 'opacity:0'), textoC('xo0', 'opacity:1'))
@@ -503,7 +606,7 @@ export function atacama(s: Estado, ahoraMs: number): string {
   const monticulo = `<path d="${MONTICULO}" fill="url(#mo)"/>${PIEDRAS.map(p => `<path d="${p.d}" fill="${p.c}"/>`).join('')}`
   const indicador = `<g class="ind"><g${temblor ? ` class="tm" ${ret}` : ''}><g transform="rotate(-1.1 126 176)">${postes}${placa}</g></g>${monticulo}</g>`
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice"><defs>
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice"><defs>${s.clawd ? CLAWD_DEFS + (s.inactivo ? DEFS_SUENO : '') + (fiesta ? DEFS_FIESTA : '') : ''}
 <linearGradient id="cielo" x1="0" y1="0" x2="0" y2="${HZ}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#05040a"/><stop offset=".4" stop-color="#0e0a18"/><stop offset=".72" stop-color="#22121e"/><stop offset=".9" stop-color="#3c1c24"/><stop offset="1" stop-color="#562a2a"/></linearGradient>
 <radialGradient id="luna" cx="80" cy="${HZ}" r="640" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#e6d6cc" stop-opacity=".4"/><stop offset=".35" stop-color="#a49ab8" stop-opacity=".15"/><stop offset="1" stop-color="#a49ab8" stop-opacity="0"/></radialGradient>
 <linearGradient id="mwg" x1="1330" y1="318" x2="-160" y2="-50" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffd8b8"/><stop offset=".3" stop-color="#ecd8dc"/><stop offset="1" stop-color="#c8c2dc"/></linearGradient>
@@ -570,16 +673,16 @@ ${ESQUINA}
 <g class="xm" opacity="${l.toFixed(4)}"><rect x="-600" y="40" width="1400" height="700" fill="url(#luna)"/></g>
 <path class="pt" d="${CAMPO[0]}" stroke="#d8dcf0" stroke-opacity=".5" stroke-width=".8"/><path class="pt" d="${CAMPO[1]}" stroke="#eef0ff" stroke-opacity=".7" stroke-width="1.2"/>
 <g class="xv" opacity="${vMW.toFixed(4)}"><g mask="url(#mmw)"><rect x="-200" y="-200" width="2000" height="900" fill="url(#mwg)" fill-opacity=".3"/><rect x="900" y="150" width="760" height="560" fill="url(#bul)"/><g class="pt" stroke="#fff">${COPIAS.map((t, i) => `<use href="#${i % 4 === 3 ? 'gb' : 'gr'}" transform="${t}" stroke-width="${i % 4 === 3 ? 1.6 : 1.1}"/>`).join('')}</g></g></g>
-${titilan}${satelites}${satelite}${bolido}
+${conVelo(1, titilan)}${satelites}${satelite}${bolido}
 <g><use href="#vol" fill="url(#gv)"/><g clip-path="url(#cvol)"><path d="${LUZ_V}" fill="url(#lv)"/><path d="${SURCOS}" fill="#0a0608" fill-opacity=".22"/><path d="${NIEVE}" fill="#e6d6d6" fill-opacity=".35"/></g>
 <rect y="560" width="1600" height="160" fill="url(#bru)"/>
 <use href="#sal" fill="url(#gs0)"/><g clip-path="url(#csal)"><path d="${ESCARPES}" fill="#0e0608" fill-opacity=".45"/><path d="${VETAS}" fill="#e2d8d4" fill-opacity=".38"/></g>
 <use href="#lom" fill="url(#gl)"/><g clip-path="url(#clom)">${CARAS_LOMA.map(f => `<path d="${f.d}" fill="${f.fill}" fill-opacity="${f.op}"/>`).join('')}</g>
-${laser}${haz}${OBSERVATORIO}${cupula}
+${conVelo(0, laser)}${haz}${OBSERVATORIO}${cupula}
 <rect y="650" width="1600" height="70" fill="url(#bru)" opacity=".45"/>
 <rect x="-20" y="${HZ - 2}" width="1640" height="310" fill="url(#sue)"/>
 <g mask="url(#msal)"><g opacity=".6">${[0, 1, 2].map(i => `<use href="#tr${i}" fill="url(#t${i})"/>`).join('')}</g></g>
-${lagunaHtml}${costra}${sismo}</g>${destello}
+${lagunaHtml}${costra}${sismo}</g>${clawd}${destello}
 ${indicador}
 </svg>`
 }

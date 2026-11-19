@@ -1,0 +1,46 @@
+import { expect, mock, test } from 'claude-code/testing'
+import { ESTADO_INICIAL, siguiente } from './comun.ts'
+import { nevada } from './nevada.ts'
+
+type Cuerpo = Extract<Parameters<typeof test>[1], (...a: never[]) => unknown>
+type Motor = Parameters<Cuerpo>[0]
+type On = Parameters<Cuerpo>[1]
+
+async function fondo($: Motor) {
+  const ui = await $.ui.mount({ plugin: 'themes', component: 'Backdrop', requestId: 'f', surface: 'desktop', props: { scene: 'nevada', plugin: 'themes', glass: false } } as never)
+  const svg = await ui.find({ type: 'Svg' })
+  await ui.unmount()
+  return String((svg as { props?: { source?: string } } | undefined)?.props?.source ?? '')
+}
+
+async function iniciar($: Motor, on: On) {
+  mock.store(on, { ajustes: { tema: 'nevada' } })
+  const reloj = mock.clock(on, { now: 1_000 })
+  on('command.register', () => ({ value: { command: 'tema' } }))
+  on('theme.set', () => ({ value: { isDrawn: true, requestId: 'r' } }))
+  on('session.id', () => ({ value: 's1' }))
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('tool.call', () => ({ isError: true, result: 'falló' }))
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  return reloj
+}
+
+test('un error dentro de un subagente no lanza el rayo; uno del loop principal sí', async ($, on) => {
+  await iniciar($, on)
+  await $.tool.call({ tool: 'Bash', command: 'false', agentId: 'a1' } as never)
+  expect(await fondo($)).not.toContain('@keyframes ab{')
+  await $.tool.call({ tool: 'Bash', command: 'false' } as never)
+  expect(await fondo($)).toContain('@keyframes ab{')
+})
+
+test('la escena reacciona a la espera, a la inactividad y a los subagentes', () => {
+  const t = 10_000
+  const base = siguiente(ESTADO_INICIAL, 0, { contexto: 45, limite: 50 })
+  expect(nevada(siguiente(base, t, { inactivo: true }), t + 5_000)).toContain('class="kz"')
+  expect(nevada(siguiente(base, t, { espera: true }), t + 5_000)).toContain('class="kb3"')
+  const tres = siguiente(base, t, { ayudantes: 3 })
+  expect(tres.ayudantesAntes).toBe(0)
+  for (const i of [0, 1, 2]) expect(nevada(tres, t + 500)).toContain(`kae${i}`)
+  expect(nevada(tres, t + 60_000)).not.toContain('kae0')
+  expect(nevada({ ...tres, clawd: false }, t + 500)).not.toContain('kae0')
+})

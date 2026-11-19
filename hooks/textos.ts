@@ -4,6 +4,8 @@ type Par = { nombre: string; descripcion: string }
 
 type Id = 'cordillera' | 'atacama' | 'aurora' | 'galaxia' | 'oceano' | 'neon' | 'volcan' | 'tormenta' | 'nevada' | 'bosque' | 'faro' | 'luna' | 'ocaso' | 'lavanda' | 'cerezos' | 'acuarela' | 'servidores'
 
+type Campo = 'tema' | 'vidrio' | 'banda' | 'animaciones' | 'eventos' | 'indicador' | 'clawd' | 'inactivo'
+
 type Textos = {
   comando: string
   comandoDescripcion: string
@@ -15,8 +17,8 @@ type Textos = {
   sesion: (nombre: string) => string
   noExiste: (id: string) => string
   ajustes: string
-  campos: Record<'tema' | 'vidrio' | 'banda' | 'animaciones' | 'eventos' | 'indicador', string>
-  ayudas: Record<'tema' | 'vidrio' | 'banda' | 'animaciones' | 'eventos' | 'indicador', string>
+  campos: Record<Campo, string>
+  ayudas: Record<Campo, string>
   selector: string
   cerrar: string
   sinDibujo: (nombre: string, motivo: string) => string
@@ -39,8 +41,8 @@ export const TEXTOS: Record<Idioma, Textos> = {
     selector: 'Temas',
     cerrar: 'Cerrar',
     sinDibujo: (nombre, motivo) => `${nombre}: esta ventana no dibuja fondos (${motivo}).`,
-    campos: { tema: 'Tema al iniciar', vidrio: 'Vidrio', banda: 'Banda del chat', animaciones: 'Animaciones', eventos: 'Eventos', indicador: 'Indicador' },
-    ayudas: { tema: 'Qué tema se abre en cada sesión nueva. 🎲 en cada tarjeta lo deja dentro o fuera del azar', vidrio: 'Cuánto empaña la escena el panel de la conversación', banda: 'Oscurece la escena detrás de la conversación, sin desenfocarla, para leer mejor', animaciones: 'Con No la escena queda quieta, pero sigue reaccionando', eventos: 'Efectos al terminar un turno, hacer commit, push o PR, compactar o fallar una herramienta', indicador: 'CONTEXTO y LÍMITE 5 H en la esquina' },
+    campos: { tema: 'Tema al iniciar', vidrio: 'Vidrio', banda: 'Banda del chat', animaciones: 'Animaciones', eventos: 'Eventos', indicador: 'Indicador', clawd: 'Clawd', inactivo: 'Inactivo tras' },
+    ayudas: { tema: 'Qué tema se abre en cada sesión nueva. 🎲 en cada tarjeta lo deja dentro o fuera del azar', vidrio: 'Cuánto empaña la escena el panel de la conversación', banda: 'Oscurece la escena detrás de la conversación, sin desenfocarla, para leer mejor', animaciones: 'Con No la escena queda quieta, pero sigue reaccionando', eventos: 'Efectos al terminar un turno, hacer commit, push o PR, compactar o fallar una herramienta', indicador: 'CONTEXTO y LÍMITE 5 H en la esquina', clawd: 'El cangrejo de Claude trabaja en la escena, con un ayudante por cada subagente', inactivo: 'Minutos sin turnos para que la escena se calme y Clawd se duerma' },
     valores: { random: 'Al azar', last: 'El último', este: 'Este', fijo: 'Fijo', off: 'Sin', light: 'Ligero', normal: 'Normal', strong: 'Fuerte', si: 'Sí', no: 'No' },
     temas: {
       cordillera: { nombre: 'Cordillera', descripcion: 'La nieve baja por la cordillera con el contexto, la luna y la ventana del refugio se apagan con tu límite y suben andinistas cuando trabajas' },
@@ -76,8 +78,8 @@ export const TEXTOS: Record<Idioma, Textos> = {
     selector: 'Themes',
     cerrar: 'Close',
     sinDibujo: (nombre, motivo) => `${nombre}: this window doesn't draw backdrops (${motivo}).`,
-    campos: { tema: 'Start theme', vidrio: 'Glass', banda: 'Chat band', animaciones: 'Motion', eventos: 'Events', indicador: 'Readout' },
-    ayudas: { tema: 'Which theme opens in each new session. 🎲 on each card keeps it in or out of Random', vidrio: "How much the conversation panel frosts the scene", banda: 'Darkens the scene behind the conversation, without blurring it, so it reads better', animaciones: 'Off keeps the scene still, still reacting to your session', eventos: 'Effects on turn end, commits, pushes and PRs, compaction and tool errors', indicador: 'CONTEXT and 5H LIMIT in the corner' },
+    campos: { tema: 'Start theme', vidrio: 'Glass', banda: 'Chat band', animaciones: 'Motion', eventos: 'Events', indicador: 'Readout', clawd: 'Clawd', inactivo: 'Idle after' },
+    ayudas: { tema: 'Which theme opens in each new session. 🎲 on each card keeps it in or out of Random', vidrio: "How much the conversation panel frosts the scene", banda: 'Darkens the scene behind the conversation, without blurring it, so it reads better', animaciones: 'Off keeps the scene still, still reacting to your session', eventos: 'Effects on turn end, commits, pushes and PRs, compaction and tool errors', indicador: 'CONTEXT and 5H LIMIT in the corner', clawd: "Claude's crab works in the scene, with a helper for each subagent", inactivo: 'Minutes without turns before the scene calms down and Clawd falls asleep' },
     valores: { random: 'Random', last: 'Last used', este: 'This one', fijo: 'Fixed', off: 'None', light: 'Light', normal: 'Normal', strong: 'Strong', si: 'On', no: 'Off' },
     temas: {
       cordillera: { nombre: 'Mountains', descripcion: 'The snow creeps down the peaks with your context, the moon and the hut window fade with your limit and climbers head up when Claude works' },

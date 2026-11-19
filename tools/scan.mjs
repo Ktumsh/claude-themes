@@ -5,7 +5,7 @@ import { escena, kit, resolverTemas, registro, T0, textos } from './lib.mjs'
 // The app refuses a backdrop over 131 072 characters; this keeps a margin under it.
 const MAX_CHARS = 122_000
 const ids = await resolverTemas(process.argv.slice(2))
-const { ESTADO_INICIAL, normalizar, siguiente, f, medio, trabajando, evento } = await kit()
+const { ESTADO_INICIAL, normalizar, siguiente, f, medio, trabajando, evento, espera, inactivo, ayudantes, salen } = await kit()
 
 const estados = [
   ['null', ESTADO_INICIAL, 0],
@@ -22,6 +22,12 @@ const estados = [
     siguiente(siguiente(f(c0, l0), T0 - 10_000, { trabajando: true }), T0, { contexto: c1, limite: l1, evento: e }),
     500,
   ]),
+  ['waiting', espera, 0],
+  ['idle', inactivo, 0],
+  ['3 helpers walking in', ayudantes, 1000],
+  ['3 helpers walking out', salen, 1000],
+  ['3 helpers, event and transition', siguiente(siguiente(siguiente(f(10, 20), T0 - 20_000, { trabajando: true, ayudantes: 3 }), T0 - 500, { espera: true }), T0, { contexto: 90, limite: 95, evento: 'rayo', ayudantes: 1 }), 500],
+  ['working, Clawd off', { ...trabajando, clawd: false }, 0],
   ['old shape', normalizar({ contexto: 45, limite: 50, trabajando: false, evento: null }), 0],
   ['old shape, null context', normalizar({ contexto: null, limite: 30, trabajando: true, evento: 'rayo' }), 0],
 ]
@@ -43,11 +49,22 @@ function keyframesConVariable(css) {
   return malos
 }
 
+// Features that freeze the whole backdrop in the desktop app (seen in other mods).
+const CONGELAN = [
+  [/light-dark\(/, 'light-dark()'],
+  [/color-scheme/, 'color-scheme'],
+  [/\spathLength=/, 'pathLength'],
+  [/<animateMotion/, '<animateMotion>'],
+  [/<image/, '<image>'],
+]
+
 function revisar(svg) {
   const fallos = []
   const raiz = svg.match(/<svg\b[^>]*>/)?.[0] ?? ''
   const css = [...svg.matchAll(/<style>([\s\S]*?)<\/style>/g)].map(x => x[1]).join('')
   if (/@property/.test(svg)) fallos.push('@property')
+  for (const [re, nombre] of CONGELAN) if (re.test(svg)) fallos.push(`${nombre} freezes the scene`)
+  if (/url\(/.test(css)) fallos.push('url() inside <style> freezes the scene; use the fill or filter attribute')
   const malos = keyframesConVariable(css)
   if (malos.length > 0) fallos.push(`@keyframes animates a custom property (${malos.join(', ')})`)
   if (/\s(?:class|style)=/.test(raiz)) fallos.push('root <svg> has class or style')

@@ -50,6 +50,10 @@ A theme is a pure function that returns a complete SVG string. `register.ts` cal
 | `trabajando`, `trabajoMs`, `trabajoAntes`, `trabajadoMs`, `desdeMs` | Whether Claude is working and the clock for the intensity ramp |
 | `evento`, `eventoMs` | `fugaz` (end of turn), `cometa` (git commit) or `rayo` (tool error), and when it started |
 | `idioma` | `es` or `en`, for the indicator labels |
+| `espera`, `esperaMs` | Claude waits for your permission or your answer: the scene pauses visibly |
+| `inactivo`, `inactivoMs` | No turns for the minutes set in the settings: the scene calms down |
+| `ayudantes`, `ayudantesAntes`, `ayudantesMs` | Running subagents (0 to 3), for the helper Clawds walking in and out |
+| `tareaMs`, `tareaAntes`, `clawd` | When Clawd's task loop started or stopped, and whether Clawd is on |
 
 Helpers from `hooks/comun.ts` you are expected to use:
 
@@ -91,6 +95,7 @@ Every signal needs its own metaphor inside the scene. Generic layers shared betw
 ### Hard technical rules
 
 - Never use `@property`, and never animate a custom property (`--x`) in `@keyframes`. In the desktop app that freezes every animation. A static `--dx` in an inline `style` is fine.
+- These also freeze the whole scene and `npm run scan` fails on them: `light-dark(`, `color-scheme`, `url(` inside `<style>` (put `fill="url(#id)"` on the element instead), the `pathLength` attribute (scale the dash values to the real length), `<animateMotion>` and `<image>`. `@media` and `<text>` are fine.
 - The root `<svg>` carries only `xmlns`, `viewBox="0 0 1600 1000"` and `preserveAspectRatio="xMidYMid slice"`. No `class` or `style`.
 - Conservative CSS: `transform`, `opacity`, `stroke-dashoffset`, `d: path()` (only when both paths have identical structure), SVG filters, masks and normal clip paths. No `offset-path` and nothing exotic: the app draws the scene as an image and one unusual feature froze all of it once.
 - Animate only `transform` and `opacity`. They run on the compositor and cost the main thread nothing. Anything else repaints.
@@ -116,7 +121,7 @@ Every signal needs its own metaphor inside the scene. Generic layers shared betw
 - **No straight artificial bands** (rectangles of light, hard-edged stripes). Blur and use organic shapes.
 - **Keep the important things away from the horizontal center** (the chat column covers about 760 px, and the Chat band setting darkens x 420 to 1180 with soft edges) and from the bottom center (the input box).
 - **The app crops the scene** (`xMidYMid slice`). At 2400x900 only y of about 200 to 800 is visible; at 1200x1000 only x of about 200 to 1400. Whatever reacts must be visible inside those zones.
-- **Flat vector illustration with layers**, like Ocean and Mountains. Original art only: no brands or logos.
+- **Flat vector illustration with layers**, like Ocean and Mountains. Original art only: no brands or logos. The one exception is Clawd, Claude Code's pixel crab, drawn exactly as Anthropic draws it (`hooks/clawd.ts`: the 13x8 body, `#d77757`, black eyes).
 - Look at the result at real size with a critical illustrator's eye before you open the pull request.
 
 ### Performance budget
@@ -172,6 +177,8 @@ Este repositorio es un mod de Claude Code con diecisiete fondos SVG animados que
 - **Desarrollo:** `npm install` y luego `claude --plugin-dir <repo>`, o un junction/enlace en `~/.claude/skills/themes`. Usa `/tema <id>` para probar y `/reload-plugins` tras editar.
 - **Un tema nuevo:** `hooks/<id>.ts` con `(s: Estado, ahoraMs) => string`, registro en `hooks/temas.ts` (paleta de 4 superficies, 3 textos, acento y tinte), textos en `hooks/textos.ts` (español e inglés) y su miniatura con `npm run miniaturas -- <id>`. Parte de `oceano.ts`.
 - **Reglas duras:** sin `@property` ni animar `--x` en `@keyframes`; raíz `<svg>` solo con `xmlns`, `viewBox` y `preserveAspectRatio`; CSS conservador; solo `transform` y `opacity` animados; bucles sin salto (`relojFase`, nunca `t % dur`); transiciones y eventos con los helpers de `comun.ts`; azar a nivel de módulo con `azar()`; SVG de menos de 122 000 caracteres en todo estado; `prefers-reduced-motion`.
+- **Congelan la escena** y el scan los rechaza: `light-dark(`, `color-scheme`, `url(` dentro de `<style>`, `pathLength`, `<animateMotion>` e `<image>`.
+- **Clawd** es la única excepción a "sin marcas ni logos": se dibuja tal como lo dibuja Anthropic (`hooks/clawd.ts`).
 - **Reglas visuales:** nada flota, nada de patrones regulares, formas naturales, eventos con origen y destino físicos, paleta oscura, lo importante lejos del centro y del borde inferior, escena recortada por la app.
 - **Presupuesto:** hilo principal 10 ms/s o menos; capas y área son solo advertencias informativas.
 - **Verificar:** `npm run typecheck`, `npm test`, `npm run scan`, `npm run loops`, `npm run sheet -- <id>` (y `--transition`), `npm run perf -- <id>:medio <id>:trabajando <id>:transicion`. Mira las capturas a tamaño real.

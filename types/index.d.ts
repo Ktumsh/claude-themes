@@ -18,6 +18,16 @@ export type Estado = {
   trabajoAntes: number
   eventoMs: number
   idioma: Idioma
+  espera: boolean
+  esperaMs: number
+  inactivo: boolean
+  inactivoMs: number
+  ayudantes: number
+  ayudantesAntes: number
+  ayudantesMs: number
+  tareaMs: number
+  tareaAntes: number
+  clawd: boolean
 }
 
 export type Vidrio = 'off' | 'light' | 'normal' | 'strong'
@@ -31,6 +41,8 @@ export type Ajustes = {
   animaciones: boolean
   eventos: boolean
   indicador: boolean
+  clawd: boolean
+  inactivo: number
   excluidos: string[]
 }
 

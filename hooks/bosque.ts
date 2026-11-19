@@ -1,4 +1,5 @@
-import { azar, enCurso, esquina, etiquetas, eventoVigente, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, unidad, unionItems, type Estado } from './comun.ts'
+import { CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_RESPIRA, CSS_SUENO, DEFS_FIESTA, DEFS_SUENO, faseAlParar, paseo, recorrido, retrasoTarea, sombra, sprite, zetas } from './clawd.ts'
+import { azar, enCurso, enTarea, esquina, etiquetas, eventoVigente, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, transcurrido, unidad, unionItems, type Estado } from './comun.ts'
 
 const { r } = azar(101)
 const u = (a: number, b: number) => a + r() * (b - a)
@@ -185,11 +186,11 @@ const mata = (n: number, id: number) => {
   }
   const o = ps[ps.length - 1]!
   const ini = (i: number) => (i < 2 ? o : ps[i - (i % 2) - 1]!)
-  return `<path id="k${id}" d="M${nn(o)}q${nn(ps.flatMap((p, i) => [p[0] - ini(i)[0], p[1] - ini(i)[1]]))}Z"/>`
+  return `<path id="q${id}" d="M${nn(o)}q${nn(ps.flatMap((p, i) => [p[0] - ini(i)[0], p[1] - ini(i)[1]]))}Z"/>`
 }
 type Mata = { x: number; y: number; s: number }
 const TONOS = [['#030604', '#0e1812', '#21392a'], ['#15231a', '#22392b', '#365a42'], ['#0e1a12', '#1a2c1f', '#2e4c36']]
-const usa = (k: number, x: number, y: number, sx: number, sy: number, cl = '') => `<use href="#k${k}"${cl} transform="matrix(${f2(sx / MR)} 0 0 ${f2(sy / MR)} ${q(x)} ${q(y)})"/>`
+const usa = (k: number, x: number, y: number, sx: number, sy: number, cl = '') => `<use href="#q${k}"${cl} transform="matrix(${f2(sx / MR)} 0 0 ${f2(sy / MR)} ${q(x)} ${q(y)})"/>`
 function copaHojas(ms0: Mata[], t: number, o: P, tronco: string, w: number, nh = 3, brillo = true) {
   const [cx, cy] = [ms0.reduce((a, m) => a + m.x, 0) / ms0.length, ms0.reduce((a, m) => a + m.y, 0) / ms0.length]
   const ms = ms0.map(m => ({ ...m, k: Math.floor(r2() * 3), f: r2() < 0.5 ? -1 : 1, e: v(0.86, 1.04), o: m.y + v(-0.4, 0.4) * m.s })).sort((a, b) => b.o - a.o)
@@ -494,7 +495,8 @@ const TRONCO_CAIDO = (() => {
 })()
 const fx = (l: number[][]) => l.map(([x, y, k]) => `<use href="#fx" transform="translate(${x} ${y}) scale(${f2(k! * (x! % 2 ? -1 : 1))} ${f2(k!)})"/>`).join('')
 const SOTO_A = fx([[440, 784, 0.75], [1345, 760, 0.65]])
-const SOTO_B = fx([[1188, 774, 0.7], [25, 792, 0.9], [1585, 800, 0.85], [1430, 862, 0.8]]) + TRONCO_CAIDO
+const SOTO_B0 = fx([[1188, 774, 0.7]])
+const SOTO_B = fx([[25, 792, 0.9], [1585, 800, 0.85], [1430, 862, 0.8]]) + TRONCO_CAIDO
 const NEAR = (() => {
   const hoja = (t: typeof TR_I) => { const [a, b] = t.puntas as [P, P]; const ca = cumbre(a[0], a[1] - 10, 230, 120), cb = cumbre(b[0], b[1] - 16, 210, 100, 5); return copaHojas(ca, 0, a, '#0a120c', 4, 4) + copaHojas(cb, 0, b, '#0a120c', 3) }
   const tr = (t: typeof TR_I, k: number) => `<path d="${t.d}" fill="#0b120e"/><path d="${t.flanco}" fill="#26402f" fill-opacity=".45"/><path d="${t.osc}" fill="#040705" fill-opacity=".8"/><path d="${t.luz}" fill="#3a5a44" fill-opacity=".55"/>` + t.musgo
@@ -583,6 +585,140 @@ const ciervo = (d: string) => {
 
 const NIEBLA_CSS = `.nb{animation:nb 3s linear 1 both}@keyframes nb{0%{opacity:1;transform:translateY(0);animation-timing-function:cubic-bezier(.4,0,.6,1)}58%{opacity:.12;transform:translateY(-110px);animation-timing-function:linear}64%{opacity:0;transform:translateY(-120px)}64.1%{opacity:0;transform:translateY(0);animation-timing-function:ease-in-out}100%{opacity:1;transform:translateY(0)}}`
 
+const U = 3.2
+const UA = 2.3
+const REPOSO: P = [1330, 788]
+const CAZA_A: P = [1262, 786]
+const CAZA_B: P = [1372, 784]
+const D_TAREA = 12
+const PUNTOS: [number, number, number, number][] = [[0, ...REPOSO, -1], [0.04, ...REPOSO, -1], [0.14, ...CAZA_A, -1], [0.3, ...CAZA_A, 1], [0.5, ...CAZA_B, 1], [0.64, ...CAZA_B, -1], [0.72, ...REPOSO, -1], [1, ...REPOSO, -1]]
+const TAREA = recorrido('kt', PUNTOS, D_TAREA)
+const BOCA = -4.9
+// [fase, 0 = punto del bosque | 1 = dentro del frasco (celdas), x, y]
+type Vuelo = [number, 0 | 1, number, number][]
+const VUELOS: Vuelo[] = [
+  [[0.06, 0, 1196, 702], [0.12, 0, 1222, 688], [0.17, 0, 1244, 706], [0.22, 1, 0, BOCA], [0.24, 1, -0.7, -1.5], [0.79, 1, -0.7, -1.5], [0.805, 1, -0.2, BOCA], [0.86, 0, 1306, 712], [0.93, 0, 1284, 652]],
+  [[0.4, 0, 1432, 664], [0.46, 0, 1412, 690], [0.52, 0, 1392, 702], [0.57, 1, 0, BOCA], [0.59, 1, 0.75, -3], [0.82, 1, 0.75, -3], [0.835, 1, 0.3, BOCA], [0.89, 0, 1356, 700], [0.96, 0, 1386, 640]],
+]
+const relVuelo = (v: Vuelo, t: number): P => {
+  const tc = Math.min(v[v.length - 1]![0], Math.max(v[0]![0], t))
+  const k = Math.max(1, v.findIndex(p => p[0] >= tc))
+  const [a, b] = [v[k - 1]!, v[k]!]
+  const w = (tc - a[0]) / (b[0] - a[0])
+  const mix = (pa: number, pb: number) => pa + (pb - pa) * w
+  const l = TAREA.lugar(tc)
+  if (a[1] && b[1]) return [U * mix(a[2], b[2]), U * (mix(a[3], b[3]) - 10)]
+  const mundo = (p: Vuelo[number]): P => (p[1] ? ((m: P) => [m[0] + U * p[2], m[1] + U * (p[3] - 10)])(TAREA.lugar(p[0])) : [p[2], p[3]])
+  const [ma, mb] = [mundo(a), mundo(b)]
+  return [mix(ma[0], mb[0]) - l[0], mix(ma[1], mb[1]) - l[1]]
+}
+const opVuelo = (v: Vuelo, t: number) => {
+  const [ini, fin] = [v[0]![0], v[v.length - 1]![0]]
+  return t <= ini || t >= fin ? 0 : Math.min(1, (t - ini) / 0.02, (fin - t) / 0.04)
+}
+const CSS_VUELOS = VUELOS.map((v, i) => {
+  const [ini, fin] = [v[0]![0], v[v.length - 1]![0]]
+  const conOp = [0, ini, ini + 0.02, fin - 0.04, fin, 1]
+  const ts = [...new Set([...conOp, ...v.map(p => p[0]), ...PUNTOS.map(p => p[0])])].filter(t => t === 0 || t === 1 || (t >= ini && t <= fin)).sort((a, b) => a - b)
+  const kf = ts.map(t => { const [x, y] = relVuelo(v, t); return `${+(t * 100).toFixed(2)}%{transform:translate(${x.toFixed(1)}px,${y.toFixed(1)}px)${conOp.includes(t) ? `;opacity:${opVuelo(v, t)}` : ''}}` }).join('')
+  return `.kf${i}{animation:kf${i} ${D_TAREA}s linear infinite}@keyframes kf${i}{${kf}}`
+}).join('')
+const CSS_TAREA =
+  TAREA.css + CSS_VUELOS +
+  `.kjt{transform-origin:10.6px -4.5px;animation:kjt ${D_TAREA}s linear infinite}@keyframes kjt{0%,19%,25%,54%,60%,77%,86%,100%{transform:none}21%,23%,56%,58%,79%,84%{transform:rotate(40deg)}}`
+const DEFS_FRASCO = `<g id="kj"><path d="M-1.9-4.5h3.8V0h-3.8z" fill="#cfeee2" fill-opacity=".14"/><path d="M-1.9-4.5h.5V0h-.5zm3.3 0h.5V0h-.5zM-1.4-.45h2.8V0h-2.8z" fill="#d6f2e6" fill-opacity=".5"/><path d="M-1.1-3.8h.4v2.6h-.4z" fill="#fff" fill-opacity=".45"/></g><g id="kjl"><path d="M-2.1-5.5h4.2v1h-4.2z" fill="#8c7a4e"/><path d="M-2.1-4.8h4.2v.3h-4.2z" fill="#4e4430"/></g>`
+const FRASCO = '<use href="#kj" x="8.5"/><use href="#kjl" x="8.5"/>'
+const ESTACIONES: P[] = [[1210, 776], [1268, 771], [1380, 773]]
+const SALIDA_X = 1690
+const CSS_TROPIEZO =
+  `.kxr{animation:kxr 2.6s 1 both}@keyframes kxr{0%{transform:none}8%{transform:rotate(-14deg);animation-timing-function:cubic-bezier(.5,0,.9,.6)}20%{transform:translate(-16px,0) rotate(-82deg)}62%{transform:translate(-16px,0) rotate(-82deg);animation-timing-function:ease-out}76%{transform:translate(-6px,-8px) rotate(-18deg)}88%,100%{transform:none}}` +
+  `.kxp{opacity:0;animation:kxp 1.4s ease-out 1 both}@keyframes kxp{0%{opacity:0;transform:scale(.3)}12%{opacity:.9}100%{opacity:0;transform:translate(var(--x),-14px) scale(1.4)}}`
+const CSS_FIESTA =
+  `.kxh{animation:kxh 1.8s 1 both}@keyframes kxh{0%,32%,64%{transform:translateY(0);animation-timing-function:cubic-bezier(.2,.7,.4,1)}16%,48%,80%{transform:translateY(-16px);animation-timing-function:cubic-bezier(.6,0,.8,.3)}96%,100%{transform:none}}` +
+  `.kxs{opacity:0;animation:kxs .9s ease-out 1 both}@keyframes kxs{0%{opacity:0;transform:translate(0,0) scale(.4)}25%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(1)}}`
+const CHISPAS_K = [[-26, -18], [-12, -30], [6, -34], [22, -24], [30, -8]] as const
+const escala = (k: number, html: string) => `<g transform="scale(${k})translate(-8.5-10)">${html}</g>`
+
+function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: string[]) {
+  reglas.push(CLAWD_CSS)
+  const retEv = `style="animation-delay:${retrasoEvento(s, ahoraMs)()}"`
+  const evento = (html: string, ayudante = false) => {
+    if (ev === 'cometa' || ev === 'envio') {
+      const chispas = ayudante ? '' : `<g transform="translate(0 -38)" style="animation-delay:${retrasoEvento(s, ahoraMs)(0.2)}">${CHISPAS_K.map(([x, y]) => `<g class="kxs" style="--x:${x}px;--y:${y}px;animation-delay:inherit"><use href="#ks" transform="scale(2)"/></g>`).join('')}</g>`
+      return `<g class="kxh" ${retEv}>${html}</g>${chispas}`
+    }
+    if (ev === 'rayo' && !ayudante) {
+      const polvo = [-34, -24, -40].map((x, i) => `<g transform="translate(${x} ${-2 - i * 3})"><ellipse class="kxp" style="--x:${-6 - i * 5}px;animation-delay:${retrasoEvento(s, ahoraMs)(0.42 + i * 0.06)}" rx="${7 + i * 2}" ry="${4 + i}" fill="#4f5a43"/></g>`).join('')
+      return `<g class="kxr" ${retEv}>${html}</g>${polvo}`
+    }
+    return html
+  }
+  const figura = ([x, y]: P, dentro: string, clase = '') => `<g${clase ? ` class="${clase}"` : ''} style="transform:translate(${x}px,${y}px)">${dentro}</g>`
+  // Al cortar la tarea, las luciérnagas que llevaba se sueltan de vuelta al bosque.
+  const suelta = () => {
+    if (!s.tareaMs || !enCurso(s.tareaMs, ahoraMs, 1800)) return ''
+    const f = faseAlParar(s, D_TAREA)
+    const t = transcurrido(s.tareaMs, ahoraMs) / 1000
+    return VUELOS.map((v, i) => {
+      const op = opVuelo(v, f)
+      if (op <= 0) return ''
+      const [x, y] = relVuelo(v, f)
+      reglas.push(`.kl${i}{animation:kl${i} 1.8s ease-out -${t.toFixed(2)}s 1 both}@keyframes kl${i}{from{opacity:${op};transform:translate(${x.toFixed(1)}px,${y.toFixed(1)}px)}to{opacity:0;transform:translate(${(x - 20 + i * 44).toFixed(1)}px,${(y - 80).toFixed(1)}px)}}`)
+      return `<g class="kl${i}" opacity="0"><use href="#lu0"/></g>`
+    }).join('')
+  }
+
+  let principal: string
+  const tarea = enTarea(s)
+  const vuelta = !tarea && s.tareaMs > 0 ? paseo('kv', TAREA.lugar(faseAlParar(s, D_TAREA)), REPOSO, s.tareaMs, ahoraMs) : null
+  if (tarea) {
+    reglas.push(CSS_TAREA, CSS_RESPIRA, `.kt,.kto,.ktq,.ktm,.kjt,.kf0,.kf1{animation-delay:${retrasoTarea(s, ahoraMs)}}`)
+    const cuerpo = `<g class="ktq"><use href="#k1"/></g><g class="ktm"><use class="kw1" href="#k1"/><use class="kw2" href="#k2" opacity="0"/></g><g class="kr" style="transform-origin:8.5px 10px"><use href="#kb"/><g class="kto"><use href="#ko"/></g></g><use href="#kj" x="8.5"/><g class="kjt"><use href="#kjl" x="8.5"/></g>`
+    const luces = VUELOS.map((_, i) => `<g class="kf${i}" opacity="0"><use href="#lu0"/></g>`).join('')
+    principal = `<g transform="translate(${REPOSO[0]} ${REPOSO[1]})"><g class="kt">${escala(U, sombra())}${evento(escala(U, cuerpo) + luces)}</g></g>`
+  } else if (vuelta?.vivo) {
+    reglas.push(vuelta.css)
+    const desde = TAREA.lugar(faseAlParar(s, D_TAREA))
+    principal = figura(REPOSO, `${escala(U, sombra())}${evento(escala(U, sprite({ anda: vuelta.restante, mira: desde[0] < REPOSO[0] ? 1 : -1 }) + FRASCO))}${suelta()}`, 'kv')
+  } else {
+    const ojos = s.inactivo ? 'cerrados' : 'abiertos'
+    const mira = -1
+    const suelo = 'transform:translate(10.6px,10px)'
+    if (enCurso(s.inactivoMs, ahoraMs, 900)) {
+      // Al sentarse deja el frasco a su lado (y lo recoge al despertar), rodeando el brazo.
+      const pasos = ['transform:none', 'transform:translate(10.6px,2px)', suelo]
+      const [a, b, c] = s.inactivo ? pasos : pasos.reverse()
+      reglas.push(pasada(s.inactivoMs, ahoraMs, 900)('ksi', `transform:translate(0px,${s.inactivo ? 0 : 1}px)`), `.kjb{animation:kjb 900ms linear -${Math.round(transcurrido(s.inactivoMs, ahoraMs))}ms 1 both}@keyframes kjb{0%{${a}}45%{${b}}100%{${c}}}`)
+    }
+    const cuerpo = `<g class="ksi" transform="translate(0 ${s.inactivo ? 1 : 0})"><use href="#kb"/><use href="#k${ojos === 'cerrados' ? 'c' : 'o'}" x="${mira}"/></g>`
+    reglas.push(s.inactivo ? CSS_SUENO : s.espera ? CSS_ESPERA : CSS_RESPIRA)
+    const respira = s.inactivo || s.espera ? cuerpo : `<g class="kr" style="transform-origin:8.5px 10px">${cuerpo}</g>`
+    const globo = s.espera ? `<g transform="translate(-6 -6)"><path d="M0 0h7v3H5v1H4V3H0z" fill="#e9eefb" fill-opacity=".9"/><path d="M1 1h1v1H1zm2 0h1v1H3zm2 0h1v1H5z" class="kb3" fill="#3a4466"/></g>` : ''
+    const patas = s.inactivo && !enCurso(s.inactivoMs, ahoraMs, 900) ? '' : '<use href="#k1"/>'
+    const frasco = `<g class="kjb"${s.inactivo ? ` style="${suelo}"` : ''}>${FRASCO}</g>`
+    principal = figura(REPOSO, `${escala(U, sombra())}${evento(escala(U, `${patas}${respira}${frasco}${globo}${s.inactivo ? zetas(-((ahoraMs - s.inactivoMs) / 1000)) : ''}`))}${suelta()}`)
+  }
+
+  const luz = '<use href="#lu0" transform="translate(8.4 -2.3) scale(.32)"/>'
+  const ayudantes = ESTACIONES.map((est, i) => {
+    const fuera: P = [SALIDA_X, est[1]]
+    const entra = i >= s.ayudantesAntes && i < s.ayudantes
+    const sale = i >= s.ayudantes && i < s.ayudantesAntes
+    if (!entra && !sale && i >= s.ayudantes) return ''
+    const p = entra ? paseo(`kae${i}`, fuera, est, s.ayudantesMs, ahoraMs, i * 0.6) : sale ? paseo(`kas${i}`, est, fuera, s.ayudantesMs, ahoraMs, i * 0.3) : null
+    if (sale && !p?.vivo) return ''
+    if (p?.vivo) {
+      reglas.push(p.css)
+      return figura(sale ? fuera : est, `${escala(UA, sombra())}${evento(escala(UA, sprite({ anda: p.restante, mira: sale ? 1 : -1 }) + FRASCO + luz), true)}`, entra ? `kae${i}` : `kas${i}`)
+    }
+    const bob = `<g class="kay" style="animation-delay:${(-i * 0.55).toFixed(2)}s">${escala(UA, sprite({ mira: est[0] < REPOSO[0] ? 1 : -1 }) + FRASCO + luz)}</g>`
+    return figura(est, `${escala(UA, sombra())}${evento(bob, true)}`)
+  }).join('')
+  if (s.ayudantes > 0) reglas.push(`.kay{animation:kay 1.6s ease-in-out infinite alternate}@keyframes kay{from{transform:translateY(0)}to{transform:translateY(-4px)}}`)
+
+  return `${ayudantes}${principal}`
+}
+
 export function bosque(s: Estado, ahoraMs: number): string {
   const reloj = relojFase(s, ahoraMs)
   const fase = (...a: Parameters<typeof reloj>) => reloj(...a).replace(/(\.\d*?)0+s/g, '$1s').replace(/\.s/g, 's')
@@ -668,8 +804,16 @@ export function bosque(s: Estado, ahoraMs: number): string {
   if (ev === 'compacta') reglas.push(NIEBLA_CSS)
   const venado = ev === 'envio' ? ciervo(ret) : ''
   const sube = (x: string) => (ev === 'compacta' && x ? `<g class="nb" style="${ret}">${x}</g>` : x)
+  const velo = (espera: boolean, calma: boolean) => (espera ? 0.15 : calma ? 0.45 : 1)
+  const veloAhora = velo(s.espera, s.inactivo)
+  const veloAntes = velo(enCurso(s.esperaMs, ahoraMs, 1500) ? !s.espera : s.espera, enCurso(s.inactivoMs, ahoraMs, 1500) ? !s.inactivo : s.inactivo)
+  if (veloAhora !== veloAntes) reglas.push(pasada(Math.max(s.esperaMs, s.inactivoMs), ahoraMs, 1500)('xw', `opacity:${veloAntes}`))
+  const conVelo = (html: string) => (veloAhora === 1 && veloAntes === 1 ? html : `<g class="xw" opacity="${veloAhora}">${html}</g>`)
+  const clawd = s.clawd ? escenaClawd(s, ahoraMs, ev, reglas) : ''
+  if (s.clawd && (ev === 'cometa' || ev === 'envio')) reglas.push(CSS_FIESTA)
+  if (s.clawd && ev === 'rayo') reglas.push(CSS_TROPIEZO)
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice"><defs>
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice"><defs>${s.clawd ? CLAWD_DEFS + DEFS_FRASCO + (s.inactivo ? DEFS_SUENO : '') + (ev === 'cometa' || ev === 'envio' ? DEFS_FIESTA : '') : ''}
 <linearGradient id="cielo" x1="0" y1="0" x2="0" y2="700" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#050a0b"/><stop offset=".55" stop-color="#0b1715"/><stop offset="1" stop-color="#16282a"/></linearGradient>
 <radialGradient id="halo"><stop offset="0" stop-color="#d5ecd2" stop-opacity=".5"/><stop offset=".3" stop-color="#d5ecd2" stop-opacity=".2"/><stop offset=".65" stop-color="#d5ecd2" stop-opacity=".06"/><stop offset="1" stop-color="#d5ecd2" stop-opacity="0"/></radialGradient>
 <radialGradient id="rg" gradientUnits="userSpaceOnUse" cx="${LUNA.x}" cy="${LUNA.y}" r="1000"><stop offset=".1" stop-color="#e4f4f6" stop-opacity="0"/><stop offset=".26" stop-color="#e4f4f6" stop-opacity=".6"/><stop offset=".5" stop-color="#e4f4f6" stop-opacity=".34"/><stop offset=".8" stop-color="#e4f4f6" stop-opacity=".08"/><stop offset="1" stop-color="#e4f4f6" stop-opacity="0"/></radialGradient>
@@ -723,8 +867,8 @@ ${sube(cb(2))}
 ${MONTES}${SUELO}
 ${sube(cb(3))}
 <g class="xr" opacity="${opRay}"><g filter="url(#rb)"><g fill="url(#rg)">${RAYOS}</g></g><g fill="url(#po)">${CHARCOS}</g></g>
-${PIEDRAS}${HELECHOS}${SOTO_A}${venado}${SOTO_B}${DOSEL}${NEAR}
-${luciernagas}${extras}
+${PIEDRAS}${HELECHOS}${SOTO_A}${clawd ? SOTO_B0 + clawd + venado : venado + SOTO_B0}${SOTO_B}${DOSEL}${NEAR}
+${conVelo(luciernagas + extras)}
 ${evento}
 ${piedraInd(s, { c: fundeC, l: fundeL })}
 </svg>`

@@ -37,7 +37,11 @@ export async function kit() {
   const medio = f(45, 50)
   const trabajando = siguiente(medio, T0 - 10_000, { trabajando: true })
   const evento = e => siguiente(medio, T0, { evento: e })
-  return { ESTADO_INICIAL, normalizar, siguiente, f, medio, trabajando, evento }
+  const espera = siguiente(trabajando, T0 - 4_000, { espera: true })
+  const inactivo = siguiente(medio, T0 - 4_000, { inactivo: true })
+  const ayudantes = siguiente(trabajando, T0, { ayudantes: 3 })
+  const salen = siguiente(siguiente(trabajando, T0 - 20_000, { ayudantes: 3 }), T0, { ayudantes: 0 })
+  return { ESTADO_INICIAL, normalizar, siguiente, f, medio, trabajando, evento, espera, inactivo, ayudantes, salen }
 }
 
 export async function estados() {
@@ -54,6 +58,11 @@ export async function estados() {
     compacta: k.evento('compacta'),
     envio: k.evento('envio'),
     transicion: k.siguiente(k.f(10, 20), T0, { contexto: 80, limite: 90 }),
+    espera: k.espera,
+    inactivo: k.inactivo,
+    ayudantes: k.ayudantes,
+    salen: k.salen,
+    sinclawd: { ...k.trabajando, clawd: false },
   }
 }
 

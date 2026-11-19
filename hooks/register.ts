@@ -26,7 +26,9 @@ const VIDRIOS: Record<Vidrio, { blur: number; opacity: number }> = {
 
 const BANDAS: Record<Banda, number> = { off: 0, light: 0.4, strong: 0.6 }
 
-const AJUSTES: Ajustes = { tema: 'random', vidrio: 'off', banda: 'light', animaciones: true, eventos: true, indicador: true, excluidos: [] }
+const MINUTOS = [5, 10, 20] as const
+
+const AJUSTES: Ajustes = { tema: 'random', vidrio: 'off', banda: 'light', animaciones: true, eventos: true, indicador: true, clawd: true, inactivo: 10, excluidos: [] }
 const ajustes = atom({ plugin: 'themes', key: 'ajustes' } as const, AJUSTES)
 let config = AJUSTES
 type Campo = Exclude<keyof Ajustes, 'excluidos'>
@@ -40,6 +42,8 @@ function normalizarAjustes(v: unknown): Ajustes {
     animaciones: o.animaciones !== false,
     eventos: o.eventos !== false,
     indicador: o.indicador !== false,
+    clawd: o.clawd !== false,
+    inactivo: (MINUTOS as readonly number[]).includes(Number(o.inactivo)) ? Number(o.inactivo) : AJUSTES.inactivo,
     excluidos: Array.isArray(o.excluidos) ? o.excluidos.filter(n => TEMAS[n] !== undefined) : [],
   }
 }
@@ -77,6 +81,26 @@ function programarApagado($: EngineInterface) {
 async function lanzar($: EngineInterface, evento: Evento, extra: Cambios = {}) {
   await cambiar($, { ...extra, evento })
   programarApagado($)
+}
+
+let dormir: Timer | undefined
+function programarInactivo($: EngineInterface) {
+  dormir?.cancel()
+  dormir = $.clock.after(config.inactivo * 60_000, () => void cambiar($, { inactivo: true }))
+}
+
+const esperas = new Set<string>()
+const activos = new Set<string>()
+const contar = ($: EngineInterface) => cambiar($, { ayudantes: Math.min(3, activos.size) })
+const VIVOS: readonly string[] = ['pending', 'running', 'waiting']
+
+async function reconciliar($: EngineInterface) {
+  try {
+    const lista = await $.agent.list()
+    activos.clear()
+    for (const a of lista) if (VIVOS.includes(a.status)) activos.add(a.id)
+    await contar($)
+  } catch {}
 }
 
 const abrirPanel = ($: EngineInterface, i: Idioma) => $.ui.open({ id: PANEL, title: TEXTOS[i].panel, focus: true, closeOnEscape: true })
@@ -152,24 +176,69 @@ export const register: Register = (on, options) => {
     await aplicar($, await temaDeLaSesion($), i)
     await podar($)
     await cambiar($, { ...(await medida($)), idioma: i })
-    $.clock.every(60_000, async () => void (await cambiar($, await medida($))))
+    programarInactivo($)
+    $.clock.every(60_000, async () => {
+      await cambiar($, await medida($))
+      await reconciliar($)
+    })
     return next(e)
   })
 
   on('prompt.submit', async ($, e, next) => {
     await update($, eligiendo, () => false)
-    await cambiar($, { trabajando: true })
+    dormir?.cancel()
+    esperas.clear()
+    await cambiar($, { trabajando: true, inactivo: false, espera: false })
     return next(e)
   })
 
   on('turn.complete', async ($, e, next) => {
-    await cambiar($, { ...(await medida($)), trabajando: false, evento: 'fugaz' })
+    if (e.agentId !== undefined) {
+      if (activos.delete(e.agentId)) await contar($)
+      return next(e)
+    }
+    esperas.clear()
+    await cambiar($, { ...(await medida($)), trabajando: false, espera: false, evento: 'fugaz' })
     programarApagado($)
+    programarInactivo($)
     return next(e)
   })
 
-  on('tool.call', async ($, e, next) => {
+  on('tool.check', async ($, e, next) => {
     const res = await next(e)
+    if (e.tool_use_id !== undefined && e.approver === 'person' && res.decision === 'ask') {
+      esperas.add(e.tool_use_id)
+      await cambiar($, { espera: true })
+    }
+    return res
+  })
+
+  on('agent.spawn', async ($, e, next) => {
+    const res = await next(e)
+    if (res.agentId !== undefined && e.workflow === undefined) {
+      activos.add(res.agentId)
+      await contar($)
+    }
+    return res
+  })
+
+  on('tool.call', async ($, e, next) => {
+    const id = e.tool_use_id ?? ''
+    if (e.tool === 'AskUserQuestion') {
+      esperas.add(id)
+      await cambiar($, { espera: true })
+    }
+    let res: Awaited<ReturnType<typeof next>>
+    try {
+      res = await next(e)
+    } finally {
+      if (esperas.delete(id)) await cambiar($, { espera: esperas.size > 0 })
+    }
+    if (e.tool === 'Agent' && !res.isError) {
+      const r = res.result as { status?: string; agentId?: string } | undefined
+      if (r?.status === 'completed' && r.agentId !== undefined && activos.delete(r.agentId)) await contar($)
+    }
+    if (e.agentId !== undefined) return res
     const shell = !res.isError && (e.tool === 'Bash' || e.tool === 'PowerShell') ? e.command : ''
     if (res.isError) await lanzar($, 'rayo')
     else if (/\bgit\s+push\b|\bgh\s+pr\s+create\b/.test(shell)) await lanzar($, 'envio')
@@ -179,7 +248,7 @@ export const register: Register = (on, options) => {
 
   on('session.compact', async ($, e, next) => {
     const res = await next(e)
-    if (e.trigger !== 'precompute' && res.skip === undefined) await lanzar($, 'compacta', await medida($))
+    if (e.agentId === undefined && e.trigger !== 'precompute' && res.skip === undefined) await lanzar($, 'compacta', await medida($))
     return res
   })
 
@@ -267,7 +336,7 @@ export const register: Register = (on, options) => {
       ],
     })
 
-    const opcion = (campo: Campo, valor: string | boolean, etiqueta: string) =>
+    const opcion = (campo: Campo, valor: string | boolean | number, etiqueta: string) =>
       Button({ key: `aj-${campo}-${valor}`, label: etiqueta, variant: aj[campo] === valor ? 'primary' : 'secondary', onPress: () => {} })
     const fila = (campo: Campo, botones: ReturnType<typeof opcion>[]) =>
       Box({
@@ -284,7 +353,7 @@ export const register: Register = (on, options) => {
           Box({ flexDirection: 'row', flexShrink: 0, gap: 'xs', children: botones }),
         ],
       })
-    const siNo = (campo: 'animaciones' | 'eventos' | 'indicador') => fila(campo, [opcion(campo, true, t.valores.si), opcion(campo, false, t.valores.no)])
+    const siNo = (campo: 'animaciones' | 'eventos' | 'indicador' | 'clawd') => fila(campo, [opcion(campo, true, t.valores.si), opcion(campo, false, t.valores.no)])
     const fijo = TEMAS[aj.tema] !== undefined || aj.tema === ORIGINAL
     const temaFijo = fijo && aj.tema !== id ? `${t.valores.fijo}: ${textoTema(i, aj.tema)?.nombre ?? t.original.nombre}` : t.valores.este
     const panelAjustes = Box({
@@ -308,6 +377,8 @@ export const register: Register = (on, options) => {
             siNo('animaciones'),
             siNo('eventos'),
             siNo('indicador'),
+            siNo('clawd'),
+            fila('inactivo', MINUTOS.map(m => opcion('inactivo', m, `${m} min`))),
           ],
         }),
       ],
@@ -318,11 +389,12 @@ export const register: Register = (on, options) => {
 
   on('ui.press', async ($, e, next) => {
     if (e.plugin !== $.plugin.name) return next(e)
-    const a = /^aj-(tema|vidrio|banda|animaciones|eventos|indicador)-(.+)$/.exec(e.element)
+    const a = /^aj-(tema|vidrio|banda|animaciones|eventos|indicador|clawd|inactivo)-(.+)$/.exec(e.element)
     if (a?.[1] !== undefined && a[2] !== undefined) {
       const campo = a[1] as Campo
-      const valor = campo === 'tema' || campo === 'vidrio' || campo === 'banda' ? a[2] : a[2] === 'true'
+      const valor = campo === 'tema' || campo === 'vidrio' || campo === 'banda' ? a[2] : campo === 'inactivo' ? Number(a[2]) : a[2] === 'true'
       await guardarAjustes($, { [campo]: valor })
+      if (campo === 'inactivo' && !(await leer($)).trabajando) programarInactivo($)
       const id = await read($, actual)
       if (campo === 'vidrio' && TEMAS[id] !== undefined) await aplicar($, id, await idioma($, options.language))
       return { element: e.element }
@@ -366,6 +438,7 @@ export const register: Register = (on, options) => {
         key: `c-${n}`,
         flexDirection: 'column',
         gap: 'xs',
+        hover: { scope: `d-${n}` },
         children: [
           ...(Svg && miniatura ? [Svg({ source: miniatura, alt: nombre, width: 112, height: 39 })] : []),
           Button({ key: `sel-${n}`, label: `${nombre}${n === id ? ' ✓' : ''}`, ...(tecla ? { hotkey: tecla } : {}), variant: n === id ? 'primary' : 'secondary', onPress: () => {} }),
@@ -395,6 +468,13 @@ export const register: Register = (on, options) => {
           ],
         }),
         Box({ flexDirection: 'row', flexWrap: 'wrap', gap: 'sm', children: ids.map(tarjeta) }),
+        Box({
+          key: 'sel-desc',
+          height: 1,
+          children: ids.map(n =>
+            Box({ key: `d-${n}`, display: 'none', hover: { scope: `d-${n}`, display: 'flex' }, children: [Text({ dimColor: true, wrap: 'truncate-end', children: [textoTema(i, n)?.descripcion ?? ''] })] }),
+          ),
+        }),
       ],
     })
   })
@@ -408,7 +488,7 @@ export const register: Register = (on, options) => {
     const aj = normalizarAjustes(await read($, ajustes))
     const reglas = (aj.animaciones ? '' : '*{animation:none!important}') + (aj.indicador ? '' : '.ind{display:none}')
     const capa = e.surface === 'desktop' ? banda(tema.muestra[0], BANDAS[aj.banda]) : ''
-    const svg = tema.escena({ ...(await leer($)), idioma: i }, await $.clock.now()).replace('</style>', `${reglas}</style>`)
+    const svg = tema.escena({ ...(await leer($)), idioma: i, clawd: aj.clawd }, await $.clock.now()).replace('</style>', `${reglas}</style>`)
     const source = capa === '' ? svg : svg.replace(/<\/svg>\s*$/, `${capa}</svg>`)
     return Svg({ source, alt: textoTema(i, e.props.scene)?.descripcion ?? '', isInteractive: true })
   })

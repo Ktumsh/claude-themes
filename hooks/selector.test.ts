@@ -24,6 +24,7 @@ test('/tema sin nombre abre el selector sobre el prompt y elegir aplica el tema'
   await $.command.run({ command: 'tema', args: '' } as never)
   const ui = await $.ui.mount({ ...BANDA, surface: 'desktop' })
   expect(await ui.find({ key: 'sel-original' })).toBeDefined()
+  expect(await ui.find({ key: 'd-neon' })).toBeDefined()
   await ui.press({ key: 'sel-neon' })
   expect(sets.at(-1)?.backdrop?.scene).toBe('neon')
   await ui.press({ key: 'sel-cerrar' })
