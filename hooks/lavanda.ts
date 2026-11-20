@@ -1,4 +1,4 @@
-import { azar, ease, enCurso, esquina, etiquetas, eventoVigente, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, TRANS_MS, transcurrido, unidad, unionItems, enTarea, type Estado } from './comun.ts'
+import { azar, enCurso, esquina, etiquetas, eventoVigente, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, unidad, unionItems, enTarea, type Estado } from './comun.ts'
 import { CHISPAS_K, CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, CSS_TROPIEZO, DEFS_FIESTA, DEFS_SUENO, enFase, escala as escalaK, faseAlParar, figura, paseo, recorrido, retrasoTarea, sombra, sprite, zetas } from './clawd.ts'
 
 const { r, n } = azar(61)
@@ -7,54 +7,6 @@ type P = [number, number]
 const R = Math.round
 const xy = (p: P) => `${R(p[0])} ${R(p[1])}`
 const sen = Math.sin
-
-const XV = 900
-const YV = 586
-const K = 118
-const BORDE = 13.7
-const K_VIENTO = 2.6
-
-const curva = (s: number) => 520 * s * (1 - s) ** 2
-const campo = (u: number, s: number): P => [XV + s * K * u + curva(s), YV + 426 * s - 5 * u * s - 40 * s * s * (1 - s)]
-
-const ZS = [16, 12.4, 9.8, 7.8, 6.3, 5.2, 4.4, 3.8, 3.3, 2.9, 2.56, 2.28, 2.05, 1.85, 1.68, 1.53, 1.4, 1.29, 1.19, 1.1, 1.02, 0.95, 0.88]
-
-const HILERAS = Array.from({ length: 28 }, (_, i) => {
-  const u = i - 13.5 + n(-0.12, 0.12)
-  const fz = 0.96 + r() * 0.08
-  const ss = ZS.map((z, k) => 1 / (k === 0 ? z : z * fz * (1 + (r() - 0.5) * 0.05)))
-  const fuera = new Set<number>()
-  const huecos = r() < 0.4 ? 0 : r() < 0.65 ? 1 : 2
-  for (let g = 0; g < huecos; g++) {
-    const k0 = 5 + Math.floor(r() * 14)
-    const largo = 1 + Math.floor(r() * 2)
-    for (let k = k0; k < k0 + largo; k++) fuera.add(k)
-  }
-  const tramos: [number, number][] = []
-  let ini = -1
-  for (let k = 0; k <= ZS.length; k++) {
-    const dentro = k < ZS.length && !fuera.has(k)
-    if (dentro && ini < 0) ini = k
-    if (!dentro && ini >= 0) {
-      if (k - 1 - ini >= 1) tramos.push([ini, k - 1])
-      ini = -1
-    }
-  }
-  return { u, f: n(0.84, 1.14), ss, ph: r() * 6.28, fr: 0.7 + r() * 0.9, tramos, esp: ss.map(() => [r(), r(), r()]) }
-})
-
-const BANDAS = [
-  { y: 612, sp: 8 },
-  { y: 622, sp: 10 },
-  { y: 635, sp: 13 },
-  { y: 652, sp: 16 },
-  { y: 674, sp: 21 },
-  { y: 702, sp: 27 },
-  { y: 738, sp: 33 },
-].map(b => ({ ...b, f: n(0.85, 1.12), a: n(2, 5), l: n(90, 170), ph: r() * 6.28, hueco: r() < 0.45 ? n(1180, 1560) : -1 }))
-
-const ancho = (h: (typeof HILERAS)[number], k: number) => h.f * (1 + 0.13 * sen(h.ph + h.fr / h.ss[k]!))
-const altura = (h: (typeof HILERAS)[number], k: number) => h.f * (1 + 0.22 * sen(h.ph * 1.7 + (h.fr * 1.9) / h.ss[k]!))
 
 function trazo() {
   let d = ''
@@ -96,156 +48,127 @@ function trazo() {
 
 const unir = (a: P, b: P, f = 0.5): P => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]
 
-function hileras(c: number) {
-  const hw = 0.1 + 0.36 * c
-  const hb = 0.06 + 0.33 * c
-  const alza = 0.05 + 0.3 * c
-  const largo = 0.04 + 0.16 * c
-  const cuerpo = trazo()
-  const flor = trazo()
-  const esp = [trazo(), trazo()]
-  for (const h of HILERAS) {
-    const ultimo = h.ss.map(s => Math.abs(campo(h.u, s)[0] - 800) < 1060).lastIndexOf(true)
-    if (ultimo < 0) continue
-    for (const [a, b0] of h.tramos) {
-      const b = Math.min(b0, ultimo + 1)
-      if (b - a < 1) continue
-      const ks = Array.from({ length: b - a + 1 }, (_, i) => a + i)
-      const sube = (k: number) => alza * K * h.ss[k]! * altura(h, k)
-      const borde = (lado: number, w: number, z: boolean) =>
-        ks.map(k => {
-          const p = campo(h.u + lado * w * ancho(h, k), h.ss[k]!)
-          return [p[0], p[1] - (z ? sube(k) : 0)] as P
-        })
-      const centro = (z: boolean) => ks.map(k => [campo(h.u, h.ss[k]!)[0], campo(h.u, h.ss[k]!)[1] - (z ? sube(k) : 0)] as P)
-      const eje = centro(false)
-      const dir = (i: number): P => {
-        const [p, q] = i === 0 ? [eje[0]!, eje[1]!] : [eje[i - 1]!, eje[i]!]
-        const l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1
-        return [(q[0] - p[0]) / l, (q[1] - p[1]) / l]
-      }
-      const tapa = (cen: P, i: number, w: number, sg: number): P => {
-        const t = dir(i)
-        const e = w * K * h.ss[ks[i]!]! * 0.9 * sg
-        return [cen[0] + t[0] * e, cen[1] + t[1] * e]
-      }
-      const ultimoI = ks.length - 1
-      const iz = borde(-1, hw, false)
-      const de = borde(1, hw, false)
-      cuerpo.m(iz[0]!)
-      cuerpo.l(iz.slice(1))
-      cuerpo.q([[tapa(eje[ultimoI]!, ultimoI, hw, 1), de[ultimoI]!]])
-      cuerpo.l([...de].reverse().slice(1))
-      cuerpo.q([[tapa(eje[0]!, 0, hw, -1), iz[0]!]])
-      cuerpo.z()
-      const alto = centro(true)
-      const fi = borde(-1, hb, true)
-      const fd = borde(1, hb, true)
-      const festonea = (pts: P[], lado: number, idx: number[]): [P, P][] =>
-        pts.slice(1).map((q, j) => {
-          const p = pts[j]!
-          const i = idx[j + 1]!
-          const t = dir(Math.max(i, idx[j]!))
-          const amp = 0.42 * hb * K * h.ss[ks[i]!]! * h.f * lado
-          const m = unir(p, q)
-          return [[m[0] - t[1] * amp, m[1] + t[0] * amp], q]
-        })
-      const idx = ks.map((_, i) => i)
-      const tramoFlor = (pts: P[], lado: number, orden: number[]) =>
-        festonea(pts, lado, orden).forEach((seg, j) => (h.ss[ks[Math.max(orden[j]!, orden[j + 1]!)]!]! < 0.24 ? flor.l([seg[1]]) : flor.q([seg])))
-      flor.m(fi[0]!)
-      tramoFlor(fi, -1, idx)
-      flor.q([[tapa(alto[ultimoI]!, ultimoI, hb, 1.2), fd[ultimoI]!]])
-      tramoFlor([...fd].reverse(), 1, [...idx].reverse())
-      flor.q([[tapa(alto[0]!, 0, hb, -1.2), fi[0]!]])
-      flor.z()
-      ks.forEach((k, i) => {
-        const s = h.ss[k]!
-        if (s < 0.5 || i === ultimoI) return
-        const capa = s > 0.75 ? 0 : 1
-        for (const j of [0, 1]) {
-          const az = h.esp[k]![j]!
-          const lado = (j - 0.5) * 0.9 + (az - 0.5) * 0.4
-          const p = campo(h.u + lado * hb * ancho(h, k), s + (h.esp[k]![2]! - 0.5) * 0.03)
-          const y = p[1] - sube(k) * (1 - Math.abs(lado) * 0.35)
-          const len = largo * K * s * h.f * (0.7 + az * 0.6)
-          esp[capa]!.m([p[0], y])
-          esp[capa]!.l([[p[0] + len * (az - 0.45) * 0.4, y - len]])
-        }
-      })
-    }
-  }
-  const bandas = trazo()
-  const bflor = trazo()
-  for (const bd of BANDAS) {
-    const paso = bd.sp > 15 ? 34 : 52
-    const xs: number[] = []
-    for (let x = 1000; x <= 1700; x += paso) if (bd.hueco < 0 || Math.abs(x - bd.hueco) > 40) xs.push(x)
-    const yc = (x: number) => bd.y - 0.035 * (x - 1000) + bd.a * sen(x / bd.l + bd.ph)
-    const grupos: number[][] = [[]]
-    xs.forEach((x, i) => {
-      if (i > 0 && x - xs[i - 1]! > paso) grupos.push([])
-      grupos[grupos.length - 1]!.push(x)
-    })
-    for (const g of grupos) {
-      if (g.length < 2) continue
-      const w = hw * bd.sp * bd.f
-      const wb = hb * bd.sp * bd.f
-      const z = alza * bd.sp * 1.1 * bd.f
-      const fin = g[g.length - 1]!
-      const inv = [...g].reverse()
-      bandas.m([g[0]!, yc(g[0]!) - w])
-      bandas.l(g.slice(1).map(x => [x, yc(x) - w] as P))
-      bandas.q([[[fin + w * 1.6, yc(fin)], [fin, yc(fin) + w]]])
-      bandas.l(inv.slice(1).map(x => [x, yc(x) + w] as P))
-      bandas.q([[[g[0]! - w * 1.6, yc(g[0]!)], [g[0]!, yc(g[0]!) - w]]])
-      bandas.z()
-      bflor.m([g[0]!, yc(g[0]!) - wb - z])
-      bflor.q(g.slice(1).map((x, i) => {
-        const xm = (g[i]! + x) / 2
-        return [[xm, yc(xm) - wb - z - 0.9 * wb - 1], [x, yc(x) - wb - z]] as [P, P]
-      }))
-      bflor.q([[[fin + wb * 1.8, yc(fin) - z], [fin, yc(fin) + wb - z]]])
-      bflor.l(inv.slice(1).map(x => [x, yc(x) + wb - z] as P))
-      bflor.q([[[g[0]! - wb * 1.8, yc(g[0]!) - z], [g[0]!, yc(g[0]!) - wb - z]]])
-      bflor.z()
-    }
-  }
-  return { cuerpo: cuerpo.d, flor: flor.d, bandas: bandas.d, bflor: bflor.d, esp: esp.map(e => e.d) }
+const XV = 1262
+const YV = 548
+const K = 180
+const H = 452
+const K_VIENTO = 2.6
+const U0 = -24
+const U1 = 4
+
+const campo = (u: number, s: number): P => [XV + K * s * u, YV + H * s]
+
+// Cresta del campo: las hileras se pierden tras un lomo suave en vez de terminar en una línea recta.
+const CRESTA: P[] = [[-30, 694], [180, 688], [380, 676], [560, 658], [740, 638], [920, 622], [1100, 613], [1290, 610], [1460, 615], [1640, 624]]
+const crestaY = (x: number) => {
+  const i = Math.max(1, CRESTA.findIndex(p => p[0] >= x))
+  const [a, b] = [CRESTA[i - 1]!, CRESTA[i]!]
+  const t = Math.min(1, Math.max(0, (x - a[0]) / (b[0] - a[0])))
+  return a[1] + (b[1] - a[1]) * (t * t * (3 - 2 * t))
 }
+const crestaD = (dy = 0) => Array.from({ length: 34 }, (_, i): P => [-30 + i * 51, crestaY(-30 + i * 51) + dy]).map((p, i) => `${i ? 'L' : 'M'}${xy(p)}`).join('')
+const SUELO = `${crestaD()}V1020H-30Z`
+const BRUMA_CRESTA = `${crestaD(-6)}${Array.from({ length: 34 }, (_, i) => {
+  const x = 1653 - i * 51
+  return `L${xy([x, crestaY(x) + 40 + 10 * sen(x / 140)])}`
+}).join('')}Z`
 
-const perfil = (u: number) =>
-  ZS.map(z => campo(u, 1 / z))
-    .concat([campo(u, 1.2)])
-    .map(xy)
-const SUELO = `M${perfil(-BORDE).join(' ')} ${perfil(BORDE).reverse().join(' ')}Z`
-const CAMINO = (() => {
-  const a = ZS.map(z => campo(-BORDE - 0.05, 1 / z)).concat([campo(-BORDE - 0.05, 1.2)])
-  const b = ZS.map(z => campo(-BORDE - 1.15 - 0.1 * sen(z * 1.7), 1 / z)).concat([campo(-BORDE - 1.15, 1.2)])
-  return `M${a.map(xy).join(' ')} ${b.reverse().map(xy).join(' ')}Z`
-})()
-const SURCOS = [-BORDE - 0.4, -BORDE - 0.8].map(u => `M${ZS.slice(3).map(z => xy(campo(u, 1 / z))).join(' ')} ${xy(campo(u, 1.2))}`).join('')
-
-const FRENTES = Array.from({ length: 5 }, () => {
-  const s0 = 0.2
-  let d = ''
-  let u = -BORDE - n(0, 2)
-  while (u < BORDE) {
-    const fin = Math.min(BORDE + 1, u + n(6, 12))
-    const arriba: P[] = []
-    const abajo: P[] = []
-    const ph = r() * 6
-    for (let v = u; v <= fin + 0.01; v += (fin - u) / 9) {
-      const t = Math.sin((Math.PI * (v - u)) / (fin - u))
-      const ds = 0.028 * (0.25 + 0.75 * t) * (0.7 + 0.5 * sen(v * 1.3 + ph))
-      arriba.push(campo(v, s0 - ds * (0.6 + 0.4 * sen(v + ph))))
-      abajo.push(campo(v, s0 + ds))
-    }
-    d += `M${arriba.map(xy).join(' ')} ${abajo.reverse().map(xy).join(' ')}Z`
-    u = fin + n(1.5, 4)
+// Matas de lavanda: montículo de follaje gris verdoso y espigas que forman la copa; tres variantes y una simple para lo lejano.
+const f3 = (v: number) => +v.toFixed(2)
+function plantilla(semilla: number, espigas: number, hojas: number) {
+  const { r: a, n: m } = azar(semilla)
+  const N = 12
+  const borde: P[] = Array.from({ length: N + 1 }, (_, i) => {
+    const t = Math.PI + (Math.PI * i) / N
+    const k = 1 + (i % 2 ? m(0.02, 0.08) : -m(0, 0.04))
+    return [Math.cos(t) * k, Math.sin(t) * 0.5 * k]
+  })
+  let fol = 'M-1 0'
+  for (let i = 1; i <= N; i++) {
+    const [p, q] = [borde[i - 1]!, borde[i]!]
+    fol += `Q${f3(((p[0] + q[0]) / 2) * 1.06)} ${f3(((p[1] + q[1]) / 2) * 1.08)} ${f3(q[0])} ${f3(q[1])}`
   }
-  return { d, dur: n(6.5, 9.5), d0: n(0, 9) }
+  fol += 'Q0 .08-1 0Z'
+  let ag = ''
+  for (let i = 0; i < hojas; i++) {
+    const t = Math.PI + m(0.2, Math.PI - 0.2)
+    const [bx, by] = [Math.cos(t) * 0.8, Math.sin(t) * 0.4]
+    const L = m(0.15, 0.26)
+    const [tx, ty] = [bx + Math.cos(t) * L, by + Math.sin(t) * L]
+    ag += `M${f3(bx - 0.03)} ${f3(by)}Q${f3((bx + tx) / 2)} ${f3((by + ty) / 2)} ${f3(tx)} ${f3(ty)}Q${f3((bx + tx) / 2 + 0.03)} ${f3((by + ty) / 2)} ${f3(bx + 0.03)} ${f3(by)}Z`
+  }
+  // Hojas que caen hasta el suelo: apoyan la mata y rompen el borde inferior recto.
+  for (let i = 0; i < 9; i++) {
+    const bx = -0.95 + (1.9 * (i + m(0.1, 0.9))) / 9
+    const [tx, ty] = [bx * m(1.08, 1.22) + m(-0.08, 0.08), m(0.03, 0.08)]
+    ag += `M${f3(bx - 0.05)} -.06Q${f3((bx + tx) / 2)} ${f3(ty - 0.06)} ${f3(tx)} ${f3(ty)}Q${f3((bx + tx) / 2 + 0.04)} -.02 ${f3(bx + 0.05)} -.04Z`
+  }
+  let masa = 'M-.92-.1'
+  for (let i = 0; i <= 12; i++) {
+    const x = -0.92 + (1.84 * i) / 12
+    masa += `L${f3(x)} ${f3(-Math.sqrt(Math.max(0, 1 - (x / 0.95) ** 2)) * 0.5 - 0.12 + m(-0.06, 0.06))}`
+  }
+  masa += 'L.92-.1Q0 0-.92-.1Z'
+  let tallos = ''
+  const cab = ['', '', '']
+  for (let i = 0; i < espigas; i++) {
+    const bx = m(-0.78, 0.78)
+    const by = -Math.sqrt(Math.max(0, 1 - (bx / 0.85) ** 2)) * 0.32 + m(0, 0.08)
+    const ang = -Math.PI / 2 + bx * 0.55 + m(-0.1, 0.1)
+    const [dx, dy] = [Math.cos(ang), Math.sin(ang)]
+    const L = (0.55 + 0.45 * Math.sqrt(Math.max(0.05, 1 - (bx * 1.23) ** 2))) * m(0.85, 1.12)
+    const [hx, hy] = [bx + dx * L * 0.58, by + dy * L * 0.58]
+    const [tx, ty] = [bx + dx * L, by + dy * L]
+    tallos += `M${f3(bx)} ${f3(by)}L${f3(hx)} ${f3(hy)}`
+    const w = 0.075
+    const [mx, my] = [(hx + tx) / 2, (hy + ty) / 2]
+    cab[bx < -0.2 ? (a() < 0.75 ? 0 : 1) : bx < 0.3 ? (a() < 0.6 ? 1 : 0) : a() < 0.7 ? 2 : 1] += `M${f3(hx)} ${f3(hy)}Q${f3(mx - dy * w)} ${f3(my + dx * w)} ${f3(tx)} ${f3(ty)}Q${f3(mx + dy * w)} ${f3(my - dx * w)} ${f3(hx)} ${f3(hy)}Z`
+  }
+  return { fol, ag, masa, tallos, cab }
+}
+const PLANTILLAS = [plantilla(301, 46, 12), plantilla(302, 46, 12), plantilla(303, 46, 12), plantilla(304, 18, 6)]
+const MATAS_DEFS = PLANTILLAS.map(
+  (p, i) =>
+    `<g id="m${i}"><path d="M-1.3 .04Q0-.22 1.3 .04Q0 .26-1.3 .04Z" fill="url(#pie)"/><path d="${p.fol}" fill="url(#mg)"/><path d="${p.ag}" fill="#3e4c40"/><path d="${p.tallos}" stroke="#3c4a3a" stroke-width=".016" fill="none"/></g>` +
+    `<g id="n${i}"><path d="${p.masa}" fill="url(#mf)"/><path d="${p.cab[2]}" fill="#462d75"/><path d="${p.cab[1]}" fill="#6c4aab"/><path d="${p.cab[0]}" fill="#9a7bd4"/></g>`,
+).join('')
+
+// Bandas de profundidad: cada una avanza casi media mata y comparte escala, así cada mata solo lleva su x.
+const MEDIA = 0.4
+const BANDAS_S: number[] = []
+for (let s = 1.16; s > 0.3; s *= 0.915) BANDAS_S.push(s)
+BANDAS_S.reverse()
+const { r: rb, n: nb } = azar(66)
+const BANDAS = BANDAS_S.map(s => {
+  const y = YV + H * s
+  const e = MEDIA * K * s
+  const lejos = s < 0.46
+  const items: [number, number, number][] = []
+  for (let u = U0; u <= U1; u++) {
+    const x = XV + K * s * u
+    if (x < -e * 1.3 || x > 1600 + e * 1.3 || y - e < crestaY(x) - 4) continue
+    items.push([lejos ? 3 : Math.floor(rb() * 3), +(u / MEDIA + nb(-0.2, 0.2)).toFixed(2), +nb(-0.3, 0.3).toFixed(2)])
+  }
+  const usos = (pre: string) => items.map(([v, x, y]) => `<use href="#${pre}${v}" x="${x}" y="${y}"/>`).join('')
+  return { t: `translate(${XV} ${R(y)}) scale(${e.toFixed(2)})`, foll: usos('m'), flor: usos('n') }
 })
+// Lo lejano son lomos continuos que convergen hacia el punto de fuga, bajo las primeras bandas de matas.
+const LEJOS = (() => {
+  let fol = ''
+  let flo = ''
+  const ss = [0.04, 0.06, 0.09, 0.13, 0.18, 0.24, 0.31, 0.39, 0.46]
+  for (let u = U0; u <= U1; u++) {
+    const lado = (k: number, f: number) =>
+      ss.map(s => {
+        const p = campo(u + k * 0.4, s)
+        return [p[0], p[1] - f * 0.5 * MEDIA * K * s] as P
+      })
+    fol += `M${[...lado(-1, 0), ...lado(1, 0).reverse()].map(xy).join('L')}Z`
+    flo += `M${[...lado(-0.75, 1), ...lado(0.75, 1).reverse()].map(xy).join('L')}Z`
+  }
+  return { fol, flo }
+})()
+
 
 const ESTRELLAS = Array.from({ length: 70 }, (_, i) => ({ x: n(0, 1600), y: n(14, 430) * (r() < 0.5 ? 1 : 0.7), r: n(0.5, 1.5), c: i % 3, d: n(0, 9) }))
 
@@ -391,11 +314,6 @@ const COPA = (() => {
 
 const PEINE = { t0: 0.05, d: 1.8, a0: -6, a1: 170 }
 const cruce = (x: number, y: number) => PEINE.t0 + (PEINE.d * ((Math.atan2(y - YV, x - XV) * 180) / Math.PI - PEINE.a0)) / (PEINE.a1 - PEINE.a0)
-const ABANICO = Array.from({ length: 7 }, (_, k) => {
-  const a = ((k + 1) * 1.6 * Math.PI) / 180
-  const [c, s] = [Math.cos(a), Math.sin(a)]
-  return `<path d="M${R(60 * c)} ${R(-60 * s)}L${R(1500 * c)} ${R(-1500 * s)}L${R(1500 * c)} ${R(1500 * s)}L${R(60 * c)} ${R(60 * s)}Z"/>`
-}).join('')
 
 const POLEN = (() => {
   const { r: a } = azar(64)
@@ -435,31 +353,13 @@ const globo = (base: string, franja: string, bruma: number, llama: boolean, ret:
 
 const ESQUINA = esquina('ind', 122)
 
-type Campo = ReturnType<typeof hileras>
-const suelo = (d: (i: number, clase: string) => string, flor: string, esp: string, ss: (D: number, extra: number, i: number) => string) => `<path d="M-20 600C60 594 140 588 230 596C320 604 400 612 480 612C560 612 640 606 720 606C820 606 920 604 1000 604C1080 604 1140 600 1200 599C1280 598 1360 599 1420 597C1490 595 1560 590 1640 584V1000H-20Z" fill="url(#suelo)"/><path d="M980 612C1100 606 1250 604 1420 603C1520 602 1600 598 1640 596V900H980Z" fill="url(#surco)"/>
-<path ${d(2, 'xb')} fill="url(#mata)"/><g ${flor}><path ${d(3, 'xg')} fill="url(#flor)"/></g>
-<ellipse cx="1496" cy="647" rx="46" ry="7" fill="url(#sombra)"/><path d="M1484 649C1489 640 1491 626 1491 610C1486 602 1480 596 1475 590L1480 588C1485 593 1490 598 1493 602C1493 596 1494 590 1495 586H1499C1499 592 1499 598 1498 604C1503 597 1509 590 1513 584L1517 587C1512 594 1505 602 1501 610C1500 626 1502 640 1508 649Z" fill="#140d1b"/>
-<path d="${COPA}" fill="url(#copa)"/>
-<path d="${SUELO}" fill="url(#surco)"/>
-<path d="${CAMINO}" fill="#3d3040"/><path d="${SURCOS}" fill="none" stroke="#2a1f2c" stroke-width="2"/>
-<path d="M${xy(campo(-BORDE - 0.6, 0.15))}C610 654 470 664 372 662C340 661 316 659 300 655L306 650C336 652 366 653 396 653C500 652 600 644 ${xy(campo(-BORDE - 0.6, 0.13))}Z" fill="#3a2d3c"/>
-<path ${d(0, 'xc')} fill="url(#mata)"/>
-<g ${flor}><path ${d(1, 'xf')} fill="url(#flor)"/></g>
-<g ${esp} fill="none" stroke-linecap="round"><g class="ss" style="${ss(5.6, 0, 0)}"><path ${d(4, 'xs0')} stroke="#a786e0" stroke-width="3"/></g><g class="ss" style="${ss(4.4, 1.3, 1)}"><path ${d(5, 'xs1')} stroke="#9479c8" stroke-width="2"/></g></g>`
-
-const bezier = (t: number, a: number, b: number) => 3 * a * (1 - t) ** 2 * t + 3 * b * (1 - t) * t ** 2 + t ** 3
-const enOut = (x: number) => {
-  let [lo, hi] = [0, 1]
-  for (let i = 0; i < 40; i++) bezier((lo + hi) / 2, 0.42, 0.58) < x ? (lo = (lo + hi) / 2) : (hi = (lo + hi) / 2)
-  return bezier(lo, 0, 1)
-}
-
-const instante = (p: number) => {
-  let [lo, hi] = [0, 1]
-  for (let i = 0; i < 40; i++) ease((lo + hi) / 2) < p ? (lo = (lo + hi) / 2) : (hi = (lo + hi) / 2)
-  return lo * TRANS_MS
-}
-
+const ARBOL = `<g transform="translate(0 -30)"><ellipse cx="1496" cy="648" rx="40" ry="5" fill="url(#sombra)"/><path d="M1484 649C1489 640 1491 626 1491 610C1486 602 1480 596 1475 590L1480 588C1485 593 1490 598 1493 602C1493 596 1494 590 1495 586H1499C1499 592 1499 598 1498 604C1503 597 1509 590 1513 584L1517 587C1512 594 1505 602 1501 610C1500 626 1502 640 1508 649Z" fill="#140d1b"/><path d="${COPA}" fill="url(#copa)"/></g>`
+const LOMA = 'M-30 652C80 644 200 642 300 646C400 650 470 652 560 648C640 645 700 640 760 636L760 700H-30Z'
+const suelo = (op: string, ola?: (i: number) => string, viento?: (i: number) => string) =>
+  `<path d="${LOMA}" fill="url(#loma)"/><g clip-path="url(#tierra)"><path d="${SUELO}" fill="url(#surco)"/>` +
+  `<path d="${LEJOS.fol}" fill="url(#mata)"/><path class="xo" opacity="${op}" d="${LEJOS.flo}" fill="url(#flor)"/>` +
+  BANDAS.map((b, i) => `<g transform="${b.t}">${b.foll}<g class="xo" opacity="${op}">${((f: string) => (viento ? `<g class="vt" style="${viento(i)}">${f}</g>` : f))(ola ? `<g class="ol" style="${ola(i)}">${b.flor}</g>` : b.flor)}</g></g>`).join('') +
+  `<rect x="-30" y="600" width="1700" height="140" fill="url(#bruma3)"/><path d="${BRUMA_CRESTA}" fill="#45386a" fill-opacity=".6" filter="url(#bc)"/></g>`
 
 const KU = 3.2
 const KUA = 2.3
@@ -618,7 +518,6 @@ export function lavanda(s: Estado, ahoraMs: number): string {
   const ev = eventoVigente(s, ahoraMs)
   const pasoC = pasada(s.contextoMs, ahoraMs)
   const pasoL = pasada(s.limiteMs, ahoraMs)
-  const pasoT = pasada(s.trabajoMs, ahoraMs)
   const textoC = pasada(s.contextoMs, ahoraMs, TEXTO_MS, 'linear')
   const textoL = pasada(s.limiteMs, ahoraMs, TEXTO_MS, 'linear')
 
@@ -635,55 +534,15 @@ export function lavanda(s: Estado, ahoraMs: number): string {
   const c = unidad(s.contexto, 3)
   const cA = unidad(antesC, 3)
   const creceC = c !== cA
-  const campoHoy = hileras(c)
-  const opFlor = (v: number) => (0.22 + 0.78 * v).toFixed(3)
-  const opEsp = (v: number) => Math.min(1, Math.max(0, (v - 0.06) * 1.6)).toFixed(3)
+  const liso = (x: number) => x * x * (3 - 2 * x)
+  const opFlor = (v: number) => (0.03 + 0.97 * liso(Math.min(1, Math.max(0, (v - 0.04) / 0.82)))).toFixed(3)
   const altoMata = (v: number) => 0.4 + 0.6 * v
-  const formas = (h: Campo) => [h.cuerpo, h.flor, h.bandas, h.bflor, h.esp[0]!, h.esp[1]!]
-  let tierra = suelo((i, cl) => `class="${cl}" d="${formas(campoHoy)[i]}"`, `class="xo" opacity="${opFlor(c)}"`, `class="xp" opacity="${opEsp(c)}"`, (D, x) => fase(D, K_VIENTO, x, 2))
-  if (creceC) {
-    // Morfar `d` repinta todo el campo cada cuadro: se funden fotos fijas, cada una interpolada una vez (--p ciclos).
-    const antes = formas(hileras(cA))
-    const hoy = formas(campoHoy)
-    const t = transcurrido(s.contextoMs, ahoraMs)
-    const m = Math.min(24, Math.ceil(Math.abs(c - cA) * 30))
-    const en = (p: number) => Math.min(99.9, +((instante(p) / TRANS_MS) * 100).toFixed(1))
-    // Fotos que se ven tan poco que el vaivén no avanza medio píxel van quietas: ahorra una capa por espiga.
-    const vaiven = [fase(5.6, K_VIENTO, 0, 2), fase(4.4, K_VIENTO, 1.3, 2)].map(f => f.match(/[\d.]+/g)!.map(Number) as [number, number])
-    const quieta = (j: number) => {
-      const desde = Math.max(t, j === 0 ? 0 : instante((j - 1) / m))
-      const hasta = instante((j + 1) / m)
-      if (j === m || vaiven.some(([dur]) => ((hasta - desde) / 1000) * (2.6 / dur) > 0.4)) return ''
-      const x = vaiven.map(([dur, del]) => {
-        const local = ((desde + hasta) / 2 - t) / 1000 + del
-        const k = Math.floor(local / dur)
-        const f = local / dur - k
-        return +(-1.5 + 3.3 * enOut(k % 2 ? 1 - f : f)).toFixed(2)
-      })
-      return `;--v:none;--x0:${x[0]}px;--x1:${x[1]}px`
-    }
-    const fotos = Array.from({ length: m + 1 }, (_, j) => j).filter(j => j === m || instante((j + 1) / m) > t)
-    reglas.push(
-      `svg{${hoy.map((v, i) => `--a${i}:path("${antes[i]}");--b${i}:path("${v}")`).join(';')}}`,
-      `${hoy.map((_, i) => `.q${i}`).join(',')}{animation:1ms linear -2ms forwards;animation-iteration-count:var(--p)}`,
-      hoy.map((_, i) => `.q${i}{animation-name:q${i}}@keyframes q${i}{from{d:var(--a${i})}to{d:var(--b${i})}}`).join(''),
-      `@media (prefers-reduced-motion:reduce){${hoy.map((_, i) => `.q${i}{d:var(--b${i})}`).join('')}.cv>use:not(:last-child){display:none}}`,
-      fotos
-        .map(j => {
-          const k = j === 0 ? '0%{opacity:1}' : `0%,${en((j - 1) / m)}%{opacity:0}${en(j / m) - en((j - 1) / m) > 6 ? `${en((j - 0.5) / m)}%{opacity:.5}` : ''}`
-          const fin = j === m ? 'to{opacity:1}' : `${en(j / m)}%,${en((j + 1) / m)}%{opacity:1}${+(en((j + 1) / m) + 0.1).toFixed(1)}%,to{opacity:0}`
-          return `.k${j}{animation-name:k${j}}@keyframes k${j}{${k}${fin}}`
-        })
-        .join(''),
-      `.cv>use{animation-duration:${TRANS_MS}ms;animation-timing-function:linear;animation-delay:-${Math.round(t)}ms;animation-fill-mode:both}`,
-      pasoC('xo', `opacity:${opFlor(cA)}`),
-      pasoC('xm', `transform:scaleY(${altoMata(cA).toFixed(4)})`),
-    )
-    tierra =
-      `<defs><g id="c">${suelo(i => `class="q${i}"`, `style="opacity:calc(${+(0.22 + 0.78 * cA).toFixed(4)} + ${+(0.78 * (c - cA)).toFixed(4)} * var(--p))"`, `style="opacity:calc(${+((cA - 0.06) * 1.6).toFixed(4)} + ${+(1.6 * (c - cA)).toFixed(4)} * var(--p))"`, (D, x, i) => `${fase(D, K_VIENTO, x, 2)};animation-name:var(--v,ss);transform:translateX(var(--x${i}))`)}</g></defs><g class="cv">` +
-      fotos.map(j => `<use href="#c" class="k${j}" style="--p:${+(j / m).toFixed(4)}${quieta(j)}"/>`).join('') +
-      '</g>'
-  }
+  const tierra = suelo(
+    opFlor(c),
+    ev === 'compacta' ? i => `animation-delay:${retraso(0.15 + (BANDAS.length - 1 - i) * 0.06)}` : undefined,
+    s.trabajando || hayTrabajo ? i => fase(2.8, K_VIENTO, i * 0.22, 2) : undefined,
+  )
+  if (creceC) reglas.push(pasoC('xo', `opacity:${opFlor(cA)}`), pasoC('xm', `transform:scaleY(${altoMata(cA).toFixed(4)})`))
 
   const usado = unidad(s.limite, 0)
   const usadoA = unidad(antesL, 0)
@@ -701,13 +560,6 @@ export function lavanda(s: Estado, ahoraMs: number): string {
     .map(g => `<g class="e" style="${fase([5, 7, 9][g % 3]!, 1, g * 1.7)}">${ESTRELLAS.filter((_, i) => i % 6 === g).map(e => `<circle cx="${e.x}" cy="${e.y}" r="${e.r}"/>`).join('')}</g>`)
     .join('')
 
-  const extras = s.trabajando || hayTrabajo
-  if (hayTrabajo) reglas.push(pasoT('xe', `opacity:${w0.toFixed(3)}`))
-  const frente = (f: (typeof FRENTES)[number], op: number) =>
-    `<g class="vi" style="${fase(f.dur, K_VIENTO, f.d0)}"><path d="${f.d}" fill="url(#rafaga)" opacity="${op}"/></g>`
-  const frentes =
-    FRENTES.slice(0, 2).map(f => frente(f, 0.35)).join('') +
-    (extras ? `<g class="xe" opacity="${w1}">${FRENTES.slice(2).map(f => frente(f, 1)).join('')}</g>` : '')
 
   const matas = MATAS.map((m, i) => {
     const g = MATAS_SVG[i]!
@@ -743,10 +595,6 @@ export function lavanda(s: Estado, ahoraMs: number): string {
                 p => `<g transform="translate(${p.x} ${p.y}) scale(${p.e})"><g class="po" style="animation-delay:${retraso(p.d)}"><use href="#pl${p.v}"/></g></g>`,
               ).join('')}</g>`
             : ''
-  const peine =
-    ev === 'compacta'
-      ? `<clipPath id="flores">${creceC ? '<path style="d:var(--b1)"/><path style="d:var(--b3)"/>' : `<path d="${campoHoy.flor}"/><path d="${campoHoy.bflor}"/>`}</clipPath><g clip-path="url(#flores)"><g transform="translate(${XV} ${YV})"><g class="pc" fill="#efe4ff" fill-opacity=".046" ${ret}>${ABANICO}</g></g></g>`
-      : ''
   const globos =
     ev === 'envio'
       ? [
@@ -784,12 +632,18 @@ export function lavanda(s: Estado, ahoraMs: number): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice"><defs>${s.clawd ? CLAWD_DEFS + (s.inactivo ? DEFS_SUENO : '') + (ev === 'cometa' || ev === 'envio' ? DEFS_FIESTA : '') : ''}
 <linearGradient id="cielo" x1="0" y1="0" x2="0" y2="620" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#07050e"/><stop offset=".45" stop-color="#140d26"/><stop offset=".78" stop-color="#2b1c44"/><stop offset="1" stop-color="#4d2c58"/></linearGradient>
 <radialGradient id="ocaso" cx="1020" cy="600" r="760" gradientTransform="matrix(1 0 0 .26 0 444)" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#9a4f6c" stop-opacity=".55"/><stop offset=".55" stop-color="#6a3a63" stop-opacity=".22"/><stop offset="1" stop-color="#4d2c58" stop-opacity="0"/></radialGradient>
-<linearGradient id="nubeg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d1430"/><stop offset="1" stop-color="#5e3557"/></linearGradient>
+<linearGradient id="nubeg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#4a2c52" stop-opacity="0"/><stop offset=".3" stop-color="#4a2c52" stop-opacity=".75"/><stop offset=".7" stop-color="#3e2a50" stop-opacity=".75"/><stop offset="1" stop-color="#3e2a50" stop-opacity="0"/></linearGradient>
+<radialGradient id="halo"><stop offset="0" stop-color="#e8dcff" stop-opacity=".22"/><stop offset=".25" stop-color="#b9a6e6" stop-opacity=".08"/><stop offset="1" stop-color="#b9a6e6" stop-opacity="0"/></radialGradient>
+<radialGradient id="lunag" cx=".42" cy=".4" r=".65"><stop offset="0" stop-color="#fffaf0"/><stop offset=".7" stop-color="#ece4f0"/><stop offset="1" stop-color="#cbbfdc"/></radialGradient>
+<linearGradient id="loma" x1="0" y1="636" x2="0" y2="700" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#2a2140"/><stop offset="1" stop-color="#1f1830"/></linearGradient>
+<filter id="bc" filterUnits="userSpaceOnUse" x="-100" y="560" width="1800" height="220"><feGaussianBlur stdDeviation="12"/></filter>
+<radialGradient id="mg" cx=".32" cy=".25" r=".9"><stop offset="0" stop-color="#5a6658"/><stop offset=".55" stop-color="#33403a"/><stop offset="1" stop-color="#1a211c"/></radialGradient><radialGradient id="mf" cx=".35" cy=".2" r=".85"><stop offset="0" stop-color="#5a3d92"/><stop offset=".6" stop-color="#3a2766"/><stop offset="1" stop-color="#22173a"/></radialGradient>
+<radialGradient id="pie"><stop offset="0" stop-color="#07040a" stop-opacity=".95"/><stop offset="1" stop-color="#07040a" stop-opacity="0"/></radialGradient>
+<linearGradient id="bruma3" x1="0" y1="600" x2="0" y2="740" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#3b2e5a" stop-opacity=".7"/><stop offset=".5" stop-color="#3b2e5a" stop-opacity=".22"/><stop offset="1" stop-color="#3b2e5a" stop-opacity="0"/></linearGradient>
 <linearGradient id="suelo" x1="0" y1="560" x2="0" y2="1000" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#211830"/><stop offset="1" stop-color="#0f0a16"/></linearGradient>
-<linearGradient id="surco" x1="0" y1="600" x2="0" y2="1000" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#2a2034"/><stop offset="1" stop-color="#150e19"/></linearGradient>
-<linearGradient id="mata" x1="0" y1="600" x2="0" y2="1000" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#2a2638"/><stop offset=".4" stop-color="#232b28"/><stop offset="1" stop-color="#18221b"/></linearGradient>
-<linearGradient id="flor" x1="0" y1="600" x2="0" y2="1000" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#4f4475"/><stop offset=".3" stop-color="#553a8a"/><stop offset="1" stop-color="#5e379c"/></linearGradient>
-<linearGradient id="rafaga" x1="0" y1="${R(campo(0, 0.165)[1])}" x2="0" y2="${R(campo(0, 0.235)[1])}" gradientUnits="userSpaceOnUse" gradientTransform="rotate(-2.4 ${R(campo(0, 0.2)[0])} ${R(campo(0, 0.2)[1])})"><stop offset="0" stop-color="#e2d3ff" stop-opacity="0"/><stop offset=".5" stop-color="#e2d3ff" stop-opacity=".3"/><stop offset="1" stop-color="#e2d3ff" stop-opacity="0"/></linearGradient>
+<linearGradient id="surco" x1="0" y1="610" x2="0" y2="1000" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#2c2338"/><stop offset=".3" stop-color="#1d1520"/><stop offset="1" stop-color="#140e14"/></linearGradient>
+<linearGradient id="mata" x1="0" y1="610" x2="0" y2="1000" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#363248"/><stop offset=".2" stop-color="#2c3034"/><stop offset="1" stop-color="#1e2721"/></linearGradient>
+<linearGradient id="flor" x1="0" y1="610" x2="0" y2="1000" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#55487c"/><stop offset=".25" stop-color="#5a3f92"/><stop offset="1" stop-color="#5e38a6"/></linearGradient>
 <radialGradient id="calido" cx="404" cy="592" r="175" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#eea45e"/><stop offset=".2" stop-color="#a9583b"/><stop offset=".6" stop-color="#3f2130"/><stop offset="1" stop-color="#1e121b"/></radialGradient>
 <radialGradient id="sombra"><stop offset="0" stop-color="#07040a" stop-opacity=".9"/><stop offset=".6" stop-color="#07040a" stop-opacity=".5"/><stop offset="1" stop-color="#07040a" stop-opacity="0"/></radialGradient>
 <linearGradient id="lado" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f2639"/><stop offset="1" stop-color="#1b1421"/></linearGradient><linearGradient id="copa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d1529"/><stop offset=".45" stop-color="#140d1d"/></linearGradient>
@@ -806,15 +660,14 @@ export function lavanda(s: Estado, ahoraMs: number): string {
 <linearGradient id="globoS" x1="0" y1="1" x2=".9" y2="0"><stop offset="0" stop-color="#0c0715" stop-opacity="0"/><stop offset=".45" stop-color="#0c0715" stop-opacity=".2"/><stop offset="1" stop-color="#0c0715" stop-opacity=".72"/></linearGradient>
 <radialGradient id="globoL" cx="-12" cy="-12" r="22" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffb08a" stop-opacity=".32"/><stop offset="1" stop-color="#ffb08a" stop-opacity="0"/></radialGradient>
 <radialGradient id="quema" cx="0" cy="2" r="44" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffe2a0" stop-opacity=".95"/><stop offset=".4" stop-color="#ffa24e" stop-opacity=".75"/><stop offset="1" stop-color="#e2603a" stop-opacity=".15"/></radialGradient>
-<path id="es" d="${ESPIGA}"/>${RAMO}
+<path id="es" d="${ESPIGA}"/>${RAMO}${MATAS_DEFS}
 <clipPath id="tierra"><path d="${SUELO}"/></clipPath>
 </defs><style>
 .e{fill:#f4eeff;animation-name:tw;animation-timing-function:ease-in-out;animation-iteration-count:infinite}@keyframes tw{0%,100%{opacity:.25}50%{opacity:1}}
 .nu{animation-name:nu;animation-timing-function:ease-in-out;animation-iteration-count:infinite;animation-direction:alternate}@keyframes nu{from{transform:translateX(-40px)}to{transform:translateX(40px)}}
 .ll{animation-name:ll;animation-timing-function:ease-in-out;animation-iteration-count:infinite;animation-direction:alternate}@keyframes ll{from{opacity:.75}to{opacity:1}}
-.vi{transform-origin:${XV}px ${YV}px;animation-name:vi;animation-timing-function:cubic-bezier(.55,0,.85,.5);animation-iteration-count:infinite}@keyframes vi{0%{transform:scale(.62);opacity:0}20%{opacity:1}78%{opacity:1}100%{transform:scale(4.6);opacity:0}}
+.vt{transform-box:fill-box;transform-origin:50% 100%;animation-name:vt;animation-timing-function:ease-in-out;animation-iteration-count:infinite;animation-direction:alternate}@keyframes vt{from{transform:skewX(-4deg)}to{transform:skewX(2.5deg)}}
 .sw{animation-name:sw;animation-timing-function:ease-in-out;animation-iteration-count:infinite;animation-direction:alternate}@keyframes sw{from{transform:rotate(-2deg)}to{transform:rotate(2.6deg)}}
-.ss{animation-name:ss;animation-timing-function:ease-in-out;animation-iteration-count:infinite;animation-direction:alternate}@keyframes ss{from{transform:translateX(-1.5px)}to{transform:translateX(1.8px)}}
 .mx{animation:mx 2.6s linear 1 both}@keyframes mx{0%{transform:translate(1470px,1030px)}25%{transform:translate(1420px,880px)}50%{transform:translate(1380px,760px)}75%{transform:translate(1284px,640px)}100%{transform:translate(1240px,556px)}}
 .my{animation:my .65s ease-in-out 4 alternate both}@keyframes my{from{transform:translate(-12px,8px)}to{transform:translate(12px,-8px)}}
 .me{opacity:0;animation:me 2.6s ease-in 1 both}@keyframes me{0%{transform:scale(1.15);opacity:1}82%{opacity:1}100%{transform:scale(.3);opacity:0}}
@@ -826,7 +679,7 @@ export function lavanda(s: Estado, ahoraMs: number): string {
 .rr{opacity:0;animation:rr 2.2s 1}@keyframes rr{0%{opacity:0}12%{opacity:.34}30%{opacity:.12}45%{opacity:.26}100%{opacity:0}}
 .rg{opacity:0;animation:rg 2.4s ease-out 1}@keyframes rg{0%{opacity:0;transform:translate(260px,-40px) scale(.8)}20%{opacity:1}100%{opacity:0;transform:translate(-520px,30px) scale(1.25)}}
 .gs{animation:gs 2.2s ease-out 1 both}
-.pc{opacity:0;animation:pc 1.8s linear 1 both}@keyframes pc{0%{transform:rotate(${PEINE.a0}deg);opacity:0}12%{opacity:1}86%{opacity:1}100%{transform:rotate(${PEINE.a1}deg);opacity:0}}
+.ol{transform-box:fill-box;transform-origin:50% 100%;animation:ol 1.1s ease-in-out 1 both}@keyframes ol{0%,100%{transform:skewX(0)}35%{transform:skewX(-9deg)}70%{transform:skewX(2.5deg)}}
 .pn{animation:pn 1.35s ease-in-out 1 both}@keyframes pn{0%{transform:rotate(0)}35%{transform:rotate(-5deg)}70%{transform:rotate(1.2deg)}100%{transform:rotate(0)}}
 .po{opacity:0;animation:po 1.35s cubic-bezier(.2,.6,.4,1) 1 both}@keyframes po{0%{opacity:0;transform:translate(0,0) scale(.7)}22%{opacity:1}100%{opacity:0;transform:translate(-64px,-54px) scale(1.45)}}
 .gl{opacity:0;animation:gl 3s cubic-bezier(.25,.1,.45,1) 1 both}@keyframes gl{0%{opacity:0;transform:translate(var(--dx),var(--dy))}18%{opacity:1}76%{opacity:1}100%{opacity:0;transform:translate(0,0)}}
@@ -837,11 +690,11 @@ ${ESQUINA}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 <rect width="1600" height="1000" fill="url(#cielo)"/><rect width="1600" height="700" fill="url(#ocaso)"/>${estrellas}
-<circle cx="318" cy="292" r="2.4" fill="#fff6e6"/><circle cx="318" cy="292" r="9" fill="#fff6e6" opacity=".12"/>
+<circle cx="312" cy="300" r="190" fill="url(#halo)"/><circle cx="312" cy="300" r="21" fill="url(#lunag)"/><path d="M302 292c4-3 9-2 10 2c-1 4-7 5-10 2ZM316 306c3-1 6 1 6 4c-2 2-6 2-7-1ZM300 308c2-1 4 0 4 2c-1 2-3 2-4 0Z" fill="#b9aec8" fill-opacity=".35"/>
 ${globos}
 <g class="nu" style="${fase(140, 1, 0, 2)}" fill="url(#nubeg)"><path d="${nube(980, 470, 420, 16)}" opacity=".85"/><path d="${nube(120, 436, 300, 12)}" opacity=".7"/><path d="${nube(1310, 410, 240, 10)}" opacity=".6"/></g>
-<path d="M-20 516C60 498 150 486 250 494C350 502 430 530 530 536C640 542 720 528 820 534C920 540 990 530 1080 512C1170 494 1230 474 1320 466C1410 458 1490 468 1560 486C1590 494 1610 494 1640 490V640H-20Z" fill="#2d2449"/><rect y="470" width="1600" height="140" fill="url(#bruma1)"/>
-<path d="M-20 548C40 538 110 530 180 534C260 540 320 556 400 562C470 566 540 560 620 566C700 572 760 582 840 584C930 586 1000 576 1080 566C1160 556 1220 550 1290 552C1380 556 1450 548 1520 534C1570 526 1610 526 1640 528V660H-20Z" fill="#221a38"/><rect y="530" width="1600" height="90" fill="url(#bruma2)"/>
+<path d="M-20 516C60 498 150 486 250 494C350 502 430 530 530 536C640 542 720 528 820 534C920 540 990 530 1080 512C1170 494 1230 474 1320 466C1410 458 1490 468 1560 486C1590 494 1610 494 1640 490V640H-20Z" fill="#2d2449"/><rect y="470" width="1600" height="260" fill="url(#bruma1)"/>
+<path d="M-20 548C40 538 110 530 180 534C260 540 320 556 400 562C470 566 540 560 620 566C700 572 760 582 840 584C930 586 1000 576 1080 566C1160 556 1220 550 1290 552C1380 556 1450 548 1520 534C1570 526 1610 526 1640 528V660H-20Z" fill="#221a38"/><rect y="530" width="1600" height="200" fill="url(#bruma2)"/>
 <circle cx="168" cy="534" r="1.6" fill="#ffc874"/><circle cx="181" cy="535" r="1.2" fill="#ffc874" opacity=".7"/><circle cx="1458" cy="545" r="1.4" fill="#ffc874" opacity=".8"/>
 <g transform="translate(-22 2)">
 <path d="M1216 600C1212 572 1214 540 1222 506C1230 540 1233 572 1229 600Z" fill="#130d1d"/><path d="M1400 600C1397 582 1398 560 1404 538C1410 560 1411 582 1408 600Z" fill="#130d1d"/>
@@ -855,15 +708,13 @@ ${globos}
 <path d="M1360 572h9v10h-9Z" fill="#1a1220"/>
 </g>
 ${tierra}
-<path d="M640 616C648 606 662 604 672 608C684 598 702 600 708 610C724 604 744 606 752 612C770 602 794 604 806 612C822 600 850 600 862 610C884 604 904 606 914 612C930 596 962 596 976 610C996 604 1022 606 1030 614C1052 608 1078 608 1090 616C1110 610 1140 612 1160 618C1170 622 1160 626 1140 626H660C640 626 632 622 640 616Z" fill="#150f20"/>
 <path d="M934 612C930 590 934 572 940 556C946 574 949 592 946 612Z" fill="#150f20"/><path d="M952 612C950 598 952 584 956 574C960 586 962 598 960 612Z" fill="#150f20"/>
+${ARBOL}
 ${GRANERO}
 ${ramos}
 <path d="M403.3 564h1.4v18h-1.4Z" fill="#1d1119"/>${calma(1, `<circle class="ll" style="${fase(3.2, 1, 0, 2)}" cx="404" cy="590" r="44" fill="url(#farol)"/>`)}<path d="M400 584h8l2 3v10h-12v-10Z" fill="#ffe0a0"/><path d="M399 581h10v3h-10ZM398 596h12v2.5h-12Z" fill="#2a1720"/>
 ${GRANERO_FRENTE}
-${calma(0, `<g clip-path="url(#tierra)">${frentes}</g>`)}
 ${clawd}
-${peine}
 ${matas}
 ${evento}
 ${indicador}
