@@ -130,6 +130,8 @@ Measured with `npm run perf`, at 1920x1080 in an iframe like the app, at rest, w
 
 The numbers vary with the machine; compare against a known theme on the same machine. Fewer, larger animated groups beat thousands of small ones, and blur filters on big areas are the usual culprit.
 
+`perf` also measures the scene drawn as an image (`image raster ms/s`), where the whole scene is rasterized again on every frame, and warns above 25 ms/s. Keep it near the other themes (about 8 to 20). Lavender 1.24.0 placed hundreds of `<use>` bushes and reached 47: it looked fine in the iframe, but in the app it stopped animating a few seconds into every turn. Many repeated detailed shapes cost here even when nothing in them moves.
+
 ### Code style
 
 Comments are rare: none by default, and one short line only when the code cannot explain itself (a non-obvious workaround, an engine limit). Long reasoning goes in the commit message or the pull request. Existing files keep their line endings (the `hooks/*.ts` files use CRLF); new files use LF.

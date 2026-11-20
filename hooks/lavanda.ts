@@ -68,10 +68,11 @@ const crestaY = (x: number) => {
 }
 const crestaD = (dy = 0) => Array.from({ length: 34 }, (_, i): P => [-30 + i * 51, crestaY(-30 + i * 51) + dy]).map((p, i) => `${i ? 'L' : 'M'}${xy(p)}`).join('')
 const SUELO = `${crestaD()}V1020H-30Z`
-const BRUMA_CRESTA = `${crestaD(-6)}${Array.from({ length: 34 }, (_, i) => {
+// Bruma sobre la cresta: franjas que siguen la curva y se apilan para fundirse; sin desenfoque, que la app recalcula en cada cuadro.
+const BRUMA_CRESTA = [10, 22, 36, 52].map(h => `${crestaD(-6)}${Array.from({ length: 34 }, (_, i) => {
   const x = 1653 - i * 51
-  return `L${xy([x, crestaY(x) + 40 + 10 * sen(x / 140)])}`
-}).join('')}Z`
+  return `L${xy([x, crestaY(x) + h + 6 * sen(x / 140 + h)])}`
+}).join('')}Z`)
 
 // Matas de lavanda: montículo de follaje gris verdoso y espigas que forman la copa; tres variantes y una simple para lo lejano.
 const f3 = (v: number) => +v.toFixed(2)
@@ -126,23 +127,23 @@ function plantilla(semilla: number, espigas: number, hojas: number) {
   }
   return { fol, ag, masa, tallos, cab }
 }
-const PLANTILLAS = [plantilla(301, 46, 12), plantilla(302, 46, 12), plantilla(303, 46, 12), plantilla(304, 18, 6)]
+const PLANTILLAS = [plantilla(301, 30, 10), plantilla(302, 30, 10), plantilla(303, 30, 10), plantilla(304, 14, 5)]
 const MATAS_DEFS = PLANTILLAS.map(
   (p, i) =>
-    `<g id="m${i}"><path d="M-1.3 .04Q0-.22 1.3 .04Q0 .26-1.3 .04Z" fill="url(#pie)"/><path d="${p.fol}" fill="url(#mg)"/><path d="${p.ag}" fill="#3e4c40"/><path d="${p.tallos}" stroke="#3c4a3a" stroke-width=".016" fill="none"/></g>` +
-    `<g id="n${i}"><path d="${p.masa}" fill="url(#mf)"/><path d="${p.cab[2]}" fill="#462d75"/><path d="${p.cab[1]}" fill="#6c4aab"/><path d="${p.cab[0]}" fill="#9a7bd4"/></g>`,
+    `<g id="m${i}"><path d="${p.fol}" fill="url(#mg)"/><path d="${p.ag}" fill="#3e4c40"/><path d="${p.tallos}" stroke="#3c4a3a" stroke-width=".016" fill="none"/></g>` +
+    `<g id="n${i}"><path d="${p.masa}${p.cab[2]}" fill="url(#mf)"/><path d="${p.cab[1]}" fill="#6c4aab"/><path d="${p.cab[0]}" fill="#9a7bd4"/></g>`,
 ).join('')
 
 // Bandas de profundidad: cada una avanza casi media mata y comparte escala, así cada mata solo lleva su x.
-const MEDIA = 0.4
+const MEDIA = 0.5
 const BANDAS_S: number[] = []
-for (let s = 1.16; s > 0.3; s *= 0.915) BANDAS_S.push(s)
+for (let s = 1.16; s > 0.44; s *= 0.87) BANDAS_S.push(s)
 BANDAS_S.reverse()
 const { r: rb, n: nb } = azar(66)
 const BANDAS = BANDAS_S.map(s => {
   const y = YV + H * s
   const e = MEDIA * K * s
-  const lejos = s < 0.46
+  const lejos = s < 0.56
   const items: [number, number, number][] = []
   for (let u = U0; u <= U1; u++) {
     const x = XV + K * s * u
@@ -156,7 +157,7 @@ const BANDAS = BANDAS_S.map(s => {
 const LEJOS = (() => {
   let fol = ''
   let flo = ''
-  const ss = [0.04, 0.06, 0.09, 0.13, 0.18, 0.24, 0.31, 0.39, 0.46]
+  const ss = [0.04, 0.06, 0.09, 0.13, 0.18, 0.24, 0.31, 0.39, 0.47, 0.55]
   for (let u = U0; u <= U1; u++) {
     const lado = (k: number, f: number) =>
       ss.map(s => {
@@ -359,8 +360,8 @@ const suelo = (op: string, brisa: string) =>
   `<path d="${LOMA}" fill="url(#loma)"/><g clip-path="url(#tierra)"><path d="${SUELO}" fill="url(#surco)"/>` +
   `<path d="${LEJOS.fol}" fill="url(#mata)"/><path class="xo" opacity="${op}" d="${LEJOS.flo}" fill="url(#flor)"/>` +
   BANDAS.map(b => `<g transform="${b.t}">${b.foll}<g class="xo" opacity="${op}">${b.flor}</g></g>`).join('') +
-  brisa +
-  `<rect x="-30" y="600" width="1700" height="140" fill="url(#bruma3)"/><path d="${BRUMA_CRESTA}" fill="#45386a" fill-opacity=".6" filter="url(#bc)"/></g>`
+  `<rect x="-30" y="600" width="1700" height="140" fill="url(#bruma3)"/><g fill="#45386a" fill-opacity=".14">${BRUMA_CRESTA.map(d => `<path d="${d}"/>`).join('')}</g></g>` +
+  (brisa && `<g clip-path="url(#tierra)">${brisa}</g>`)
 
 const KU = 3.2
 const KUA = 2.3
@@ -639,10 +640,8 @@ export function lavanda(s: Estado, ahoraMs: number): string {
 <radialGradient id="halo"><stop offset="0" stop-color="#e8dcff" stop-opacity=".22"/><stop offset=".25" stop-color="#b9a6e6" stop-opacity=".08"/><stop offset="1" stop-color="#b9a6e6" stop-opacity="0"/></radialGradient>
 <radialGradient id="lunag" cx=".42" cy=".4" r=".65"><stop offset="0" stop-color="#fffaf0"/><stop offset=".7" stop-color="#ece4f0"/><stop offset="1" stop-color="#cbbfdc"/></radialGradient>
 <linearGradient id="loma" x1="0" y1="636" x2="0" y2="700" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#2a2140"/><stop offset="1" stop-color="#1f1830"/></linearGradient>
-<filter id="bc" filterUnits="userSpaceOnUse" x="-100" y="560" width="1800" height="220"><feGaussianBlur stdDeviation="12"/></filter>
 <radialGradient id="mg" cx=".32" cy=".25" r=".9"><stop offset="0" stop-color="#5a6658"/><stop offset=".55" stop-color="#33403a"/><stop offset="1" stop-color="#1a211c"/></radialGradient><radialGradient id="mf" cx=".35" cy=".2" r=".85"><stop offset="0" stop-color="#5a3d92"/><stop offset=".6" stop-color="#3a2766"/><stop offset="1" stop-color="#22173a"/></radialGradient>
 <linearGradient id="brisa" x1="0" y1="0" x2="1" y2=".25"><stop offset="0" stop-color="#d9c8ff" stop-opacity="0"/><stop offset=".5" stop-color="#d9c8ff" stop-opacity=".09"/><stop offset="1" stop-color="#d9c8ff" stop-opacity="0"/></linearGradient>
-<radialGradient id="pie"><stop offset="0" stop-color="#07040a" stop-opacity=".95"/><stop offset="1" stop-color="#07040a" stop-opacity="0"/></radialGradient>
 <linearGradient id="bruma3" x1="0" y1="600" x2="0" y2="740" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#3b2e5a" stop-opacity=".7"/><stop offset=".5" stop-color="#3b2e5a" stop-opacity=".22"/><stop offset="1" stop-color="#3b2e5a" stop-opacity="0"/></linearGradient>
 <linearGradient id="suelo" x1="0" y1="560" x2="0" y2="1000" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#211830"/><stop offset="1" stop-color="#0f0a16"/></linearGradient>
 <linearGradient id="surco" x1="0" y1="610" x2="0" y2="1000" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#2c2338"/><stop offset=".3" stop-color="#1d1520"/><stop offset="1" stop-color="#140e14"/></linearGradient>

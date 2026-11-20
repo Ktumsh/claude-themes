@@ -1,11 +1,13 @@
 // node tools/perf.mjs [theme[:medio|trabajando|compacta|envio|transicion]...] [--seconds 5] [--no-fail] [--band]
 // Runs each scene in a sandboxed iframe (as the app does) at 1920x1080 and reports thread cost per second and compositor layers.
-// Budget (fails): main thread <= 10 ms/s, because that is what freezes the app. Layers (> 40) and layer area (>= 8 screens) only warn.
+// Budget (fails): main thread <= 10 ms/s, because that is what freezes the app. Warns on raster as image > 25 ms/s: the scene drawn
+// as an <img> re-rasterizes whole every frame, and Lavender 1.24.0/1.24.1 (47 ms/s) stopped animating in the app a few seconds into
+// a turn; 1.24.2 measures 20. Layers (> 40) and layer area (>= 8 screens) also only warn.
 // Numbers depend on the machine; compare against a known theme such as oceano.
 import { parseArgs } from 'node:util'
 import { conBanda, escena, kit, lanzar, pagina, resolverTemas, T0 } from './lib.mjs'
 
-const BUDGET = { main: 10, capas: 40, pantallas: 8 }
+const BUDGET = { main: 10, imagen: 25, capas: 40, pantallas: 8 }
 const { values: o, positionals } = parseArgs({
   allowPositionals: true,
   options: { seconds: { type: 'string', default: '5' }, 'no-fail': { type: 'boolean', default: false }, band: { type: 'boolean', default: false } },
@@ -84,8 +86,15 @@ try {
       layers: capas.length,
       'area (screens)': area,
     }
+    await p.setContent(`<body style="margin:0;background:#000"><img src="data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}" style="display:block;width:100vw;height:100vh;object-fit:cover"></body>`, { waitUntil: 'load' })
+    await new Promise(r => setTimeout(r, 1500))
+    await p.tracing.start({ categories: CATEGORIAS })
+    await new Promise(r => setTimeout(r, seg * 1000))
+    const tr2 = JSON.parse(Buffer.from(await p.tracing.stop()).toString()).traceEvents
+    fila['image raster ms/s'] = tr2.filter(x => x.name === 'RasterTask' && x.dur).reduce((a, x) => a + x.dur, 0) / 1000 / seg
     fila.ok = fila['main ms/s'] <= BUDGET.main
     fila.warn = fila.layers > BUDGET.capas || area >= BUDGET.pantallas
+    fila.lento = fila['image raster ms/s'] > BUDGET.imagen
     filas.push(fila)
     await p.close()
   }
@@ -96,5 +105,6 @@ try {
 console.table(filas.map(f => Object.fromEntries(Object.entries(f).map(([k, v]) => [k, typeof v === 'number' && !Number.isInteger(v) ? +v.toFixed(1) : v]))))
 const fuera = filas.filter(f => !f.ok)
 for (const f of filas) if (f.warn) console.log(`warning: ${f.scene} has ${f.layers} layers and ${f['area (screens)'].toFixed(1)} screens of layer area (informational: > ${BUDGET.capas} layers or >= ${BUDGET.pantallas} screens)`)
+for (const f of filas) if (f.lento) console.log(`warning: ${f.scene} costs ${f['image raster ms/s'].toFixed(1)} ms/s of raster as an image (> ${BUDGET.imagen}); a scene this heavy can stop animating in the app`)
 console.log(fuera.length === 0 ? `OK: main thread within ${BUDGET.main} ms/s` : `Over budget (main thread > ${BUDGET.main} ms/s): ${fuera.map(f => f.scene).join(', ')}`)
 process.exit(fuera.length === 0 || o['no-fail'] ? 0 : 1)
