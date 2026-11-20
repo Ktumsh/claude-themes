@@ -311,7 +311,7 @@ export const register: Register = (on, options) => {
     const tarjeta = (n: string, nombre: string, descripcion: string, acento: string) => {
       const enUso = n === id
       const miniatura = MINIATURAS[n]
-      const azar = TEMAS[n] === undefined ? [] : [Button({ key: `azar-${n}`, label: '🎲', plain: true, ...(aj.excluidos.includes(n) ? { dimColor: true } : {}), onPress: () => {} })]
+      const azar = TEMAS[n] === undefined ? [] : [Button({ key: `azar-${n}`, label: aj.excluidos.includes(n) ? '🚫' : '🎲', plain: true, onPress: () => {} })]
       return Box({
         key: `t-${n}`,
         flexDirection: 'column',
