@@ -48,8 +48,8 @@ test('la banda del chat se dibuja por defecto y se apaga desde los ajustes', asy
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
 
-  const fuente = async () => {
-    const ui = await $.ui.mount({ plugin: 'themes', component: 'Backdrop', requestId: 'f', surface: 'desktop', props: { scene: 'oceano', plugin: 'themes', glass: false } })
+  const fuente = async (columns?: number) => {
+    const ui = await $.ui.mount({ plugin: 'themes', component: 'Backdrop', requestId: 'f', surface: 'desktop', props: { scene: 'oceano', plugin: 'themes', glass: false }, ...(columns ? { viewport: { columns, rows: 50 } } : {}) })
     const svg = await ui.find({ type: 'Svg' })
     await ui.unmount()
     return String((svg as { props?: { source?: string } } | undefined)?.props?.source ?? '')
@@ -57,6 +57,9 @@ test('la banda del chat se dibuja por defecto y se apaga desde los ajustes', asy
   const con = await fuente()
   expect(con).toContain('banda-chat')
   expect(con.trimEnd().endsWith('</svg>')).toBe(true)
+  expect(con).not.toContain('.ind{display:none}')
+  expect(await fuente(200)).not.toContain('.ind{display:none}')
+  expect(await fuente(72)).toContain('.ind{display:none}')
 
   const panel = await $.ui.mount({ plugin: 'themes', component: 'Pane', requestId: 'themes', surface: 'desktop', props: { title: 'Temas', isFocused: true, bodyColumns: 80, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} } })
   await panel.press({ key: 'aj-banda-off' })
