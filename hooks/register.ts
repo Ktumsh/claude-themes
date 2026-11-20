@@ -335,12 +335,12 @@ export const register: Register = (on, options) => {
                 alignItems: 'center',
                 children: [
                   ...azar,
-                  enUso ? Text({ color: acento, children: [t.enUso] }) : Button({ key: `usar-${n}`, label: t.usar, variant: 'secondary', onPress: () => {} }),
+                  ...(enUso ? [Text({ color: acento, children: [t.enUso] })] : []),
                 ],
               }),
             ],
           }),
-          Box({ paddingX: 1, paddingBottom: 'xs', children: [Text({ dimColor: true, wrap: 'truncate-end', children: [descripcion] })] }),
+          Box({ paddingX: 1, paddingBottom: 'xs', children: [Text({ dimColor: true, wrap: 'wrap', children: [descripcion] })] }),
         ],
       })
     }
@@ -438,7 +438,7 @@ export const register: Register = (on, options) => {
       await aplicar($, s, await idioma($, options.language), true)
       return { element: e.element }
     }
-    const m = /^(?:usar|nom)-(.+)$/.exec(e.element)
+    const m = /^nom-(.+)$/.exec(e.element)
     if (m?.[1] === undefined) return next(e)
     await aplicar($, m[1], await idioma($, options.language), true)
     await $.ui.close({ id: PANEL })
@@ -480,7 +480,7 @@ export const register: Register = (on, options) => {
       })
     }
     const descripcion = (n: string) =>
-      Box({ key: `d-${n}`, display: 'none', hover: { scope: `d-${n}`, display: 'flex' }, children: [Text({ dimColor: true, wrap: 'truncate-end', children: [textoTema(i, n)?.descripcion ?? ''] })] })
+      Box({ key: `d-${n}`, display: 'none', width: '100%', hover: { scope: `d-${n}`, display: 'flex' }, children: [Text({ dimColor: true, wrap: 'wrap', children: [textoTema(i, n)?.descripcion ?? ''] })] })
     return Box({
       flexDirection: 'column',
       gap: 'sm',
@@ -509,7 +509,7 @@ export const register: Register = (on, options) => {
           ],
         }),
         Box({ flexDirection: 'row', flexWrap: 'nowrap', gap: 'sm', children: visibles.map(tarjeta) }),
-        Box({ key: 'sel-desc', height: 1, children: visibles.map(descripcion) }),
+        Box({ key: 'sel-desc', width: '100%', height: 2, children: visibles.map(descripcion) }),
       ],
     })
   })
