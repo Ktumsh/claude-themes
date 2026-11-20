@@ -11,6 +11,7 @@ type Textos = {
   comandoDescripcion: string
   pista: string
   panel: string
+  usar: string
   enUso: string
   original: Par
   sesion: (nombre: string) => string
@@ -31,6 +32,7 @@ export const TEXTOS: Record<Idioma, Textos> = {
     comandoDescripcion: 'Cambia el tema de la app',
     pista: '[nombre]',
     panel: 'Elige un tema',
+    usar: 'Usar',
     enUso: '✓ En uso',
     original: { nombre: 'Original', descripcion: 'El look propio de la app, sin fondo' },
     sesion: nombre => `Tema: ${nombre} (solo en esta sesión).`,
@@ -67,6 +69,7 @@ export const TEXTOS: Record<Idioma, Textos> = {
     comandoDescripcion: "Change the app's theme",
     pista: '[name]',
     panel: 'Choose a theme',
+    usar: 'Use',
     enUso: '✓ In use',
     original: { nombre: 'Original', descripcion: "The app's own look, no backdrop" },
     sesion: nombre => `Theme: ${nombre} (this session only).`,

@@ -18,6 +18,7 @@ const eligiendo = atom({ plugin: 'themes', key: 'eligiendo' } as const, false)
 const pagina = atom({ plugin: 'themes', key: 'pagina' } as const, 0)
 const POR_PAGINA = 6
 const idsSelector = () => [ORIGINAL, ...Object.keys(TEMAS)]
+const MINIATURA_ORIGINAL = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 180"><defs><linearGradient id="o" x2="0" y2="1"><stop offset="0" stop-color="#34322f"/><stop offset="1" stop-color="#1d1c1a"/></linearGradient></defs><rect width="520" height="180" fill="url(#o)"/><rect x="214" y="52" width="92" height="76" rx="8" fill="none" stroke="#8a8782" stroke-width="3"/><path d="M214 72h92" stroke="#8a8782" stroke-width="3"/></svg>'
 const TARJETA_ORIGINAL = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 224 140"><defs><linearGradient id="o" x2="0" y2="1"><stop offset="0" stop-color="#34322f"/><stop offset="1" stop-color="#1d1c1a"/></linearGradient></defs><rect width="224" height="140" fill="url(#o)"/><rect x="62" y="38" width="100" height="64" rx="8" fill="none" stroke="#8a8782" stroke-width="3"/><path d="M62 56h100" stroke="#8a8782" stroke-width="3"/></svg>'
 
 const leer = async ($: EngineInterface) => normalizar(await read($, sesion))
@@ -310,37 +311,34 @@ export const register: Register = (on, options) => {
     const aj = normalizarAjustes(await read($, ajustes))
     const tarjeta = (n: string, nombre: string, descripcion: string, acento: string) => {
       const enUso = n === id
-      const miniatura = MINIATURAS[n]
+      const miniatura = n === ORIGINAL ? MINIATURA_ORIGINAL : MINIATURAS[n]
       const azar = TEMAS[n] === undefined ? [] : [Button({ key: `azar-${n}`, label: aj.excluidos.includes(n) ? '🚫' : '🎲', plain: true, onPress: () => {} })]
+      const accion = enUso
+        ? Text({ color: acento, children: [t.enUso] })
+        : Box({ display: 'none', hover: { display: 'flex' }, children: [Button({ key: `usar-${n}`, label: t.usar, variant: 'secondary', onPress: () => {} })] })
       return Box({
         key: `t-${n}`,
         flexDirection: 'column',
         width: '48%',
+        gap: 'xs',
+        padding: 'sm',
         borderStyle: 'round',
-        borderColor: enUso ? acento : '#ffffff22',
-        hover: { borderColor: acento, backgroundColor: '#ffffff0d' },
+        borderColor: enUso ? acento : '#ffffff1a',
+        hover: { borderColor: acento, backgroundColor: '#ffffff0a' },
         children: [
-          ...(Svg && miniatura ? [Svg({ source: miniatura, alt: descripcion, width: 260, height: 90 })] : []),
+          ...(Svg && miniatura ? [Svg({ source: miniatura, alt: descripcion })] : []),
           Box({
             flexDirection: 'row',
             justifyContent: 'space-between',
             alignItems: 'center',
-            paddingX: 1,
-            paddingTop: 'xs',
+            gap: 'sm',
+            minHeight: 2,
             children: [
-              Button({ key: `nom-${n}`, label: nombre, plain: true, onPress: () => {} }),
-              Box({
-                flexDirection: 'row',
-                gap: 'xs',
-                alignItems: 'center',
-                children: [
-                  ...azar,
-                  ...(enUso ? [Text({ color: acento, children: [t.enUso] })] : []),
-                ],
-              }),
+              Text({ weight: 'semibold', ...(enUso ? { color: acento } : {}), wrap: 'truncate-end', children: [nombre] }),
+              Box({ flexDirection: 'row', gap: 'xs', alignItems: 'center', flexShrink: 0, children: [accion, ...azar] }),
             ],
           }),
-          Box({ paddingX: 1, paddingBottom: 'xs', children: [Text({ dimColor: true, wrap: 'wrap', children: [descripcion] })] }),
+          Text({ dimColor: true, wrap: 'wrap', children: [descripcion] }),
         ],
       })
     }
@@ -438,7 +436,7 @@ export const register: Register = (on, options) => {
       await aplicar($, s, await idioma($, options.language), true)
       return { element: e.element }
     }
-    const m = /^nom-(.+)$/.exec(e.element)
+    const m = /^usar-(.+)$/.exec(e.element)
     if (m?.[1] === undefined) return next(e)
     await aplicar($, m[1], await idioma($, options.language), true)
     await $.ui.close({ id: PANEL })

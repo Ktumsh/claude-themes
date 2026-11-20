@@ -66,3 +66,23 @@ test('la banda del chat se dibuja por defecto y se apaga desde los ajustes', asy
   expect(guardado.get('ajustes')).toMatchObject({ banda: 'off' })
   expect(await fuente()).not.toContain('banda-chat')
 })
+
+test('en la galería, Usar aplica el tema', async ($, on) => {
+  const sets: { backdrop?: { scene?: string } }[] = []
+  on('store.get', () => ({ value: undefined }))
+  on('store.set', () => ({ value: undefined }))
+  on('store.keys', () => ({ value: [] }))
+  on('store.delete', () => ({ value: undefined }))
+  on('command.register', () => ({ value: { command: 'tema' } }))
+  on('theme.set', (_, e) => { sets.push(e as never); return { value: { isDrawn: true, requestId: 'r' } } })
+  on('session.id', () => ({ value: 's1' }))
+  on('clock.now', () => ({ value: 0 }))
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('ui.status', () => ({ value: undefined }))
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  const panel = await $.ui.mount({ plugin: 'themes', component: 'Pane', requestId: 'themes', surface: 'desktop', props: { title: 'Temas', isFocused: true, bodyColumns: 80, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} } })
+  const destino = sets.at(-1)?.backdrop?.scene === 'neon' ? 'oceano' : 'neon'
+  await panel.press({ key: `usar-${destino}` })
+  expect(sets.at(-1)?.backdrop?.scene).toBe(destino)
+  await panel.unmount()
+})
