@@ -355,10 +355,11 @@ const ESQUINA = esquina('ind', 122)
 
 const ARBOL = `<g transform="translate(0 -30)"><ellipse cx="1496" cy="648" rx="40" ry="5" fill="url(#sombra)"/><path d="M1484 649C1489 640 1491 626 1491 610C1486 602 1480 596 1475 590L1480 588C1485 593 1490 598 1493 602C1493 596 1494 590 1495 586H1499C1499 592 1499 598 1498 604C1503 597 1509 590 1513 584L1517 587C1512 594 1505 602 1501 610C1500 626 1502 640 1508 649Z" fill="#140d1b"/><path d="${COPA}" fill="url(#copa)"/></g>`
 const LOMA = 'M-30 652C80 644 200 642 300 646C400 650 470 652 560 648C640 645 700 640 760 636L760 700H-30Z'
-const suelo = (op: string, ola?: (i: number) => string, viento?: (i: number) => string) =>
+const suelo = (op: string, brisa: string) =>
   `<path d="${LOMA}" fill="url(#loma)"/><g clip-path="url(#tierra)"><path d="${SUELO}" fill="url(#surco)"/>` +
   `<path d="${LEJOS.fol}" fill="url(#mata)"/><path class="xo" opacity="${op}" d="${LEJOS.flo}" fill="url(#flor)"/>` +
-  BANDAS.map((b, i) => `<g transform="${b.t}">${b.foll}<g class="xo" opacity="${op}">${((f: string) => (viento ? `<g class="vt" style="${viento(i)}">${f}</g>` : f))(ola ? `<g class="ol" style="${ola(i)}">${b.flor}</g>` : b.flor)}</g></g>`).join('') +
+  BANDAS.map(b => `<g transform="${b.t}">${b.foll}<g class="xo" opacity="${op}">${b.flor}</g></g>`).join('') +
+  brisa +
   `<rect x="-30" y="600" width="1700" height="140" fill="url(#bruma3)"/><path d="${BRUMA_CRESTA}" fill="#45386a" fill-opacity=".6" filter="url(#bc)"/></g>`
 
 const KU = 3.2
@@ -537,11 +538,13 @@ export function lavanda(s: Estado, ahoraMs: number): string {
   const liso = (x: number) => x * x * (3 - 2 * x)
   const opFlor = (v: number) => (0.03 + 0.97 * liso(Math.min(1, Math.max(0, (v - 0.04) / 0.82)))).toFixed(3)
   const altoMata = (v: number) => 0.4 + 0.6 * v
-  const tierra = suelo(
-    opFlor(c),
-    ev === 'compacta' ? i => `animation-delay:${retraso(0.15 + (BANDAS.length - 1 - i) * 0.06)}` : undefined,
-    s.trabajando || hayTrabajo ? i => fase(2.8, K_VIENTO, i * 0.22, 2) : undefined,
-  )
+  // Ráfagas al trabajar: un brillo suave que cruza el campo; una sola capa barata en vez de mecer cada banda de matas.
+  if (hayTrabajo) reglas.push(pasada(s.trabajoMs, ahoraMs)('xe', `opacity:${w0}`))
+  const brisa =
+    s.trabajando || hayTrabajo
+      ? `<g class="xe" opacity="${w1}">${[0, 0.45].map(d => `<g class="bz" style="${fase(7.5, K_VIENTO, d * 7.5)}"><rect x="-700" y="600" width="620" height="420" fill="url(#brisa)"/></g>`).join('')}</g>`
+      : ''
+  const tierra = suelo(opFlor(c), brisa)
   if (creceC) reglas.push(pasoC('xo', `opacity:${opFlor(cA)}`), pasoC('xm', `transform:scaleY(${altoMata(cA).toFixed(4)})`))
 
   const usado = unidad(s.limite, 0)
@@ -638,6 +641,7 @@ export function lavanda(s: Estado, ahoraMs: number): string {
 <linearGradient id="loma" x1="0" y1="636" x2="0" y2="700" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#2a2140"/><stop offset="1" stop-color="#1f1830"/></linearGradient>
 <filter id="bc" filterUnits="userSpaceOnUse" x="-100" y="560" width="1800" height="220"><feGaussianBlur stdDeviation="12"/></filter>
 <radialGradient id="mg" cx=".32" cy=".25" r=".9"><stop offset="0" stop-color="#5a6658"/><stop offset=".55" stop-color="#33403a"/><stop offset="1" stop-color="#1a211c"/></radialGradient><radialGradient id="mf" cx=".35" cy=".2" r=".85"><stop offset="0" stop-color="#5a3d92"/><stop offset=".6" stop-color="#3a2766"/><stop offset="1" stop-color="#22173a"/></radialGradient>
+<linearGradient id="brisa" x1="0" y1="0" x2="1" y2=".25"><stop offset="0" stop-color="#d9c8ff" stop-opacity="0"/><stop offset=".5" stop-color="#d9c8ff" stop-opacity=".09"/><stop offset="1" stop-color="#d9c8ff" stop-opacity="0"/></linearGradient>
 <radialGradient id="pie"><stop offset="0" stop-color="#07040a" stop-opacity=".95"/><stop offset="1" stop-color="#07040a" stop-opacity="0"/></radialGradient>
 <linearGradient id="bruma3" x1="0" y1="600" x2="0" y2="740" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#3b2e5a" stop-opacity=".7"/><stop offset=".5" stop-color="#3b2e5a" stop-opacity=".22"/><stop offset="1" stop-color="#3b2e5a" stop-opacity="0"/></linearGradient>
 <linearGradient id="suelo" x1="0" y1="560" x2="0" y2="1000" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#211830"/><stop offset="1" stop-color="#0f0a16"/></linearGradient>
@@ -666,7 +670,7 @@ export function lavanda(s: Estado, ahoraMs: number): string {
 .e{fill:#f4eeff;animation-name:tw;animation-timing-function:ease-in-out;animation-iteration-count:infinite}@keyframes tw{0%,100%{opacity:.25}50%{opacity:1}}
 .nu{animation-name:nu;animation-timing-function:ease-in-out;animation-iteration-count:infinite;animation-direction:alternate}@keyframes nu{from{transform:translateX(-40px)}to{transform:translateX(40px)}}
 .ll{animation-name:ll;animation-timing-function:ease-in-out;animation-iteration-count:infinite;animation-direction:alternate}@keyframes ll{from{opacity:.75}to{opacity:1}}
-.vt{transform-box:fill-box;transform-origin:50% 100%;animation-name:vt;animation-timing-function:ease-in-out;animation-iteration-count:infinite;animation-direction:alternate}@keyframes vt{from{transform:skewX(-4deg)}to{transform:skewX(2.5deg)}}
+.bz{animation-name:bz;animation-timing-function:linear;animation-iteration-count:infinite}@keyframes bz{0%{opacity:0;transform:translateX(0)}12%,88%{opacity:1}100%{opacity:0;transform:translateX(2400px)}}
 .sw{animation-name:sw;animation-timing-function:ease-in-out;animation-iteration-count:infinite;animation-direction:alternate}@keyframes sw{from{transform:rotate(-2deg)}to{transform:rotate(2.6deg)}}
 .mx{animation:mx 2.6s linear 1 both}@keyframes mx{0%{transform:translate(1470px,1030px)}25%{transform:translate(1420px,880px)}50%{transform:translate(1380px,760px)}75%{transform:translate(1284px,640px)}100%{transform:translate(1240px,556px)}}
 .my{animation:my .65s ease-in-out 4 alternate both}@keyframes my{from{transform:translate(-12px,8px)}to{transform:translate(12px,-8px)}}
@@ -679,7 +683,7 @@ export function lavanda(s: Estado, ahoraMs: number): string {
 .rr{opacity:0;animation:rr 2.2s 1}@keyframes rr{0%{opacity:0}12%{opacity:.34}30%{opacity:.12}45%{opacity:.26}100%{opacity:0}}
 .rg{opacity:0;animation:rg 2.4s ease-out 1}@keyframes rg{0%{opacity:0;transform:translate(260px,-40px) scale(.8)}20%{opacity:1}100%{opacity:0;transform:translate(-520px,30px) scale(1.25)}}
 .gs{animation:gs 2.2s ease-out 1 both}
-.ol{transform-box:fill-box;transform-origin:50% 100%;animation:ol 1.1s ease-in-out 1 both}@keyframes ol{0%,100%{transform:skewX(0)}35%{transform:skewX(-9deg)}70%{transform:skewX(2.5deg)}}
+
 .pn{animation:pn 1.35s ease-in-out 1 both}@keyframes pn{0%{transform:rotate(0)}35%{transform:rotate(-5deg)}70%{transform:rotate(1.2deg)}100%{transform:rotate(0)}}
 .po{opacity:0;animation:po 1.35s cubic-bezier(.2,.6,.4,1) 1 both}@keyframes po{0%{opacity:0;transform:translate(0,0) scale(.7)}22%{opacity:1}100%{opacity:0;transform:translate(-64px,-54px) scale(1.45)}}
 .gl{opacity:0;animation:gl 3s cubic-bezier(.25,.1,.45,1) 1 both}@keyframes gl{0%{opacity:0;transform:translate(var(--dx),var(--dy))}18%{opacity:1}76%{opacity:1}100%{opacity:0;transform:translate(0,0)}}
