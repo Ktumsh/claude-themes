@@ -58,8 +58,7 @@ test('la banda del chat se dibuja por defecto y se apaga desde los ajustes', asy
   expect(con).toContain('banda-chat')
   expect(con.trimEnd().endsWith('</svg>')).toBe(true)
   expect(con).not.toContain('.ind{display:none}')
-  expect(await fuente(200)).not.toContain('.ind{display:none}')
-  expect(await fuente(72)).toContain('.ind{display:none}')
+  expect(await fuente(72)).not.toContain('.ind{display:none}')
 
   const panel = await $.ui.mount({ plugin: 'themes', component: 'Pane', requestId: 'themes', surface: 'desktop', props: { title: 'Temas', isFocused: true, bodyColumns: 80, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} } })
   await panel.press({ key: 'aj-banda-off' })

@@ -33,9 +33,6 @@ const BANDAS: Record<Banda, number> = { off: 0, light: 0.4, strong: 0.6 }
 
 const MINUTOS = [5, 10, 20] as const
 
-// ponytail: bajo este ancho el chat llena la esquina del indicador; umbral estimado, no medido en cada layout.
-const COLUMNAS_INDICADOR = 150
-
 const AJUSTES: Ajustes = { tema: 'random', vidrio: 'off', banda: 'light', animaciones: true, eventos: true, indicador: true, clawd: true, inactivo: 10, excluidos: [] }
 const ajustes = atom({ plugin: 'themes', key: 'ajustes' } as const, AJUSTES)
 let config = AJUSTES
@@ -525,8 +522,7 @@ export const register: Register = (on, options) => {
     const i = await idioma($, options.language)
     const aj = normalizarAjustes(await read($, ajustes))
     const ahora = await $.clock.now()
-    const estrecho = e.surface === 'desktop' && (e.viewport?.columns ?? Infinity) < COLUMNAS_INDICADOR
-    const reglas = (aj.animaciones ? '' : '*{animation:none!important}') + (aj.indicador && !estrecho ? '' : '.ind{display:none}') + (aj.clawd ? fasesClawd(ahora) : '')
+    const reglas = (aj.animaciones ? '' : '*{animation:none!important}') + (aj.indicador ? '' : '.ind{display:none}') + (aj.clawd ? fasesClawd(ahora) : '')
     const capa = e.surface === 'desktop' ? banda(tema.muestra[0], BANDAS[aj.banda]) : ''
     const svg = tema.escena({ ...(await leer($)), idioma: i, clawd: aj.clawd }, ahora).replace('</style>', `${reglas}</style>`)
     const source = capa === '' ? svg : svg.replace(/<\/svg>\s*$/, `${capa}</svg>`)
