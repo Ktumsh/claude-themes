@@ -61,7 +61,7 @@ Answer `y` to add the marketplace, then pick a scope. In the desktop app, where 
 ## Use
 
 - Click the 🎨 button at the bottom of the app to open the theme gallery.
-- Type `/theme` (or `/tema`) with no name for a quick picker above the prompt: thumbnails, keys 1–9 for the first nine themes and 0 for Original.
+- Type `/theme` (or `/tema`) with no name for a quick picker above the prompt: one row of six framed scenes, ‹ › to page through them, keys 1–6 to pick, and the description on hover.
 - Or type `/theme <name>` (`/tema <name>` also works), for example `/theme ocean`. Spanish ids and English names both work.
 - Each new session starts with the theme set under Settings (random by default). A choice you make applies to the current session.
 - `Original` goes back to the app's own look.
@@ -151,7 +151,7 @@ Responde `y` para agregar el marketplace y elige un alcance. En la app de escrit
 ## Uso
 
 - Haz clic en el botón 🎨 al pie de la app para abrir la galería de temas.
-- Escribe `/tema` (o `/theme`) sin nombre para abrir un selector rápido sobre el cuadro de texto: miniaturas, teclas 1–9 para los primeros nueve temas y 0 para Original.
+- Escribe `/tema` (o `/theme`) sin nombre para abrir un selector rápido sobre el cuadro de texto: una fila de seis escenas enmarcadas, ‹ › para pasar de página, teclas 1–6 para elegir y la descripción al pasar el mouse.
 - O escribe `/tema <nombre>` (también funciona `/theme <nombre>`), por ejemplo `/tema oceano`. Sirven tanto los ids en español como los nombres en inglés.
 - Cada sesión nueva empieza con el tema que indiques en Ajustes (al azar por defecto). Lo que elijas vale para la sesión actual.
 - `Original` vuelve al aspecto propio de la app.

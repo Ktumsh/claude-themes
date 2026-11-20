@@ -4,7 +4,7 @@ import type { EngineInterface, Register, Timer } from 'claude-code'
 import type { Ajustes, Banda, Vidrio } from '../types/index.d.ts'
 import { fasesClawd } from './clawd.ts'
 import { banda, ESTADO_INICIAL, EVENTO_MS, normalizar, siguiente, type Cambios, type Evento, type Idioma } from './comun.ts'
-import { MINIATURAS } from './miniaturas.ts'
+import { MINIATURAS, TARJETAS } from './miniaturas.ts'
 import { TEMAS } from './temas.ts'
 import { ALIAS, TEXTOS, textoTema } from './textos.ts'
 
@@ -15,6 +15,10 @@ const actual = atom({ plugin: 'themes', key: 'actual' } as const, ORIGINAL)
 const sesion = atom({ plugin: 'themes', key: 'sesion' } as const, ESTADO_INICIAL)
 
 const eligiendo = atom({ plugin: 'themes', key: 'eligiendo' } as const, false)
+const pagina = atom({ plugin: 'themes', key: 'pagina' } as const, 0)
+const POR_PAGINA = 6
+const idsSelector = () => [ORIGINAL, ...Object.keys(TEMAS)]
+const TARJETA_ORIGINAL = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 224 140"><defs><linearGradient id="o" x2="0" y2="1"><stop offset="0" stop-color="#34322f"/><stop offset="1" stop-color="#1d1c1a"/></linearGradient></defs><rect width="224" height="140" fill="url(#o)"/><rect x="62" y="38" width="100" height="64" rx="8" fill="none" stroke="#8a8782" stroke-width="3"/><path d="M62 56h100" stroke="#8a8782" stroke-width="3"/></svg>'
 
 const leer = async ($: EngineInterface) => normalizar(await read($, sesion))
 
@@ -267,6 +271,8 @@ export const register: Register = (on, options) => {
       const i = await idioma($, options.language)
       const arg = e.args.trim().toLowerCase().replace(/\s+/g, '-')
       if (arg === '') {
+        const k = idsSelector().indexOf(await read($, actual))
+        await update($, pagina, () => Math.max(0, Math.floor(k / POR_PAGINA)))
         await update($, eligiendo, () => true)
         return {}
       }
@@ -414,6 +420,11 @@ export const register: Register = (on, options) => {
       await guardarAjustes($, { excluidos: config.excluidos.includes(z) ? config.excluidos.filter(n => n !== z) : [...config.excluidos, z] })
       return { element: e.element }
     }
+    if (e.element === 'sel-ant' || e.element === 'sel-sig') {
+      const paginas = Math.ceil(idsSelector().length / POR_PAGINA)
+      await update($, pagina, p => (p + (e.element === 'sel-sig' ? 1 : paginas - 1)) % paginas)
+      return { element: e.element }
+    }
     if (e.element === 'sel-cerrar' || e.element === 'sel-ajustes') {
       await update($, eligiendo, () => false)
       if (e.element === 'sel-ajustes') await abrirPanel($, await idioma($, options.language))
@@ -439,26 +450,39 @@ export const register: Register = (on, options) => {
     const id = await read($, actual)
     const i = await idioma($, options.language)
     const t = TEXTOS[i]
-    const ids = [ORIGINAL, ...Object.keys(TEMAS)]
+    const ids = idsSelector()
+    const paginas = Math.ceil(ids.length / POR_PAGINA)
+    const p = Math.min(await read($, pagina), paginas - 1)
+    const visibles = ids.slice(p * POR_PAGINA, (p + 1) * POR_PAGINA)
     const tarjeta = (n: string, k: number) => {
       const nombre = textoTema(i, n)?.nombre ?? n
-      const miniatura = MINIATURAS[n]
-      const tecla = n === ORIGINAL ? '0' : k <= 9 ? String(k) : undefined
+      const enUso = n === id
+      const acento = TEMAS[n]?.muestra[1] ?? '#c9c4bc'
+      const imagen = n === ORIGINAL ? TARJETA_ORIGINAL : TARJETAS[n]
       return Box({
         key: `c-${n}`,
         flexDirection: 'column',
+        alignItems: 'flex-start',
         gap: 'xs',
         hover: { scope: `d-${n}` },
         children: [
-          ...(Svg && miniatura ? [Svg({ source: miniatura, alt: nombre, width: 112, height: 39 })] : []),
-          Button({ key: `sel-${n}`, label: `${nombre}${n === id ? ' ✓' : ''}`, ...(tecla ? { hotkey: tecla } : {}), variant: n === id ? 'primary' : 'secondary', onPress: () => {} }),
+          Box({
+            borderStyle: 'round',
+            borderColor: enUso ? acento : '#ffffff1f',
+            hover: { scope: `d-${n}`, borderColor: acento },
+            children: Svg && imagen ? [Svg({ source: imagen, alt: nombre, width: 112, height: 70 })] : [],
+          }),
+          Button({ key: `sel-${n}`, label: `${nombre}${enUso ? ' ✓' : ''}`, hotkey: String(k + 1), plain: true, ...(enUso ? {} : { dimColor: true }), onPress: () => {} }),
         ],
       })
     }
+    const descripcion = (n: string) =>
+      Box({ key: `d-${n}`, display: 'none', hover: { scope: `d-${n}`, display: 'flex' }, children: [Text({ dimColor: true, wrap: 'truncate-end', children: [textoTema(i, n)?.descripcion ?? ''] })] })
     return Box({
       flexDirection: 'column',
-      gap: 'xs',
+      gap: 'sm',
       paddingX: 'sm',
+      paddingY: 'xs',
       borderStyle: 'round',
       children: [
         Box({
@@ -466,25 +490,23 @@ export const register: Register = (on, options) => {
           justifyContent: 'space-between',
           alignItems: 'center',
           children: [
-            Box({ flexDirection: 'row', gap: 'sm', children: [Text({ weight: 'semibold', children: [`/${t.comando}`] }), Text({ dimColor: true, children: [t.selector] })] }),
+            Box({ flexDirection: 'row', gap: 'sm', alignItems: 'center', children: [Text({ weight: 'semibold', children: [`/${t.comando}`] }), Text({ dimColor: true, children: [t.selector] })] }),
             Box({
               flexDirection: 'row',
-              gap: 'sm',
+              gap: 'xs',
+              alignItems: 'center',
               children: [
-                Button({ key: 'sel-ajustes', label: t.ajustes, dimColor: true, onPress: () => {} }),
+                Button({ key: 'sel-ant', label: '‹', plain: true, dimColor: true, onPress: () => {} }),
+                Text({ dimColor: true, children: [`${p + 1}/${paginas}`] }),
+                Button({ key: 'sel-sig', label: '›', plain: true, dimColor: true, onPress: () => {} }),
+                Button({ key: 'sel-ajustes', label: t.ajustes, plain: true, dimColor: true, onPress: () => {} }),
                 Button({ key: 'sel-cerrar', label: t.cerrar, role: 'dismiss', onPress: () => {} }),
               ],
             }),
           ],
         }),
-        Box({ flexDirection: 'row', flexWrap: 'wrap', gap: 'sm', children: ids.map(tarjeta) }),
-        Box({
-          key: 'sel-desc',
-          height: 1,
-          children: ids.map(n =>
-            Box({ key: `d-${n}`, display: 'none', hover: { scope: `d-${n}`, display: 'flex' }, children: [Text({ dimColor: true, wrap: 'truncate-end', children: [textoTema(i, n)?.descripcion ?? ''] })] }),
-          ),
-        }),
+        Box({ flexDirection: 'row', flexWrap: 'nowrap', gap: 'sm', children: visibles.map(tarjeta) }),
+        Box({ key: 'sel-desc', height: 1, children: visibles.map(descripcion) }),
       ],
     })
   })

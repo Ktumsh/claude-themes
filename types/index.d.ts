@@ -48,6 +48,6 @@ export type Ajustes = {
 
 declare module 'claude-code' {
   interface PluginState {
-    themes: { actual: string; sesion: Estado; ajustes: Ajustes; eligiendo: boolean }
+    themes: { actual: string; sesion: Estado; ajustes: Ajustes; eligiendo: boolean; pagina: number }
   }
 }
