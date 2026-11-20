@@ -22,9 +22,9 @@ const puntos = (l: P[]) => {
     })
     .join('')
 }
-const suavizar = (pts: P[]) => {
-  let d = `M${xi(medio(pts[pts.length - 1]!, pts[0]!))}`
-  pts.forEach((p, i) => (d += `Q${xi(p)} ${xi(medio(p, pts[(i + 1) % pts.length]!))}`))
+const suavizar = (pts: P[], fx = xi) => {
+  let d = `M${fx(medio(pts[pts.length - 1]!, pts[0]!))}`
+  pts.forEach((p, i) => (d += `Q${fx(p)} ${fx(medio(p, pts[(i + 1) % pts.length]!))}`))
   return d + 'Z'
 }
 // Curva abierta que pasa exactamente por el primer y el último punto (sin la M inicial).
@@ -248,24 +248,39 @@ const OBSERVATORIO =
 const NERVIO = `<path d="M${MX - 0.6} 535V515.4H${MX + 0.6}V535Z" fill="#3a364c"/>`
 const RENDIJA = `<path d="M${MX - 3} 535V516Q${MX} 514.4 ${MX + 3} 516V535Z" fill="#1a0c10"/><path d="M${MX - 3} 535V526H${MX + 3}V535Z" fill="#c8503c" fill-opacity=".45"/><circle cx="${MX}" cy="520" r="1.4" fill="#ffd27a"/>`
 
-// Laguna del salar: crece con el contexto y refleja la cordillera y el resplandor rojizo del horizonte.
-const LX = 1500
-const LY = 760
+// Laguna del salar: se traza sobre el suelo y se proyecta con la misma perspectiva que la costra; crece con el contexto.
 const NIVELES = 24
 const [la, lb, lc] = [n(0, 6), n(0, 6), n(0, 6)]
-const puntoOrilla = (k: number, a: number, mas = 0): P => {
-  const e = k / (NIVELES - 1)
-  const [rx, ry] = [200 + 1230 * e + mas, 44 * (0.4 + 0.6 * e) + mas * 0.14]
-  const f = 1 + 0.12 * Math.sin(3 * a + la) + 0.06 * Math.sin(5 * a + lb) + 0.015 * Math.sin(9 * a + lc)
-  return [LX + rx * f * Math.cos(a), LY + ry * f * Math.sin(a)]
+const [ZC, RU, RZ] = [19.5, 4.2, 7.8]
+const [M_BARRO, M_COSTRA, M_SECA] = [0.3, 0.75, 2]
+const x1 = (p: P) => `${f1(p[0])} ${f1(p[1])}`
+const escalaL = (k: number) => 0.25 + (0.75 * k) / (NIVELES - 1)
+const sueloL = (k: number, u: number, v: number): P => {
+  const e = escalaL(k)
+  const zz = ZC + RZ * e * v
+  const uu = ((1185 + 188 * e - 800) * zz) / 800 + RU * e * u
+  return [800 + (800 * uu) / zz, 680 + 1280 / zz]
 }
-const orilla = (k: number, mas = 0) => suavizar(Array.from({ length: 30 }, (_, i) => puntoOrilla(k, (i / 30) * Math.PI * 2, mas)))
-const AGUA = Array.from({ length: NIVELES }, (_, k) => orilla(k))
-const BARRO = Array.from({ length: NIVELES }, (_, k) => orilla(k, 9))
-const COSTRA_L = Array.from({ length: NIVELES }, (_, k) => orilla(k, 24))
-const ESTRELLAS_L = puntos(Array.from({ length: 46 }, (): P => [n(260, 1600), n(714, 812)]))
+const puntoOrilla = (k: number, a: number, mas = 0): P => {
+  const f = 1 - 0.05 * Math.cos(2 * a) + 0.08 * Math.sin(3 * a + lb) + 0.06 * Math.sin(4 * a + lc) + 0.04 * Math.sin(6 * a + la) + 0.03 * Math.sin(9 * a + lb + lc) + 0.02 * Math.sin(13 * a + 2 * la)
+  const e = escalaL(k)
+  const m = mas * (0.5 + 0.5 * e) * Math.max(0.15, 1 + 0.6 * Math.sin(3 * a + lc + 1) + 0.35 * Math.sin(7 * a + la))
+  return sueloL(k, (f + m / (RU * e)) * Math.cos(a), (f + m / (RZ * e)) * Math.sin(a))
+}
+const orilla = (k: number, mas = 0, fx = xi) => suavizar(Array.from({ length: 40 }, (_, i) => puntoOrilla(k, (i / 40) * Math.PI * 2, mas)), fx)
+const AGUA = Array.from({ length: NIVELES }, (_, k) => orilla(k, 0, x1))
+const BARRO = Array.from({ length: NIVELES }, (_, k) => orilla(k, M_BARRO))
+const COSTRA_L = Array.from({ length: NIVELES }, (_, k) => orilla(k, M_COSTRA))
+const ALTO_L = Array.from({ length: NIVELES }, (_, k) => {
+  const ys = Array.from({ length: 48 }, (_, i) => puntoOrilla(k, (i / 48) * Math.PI * 2)[1])
+  return [Math.min(...ys), sueloL(k, 0, 0)[1]] as const
+})
+const ESTRELLAS_L = puntos(Array.from({ length: 46 }, (): P => [n(1040, 1580), n(728, 792)]))
 const lente = (x: number, y: number, w: number, h: number) => `M${f1(x - w)} ${f1(y)}Q${f1(x)} ${f1(y - h)} ${f1(x + w)} ${f1(y)}Q${f1(x)} ${f1(y + h)} ${f1(x - w)} ${f1(y)}Z`
-const ONDAS_L = Array.from({ length: 16 }, () => lente(n(260, 1600), n(716, 806), n(16, 110), n(0.5, 1.1))).join('')
+const ONDAS_L = Array.from({ length: 16 }, () => {
+  const y = n(730, 792)
+  return lente(n(1040, 1580), y, n(6, 40) * ((y - 700) / 60), n(0.3, 0.7))
+}).join('')
 const ANILLO = `${lente(0, 0, 60, 6)}${lente(0, 0, 56, 4.6)}`
 const POLVO_SAL = SAL_K.filter((p, i) => i > 0 && i < SAL_K.length - 1 && p[1] < SAL_K[i - 1]![1] && p[1] < SAL_K[i + 1]![1] && p[1] < 670).map(([x, y], i) => ({ x, y, d: n(0.1, 0.7), dx: n(8, 22) * (i % 2 ? 1 : -0.6), m: mancha([0, 0], 0, n(40, 60), n(9, 13), 10, 0.3) }))
 
@@ -500,28 +515,34 @@ export function atacama(s: Estado, ahoraMs: number): string {
   const nivel = (v: number) => Math.round(v * (NIVELES - 1))
   const [nL, nA] = [nivel(c), nivel(cA)]
   const brillos = (k: number) => {
-    const e = k / (NIVELES - 1)
-    const [rx, ry] = [200 + 1230 * e, 44 * (0.4 + 0.6 * e)]
+    const e = escalaL(k)
     return BRILLOS.map(
       g =>
-        `<g class="br" style="--dx:${g.dx}px;${fase(g.dur, K_NOCHE, g.d0)}"><path d="${g.items.map(b => lente(LX + b.u * rx, LY + b.v * ry, b.w * (0.6 + 0.4 * e), b.h)).join('')}" fill-opacity="${g.op}"/></g>`,
+        `<g class="br" style="--dx:${f1(g.dx * e)}px;${fase(g.dur, K_NOCHE, g.d0)}"><path d="${g.items
+          .map(b => {
+            const [x, y] = sueloL(k, b.u, b.v)
+            return lente(x, y, b.w * e * ((y - 700) / 60), b.h)
+          })
+          .join('')}" fill-opacity="${g.op}"/></g>`,
     ).join('')
   }
   const laguna = (k: number) =>
-    `<path d="${COSTRA_L[k]}" fill="#a07c74" fill-opacity=".3" filter="url(#fpv)"/><path d="${BARRO[k]}" fill="#1a0c0e" fill-opacity=".55" filter="url(#fpv)"/><g clip-path="url(#lg${k})"><use href="#refl"/>${k === nL ? brillos(k) : ''}</g>`
+    `<path d="${COSTRA_L[k]}" fill="#c8a49a" fill-opacity=".2" filter="url(#fpv)"/><path d="${BARRO[k]}" fill="#140a0c" fill-opacity=".7" filter="url(#fpl)"/><g clip-path="url(#lg${k})"><use href="#refl"/><path d="${AGUA[k]}" fill="none" stroke="url(#ol${k})" stroke-width="5" filter="url(#fpl)"/>${k === nL ? brillos(k) : ''}</g>`
   if (nL !== nA) reglas.push(nL > nA ? pasoC('xli', 'opacity:0') : pasoC('xlo', 'opacity:1'))
-  const [kIn, kOut, mOut] = nA > nL ? [nL, nA, 0] : [nL, nL, 60]
-  const banda = (q: number) => orilla(kIn + (kOut - kIn) * q, 9 + (mOut - 9) * q)
+  const [kIn, kOut, mOut] = nA > nL ? [nL, nA, 0] : [nL, nL, M_SECA]
+  const banda = (q: number) => orilla(kIn + (kOut - kIn) * q, M_BARRO + (mOut - M_BARRO) * q)
   const compacta = ev === 'compacta'
   const costra = compacta
     ? `<g class="cg" style="animation-delay:${retraso()}"><g mask="url(#mcs)"><rect x="-20" y="690" width="1640" height="140" fill="#a88a86" fill-opacity=".5"/><g mask="url(#msal)">${[0, 1, 2].map(i => `<use href="#tr${i}" fill="#eadad4" fill-opacity="${0.12 + i * 0.04}"/>`).join('')}</g><path d="${banda(0.16)}${banda(0)}" fill-rule="evenodd" fill="#f6e4dc" fill-opacity=".3" filter="url(#fpv)"/></g>` +
       `<g fill="#fff6ee">${DESTELLOS.map(g => {
-        const [x, y] = puntoOrilla(kIn + (kOut - kIn) * g.q, g.a, 9 + (mOut - 9) * g.q)
-        return x < -10 || x > 1610 ? '' : `<g transform="translate(${f1(x)} ${f1(y)}) scale(${(g.s * Math.min(1.5, Math.max(0.4, (y - 690) / 70))).toFixed(2)})"><use href="#dst" class="dt" style="animation-delay:${retraso(0.4 + (1 - g.q) * 0.8 + g.d)}"/></g>`
+        const [x, y] = puntoOrilla(kIn + (kOut - kIn) * g.q, g.a, M_BARRO + (mOut - M_BARRO) * g.q)
+        return x < -10 || x > 1610 ? '' : `<g transform="translate(${f1(x)} ${f1(y)}) scale(${(g.s * Math.min(1.5, Math.max(0.4, (y - 700) / 60))).toFixed(2)})"><use href="#dst" class="dt" style="animation-delay:${retraso(0.4 + (1 - g.q) * 0.8 + g.d)}"/></g>`
       }).join('')}</g></g>`
     : ''
   const lagunaHtml = nL === nA ? laguna(nL) : nL > nA ? laguna(nA) + `<g class="xli">${laguna(nL)}</g>` : laguna(nL) + `<g class="xlo" opacity="0">${laguna(nA)}</g>`
-  const recortesL = [...new Set([nL, nA])].map(k => `<clipPath id="lg${k}"><path d="${AGUA[k]}"/></clipPath>`).join('')
+  const recortesL = [...new Set([nL, nA])]
+    .map(k => `<clipPath id="lg${k}"><path d="${AGUA[k]}"/></clipPath><linearGradient id="ol${k}" x1="0" y1="${f1(ALTO_L[k]![0])}" x2="0" y2="${f1(ALTO_L[k]![1])}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#f2b49c" stop-opacity=".5"/><stop offset="1" stop-color="#f2b49c" stop-opacity="0"/></linearGradient>`)
+    .join('')
 
   const extras = s.trabajando || hayTrabajo
   if (hayTrabajo) reglas.push(pasoT('xl', `opacity:${w0.toFixed(3)}`))
@@ -546,7 +567,7 @@ export function atacama(s: Estado, ahoraMs: number): string {
   const temblor = ev === 'rayo'
   const sismo = temblor
     ? `<g class="pv" style="animation-delay:${retraso(0.15)}">${POLVO_SAL.map(p => `<path transform="translate(${p.x} ${p.y + 14})" d="${p.m}" fill="url(#pol)"/>`).join('')}</g>` +
-      `<g>${[0, 0.35, 0.7].map(d => `<g transform="translate(${LX - 60} ${LY + 4})"><path class="an" style="animation-delay:${retraso(0.25 + d)}" d="${ANILLO}" fill="#f0c8b8" fill-opacity=".35" fill-rule="evenodd"/></g>`).join('')}</g>`
+      `<g clip-path="url(#lg${nL})">${[0, 0.35, 0.7].map(d => `<g transform="translate(${xi(sueloL(nL, -0.15, 0.2))}) scale(${f1(0.4 + 0.6 * escalaL(nL))})"><path class="an" style="animation-delay:${retraso(0.25 + d)}" d="${ANILLO}" fill="#f0c8b8" fill-opacity=".35" fill-rule="evenodd"/></g>`).join('')}</g>`
     : ''
 
   const envio = ev === 'envio'
@@ -633,10 +654,10 @@ export function atacama(s: Estado, ahoraMs: number): string {
 <linearGradient id="pp" x1="0" y1="66" x2="0" y2="100" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#8e4e36" stop-opacity="0"/><stop offset=".45" stop-color="#8e4e36" stop-opacity=".22"/><stop offset="1" stop-color="#8e4e36" stop-opacity=".5"/></linearGradient>
 <linearGradient id="po" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6c6462"/><stop offset=".35" stop-color="#4c4544"/><stop offset="1" stop-color="#2a2426"/></linearGradient>
 <linearGradient id="mo" x1="0" y1="157" x2="0" y2="236" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#4c322e"/><stop offset=".08" stop-color="#3a2624"/><stop offset=".25" stop-color="#2c1c1c"/><stop offset=".55" stop-color="#261818"/><stop offset="1" stop-color="#261818" stop-opacity="0"/></linearGradient>
-<linearGradient id="agua" x1="0" y1="704" x2="0" y2="820" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#b45a4c"/><stop offset=".3" stop-color="#7a3a3a"/><stop offset="1" stop-color="#3a1c24"/></linearGradient>
+<linearGradient id="agua" x1="0" y1="728" x2="0" y2="792" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#b8604e"/><stop offset=".35" stop-color="#6e3436"/><stop offset="1" stop-color="#2c141a"/></linearGradient>
 <radialGradient id="pol"><stop offset="0" stop-color="#8a5a48" stop-opacity=".55"/><stop offset="1" stop-color="#8a5a48" stop-opacity="0"/></radialGradient>
-<filter id="fpv" x="-.5" y="-.5" width="2" height="2"><feGaussianBlur stdDeviation="3"/></filter>
-<g id="refl"><rect x="-20" y="690" width="1640" height="140" fill="url(#agua)"/><g transform="matrix(1 0 0 -1 0 1414)" opacity=".6"><use href="#vol" fill="#24121a"/><use href="#sal" fill="#4a2420"/><use href="#lom" fill="#2c1618"/></g><path class="pt" d="${ESTRELLAS_L}" stroke="#f6e8ec" stroke-opacity=".65" stroke-width="1.2"/><path d="${ONDAS_L}" fill="#ffd8c8" fill-opacity=".22"/></g>
+<filter id="fpv" x="-.5" y="-.5" width="2" height="2"><feGaussianBlur stdDeviation="3"/></filter><filter id="fpl" x="-.1" y="-.5" width="1.2" height="2"><feGaussianBlur stdDeviation="2.2 1.2"/></filter>
+<g id="refl"><rect x="-20" y="690" width="1640" height="140" fill="url(#agua)"/><g transform="matrix(1 0 0 -1 0 1414)" opacity=".8"><use href="#vol" fill="#24121a"/><use href="#sal" fill="#4a2420"/><use href="#lom" fill="#2c1618"/></g><path class="pt" d="${ESTRELLAS_L}" stroke="#f6e8ec" stroke-opacity=".65" stroke-width="1.2"/><path d="${ONDAS_L}" fill="#ffd8c8" fill-opacity=".22"/></g>
 <filter id="fz" x="-2" y="-.05" width="5" height="1.1"><feGaussianBlur stdDeviation="3"/></filter>
 <path id="vol" d="${VOLCAN}"/><clipPath id="cvol"><use href="#vol"/></clipPath><path id="sal" d="${CRESTAS}"/><clipPath id="csal"><use href="#sal"/></clipPath><path id="lom" d="${LOMA_D}"/><clipPath id="clom"><use href="#lom"/></clipPath>${recortesL}${TERRONES.map((d, i) => `<path id="tr${i}" d="${d}"/>`).join('')}${defsEv}
 </defs><style>
