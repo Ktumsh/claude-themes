@@ -30,6 +30,7 @@ type Paleta = {
 
 export type Tema = {
   muestra: [string, string]
+  panel: string
   escena: Escena
   look: ThemeSetArgs
   problems: string[]
@@ -55,6 +56,7 @@ const tema = (id: keyof typeof TEXTOS.en.temas, escena: Tema['escena'], p: Palet
     id,
     {
       muestra: [p.tinte, p.acento],
+      panel: s1,
       escena,
       look: {
         colors: theme,

@@ -110,7 +110,10 @@ async function reconciliar($: EngineInterface) {
   } catch {}
 }
 
-const abrirPanel = ($: EngineInterface, i: Idioma) => $.ui.open({ id: PANEL, title: TEXTOS[i].panel, focus: true, closeOnEscape: true })
+const abrirPanel = async ($: EngineInterface, i: Idioma, focus = true) => {
+  const fondo = TEMAS[await read($, actual)]?.panel
+  return $.ui.open({ id: PANEL, title: TEXTOS[i].panel, closeOnEscape: true, ...(focus ? { focus } : {}), ...(fondo === undefined ? {} : { backgroundColor: fondo }) })
+}
 
 async function idiomaEfectivo($: EngineInterface, opcion: unknown): Promise<Idioma> {
   try {
@@ -139,6 +142,7 @@ async function aplicar($: EngineInterface, id: string, i: Idioma, avisar = false
   await $.store.set(`s:${await $.session.id()}`, { tema: id, t: await $.clock.now() })
   await $.store.set('ultimo', id)
   await update($, actual, () => id)
+  if ((await $.ui.panes()).some(p => p.id === PANEL)) await abrirPanel($, i, false)
   const nombre = textoTema(i, id)?.nombre ?? TEXTOS[i].original.nombre
   return avisar && motivo !== undefined ? TEXTOS[i].sinDibujo(nombre, motivo) : TEXTOS[i].sesion(nombre)
 }
