@@ -27,8 +27,17 @@ type Paleta = {
   acento: string
   tinte: string
   letra?: 'serif' | 'mono'
-  sonido?: { escala: [string, string, string, string]; ambiente: NonNullable<ThemeSound['ambience']> }
+  sonido?: { escala: [string, string, string, string]; ambiente: NonNullable<ThemeSound['ambience']>; volumen?: number }
 }
+
+const suave = ({ layers, reverb }: NonNullable<ThemeSound['ambience']>, volumen = 0.5): NonNullable<ThemeSound['ambience']> => ({
+  layers: layers.map(l => ({
+    ...l,
+    gain: (l.gain ?? 0.5) * volumen,
+    ...(l.tremolo === undefined ? {} : { tremolo: l.tremolo.hz > 1 ? l.tremolo : { hz: Math.min(l.tremolo.hz, 0.12), depth: Math.min(l.tremolo.depth, 0.3) } }),
+  })),
+  ...(reverb === undefined ? {} : { reverb }),
+})
 
 const octavaAbajo = (nota: string) => nota.replace(/\d$/, d => String(Number(d) - 1))
 
@@ -102,7 +111,7 @@ const tema = (id: keyof typeof TEXTOS.en.temas, escena: Tema['escena'], p: Palet
         backdrop: { scene: id },
         overrideColorScheme: 'dark',
         style: estilo(p),
-        ...(p.sonido === undefined ? {} : { sound: { ambience: p.sonido.ambiente, cues: avisos(p.sonido.escala) } }),
+        ...(p.sonido === undefined ? {} : { sound: { ambience: suave(p.sonido.ambiente, p.sonido.volumen), cues: avisos(p.sonido.escala) } }),
       },
       problems,
     },
@@ -116,7 +125,7 @@ export const TEMAS: Record<string, Tema> = Object.fromEntries([
       escala: ['E5', 'G#5', 'B5', 'E6'],
       ambiente: {
         layers: [
-          { wave: 'pink', drone: true, gain: 0.12, filter: { type: 'bandpass', hz: 600, to: 1200 }, tremolo: { hz: 0.07, depth: 0.5 } },
+          { wave: 'pink', drone: true, gain: 0.12, filter: { type: 'bandpass', hz: 380, to: 760 }, tremolo: { hz: 0.07, depth: 0.5 } },
           { wave: 'brown', drone: true, gain: 0.08, filter: { type: 'lowpass', hz: 200 } },
           { wave: 'sine', notes: ['E6', 'D6'], scatter: 0.04, gain: 0.04, attack: 0.02, release: 0.8, glide: -7 },
         ],
@@ -130,9 +139,9 @@ export const TEMAS: Record<string, Tema> = Object.fromEntries([
       escala: ['D5', 'E5', 'A5', 'D6'],
       ambiente: {
         layers: [
-          { wave: 'white', drone: true, gain: 0.05, filter: { type: 'bandpass', hz: 1500, to: 3000 }, tremolo: { hz: 0.05, depth: 0.6 } },
+          { wave: 'pink', drone: true, gain: 0.08, filter: { type: 'bandpass', hz: 450, to: 900 }, tremolo: { hz: 0.05, depth: 0.6 } },
           { wave: 'brown', drone: true, gain: 0.1, filter: { type: 'lowpass', hz: 150 } },
-          { wave: 'crackle', scatter: 0.3, gain: 0.03, release: 0.1, filter: { type: 'bandpass', hz: 3000 } },
+          { wave: 'sine', notes: ['B4', 'D5'], scatter: 0.03, gain: 0.05, attack: 1.4, release: 2.2, glide: 2 },
         ],
       },
     },
@@ -143,8 +152,7 @@ export const TEMAS: Record<string, Tema> = Object.fromEntries([
       escala: ['A5', 'C#6', 'E6', 'B6'],
       ambiente: {
         layers: [
-          { wave: 'sine', notes: ['A3', 'E4', 'B4'], drone: true, gain: 0.07, filter: { type: 'lowpass', hz: 900, to: 1600 } },
-          { wave: 'triangle', notes: ['C#5'], drone: true, gain: 0.03, tremolo: { hz: 0.2, depth: 0.5 } },
+          { wave: 'pink', drone: true, gain: 0.06, filter: { type: 'lowpass', hz: 500, to: 800 }, tremolo: { hz: 0.05, depth: 0.3 } },
           { wave: 'bell', notes: ['E6', 'F#6', 'B6'], scatter: 0.06, gain: 0.04, release: 2.5 },
         ],
         reverb: 0.35,
@@ -157,7 +165,6 @@ export const TEMAS: Record<string, Tema> = Object.fromEntries([
       escala: ['C5', 'G5', 'D6', 'G6'],
       ambiente: {
         layers: [
-          { wave: 'sine', notes: ['C3', 'G3'], drone: true, gain: 0.08, tremolo: { hz: 0.05, depth: 0.3 } },
           { wave: 'brown', drone: true, gain: 0.06, filter: { type: 'lowpass', hz: 120 } },
           { wave: 'bell', notes: ['G6', 'A6', 'D7'], scatter: 0.05, gain: 0.035, release: 3 },
         ],
@@ -187,10 +194,13 @@ export const TEMAS: Record<string, Tema> = Object.fromEntries([
       escala: ['F#5', 'A5', 'C#6', 'E6'],
       ambiente: {
         layers: [
-          { wave: 'pink', drone: true, gain: 0.14, filter: { type: 'lowpass', hz: 2000 } },
-          { wave: 'crackle', scatter: 4, gain: 0.05, release: 0.05, filter: { type: 'highpass', hz: 2000 } },
-          { wave: 'saw', notes: ['A1'], drone: true, gain: 0.05, filter: { type: 'lowpass', hz: 160 }, tremolo: { hz: 0.3, depth: 0.2 } },
+          { wave: 'crackle', drone: true, gain: 0.05, filter: { type: 'bandpass', hz: 1400 } },
+          { wave: 'pink', drone: true, gain: 0.06, filter: { type: 'bandpass', hz: 1200, to: 1800 } },
+          { wave: 'brown', drone: true, gain: 0.08, filter: { type: 'lowpass', hz: 220 } },
+          { wave: 'pink', scatter: 0.06, gain: 0.1, attack: 1.2, release: 1.6, filter: { type: 'bandpass', hz: 700, to: 2200 } },
+          { wave: 'sine', notes: ['A5', 'C6', 'E6'], scatter: 0.12, gain: 0.03, attack: 0.005, release: 0.3, glide: -5 },
         ],
+        reverb: 0.2,
       },
     },
   }),
@@ -201,8 +211,8 @@ export const TEMAS: Record<string, Tema> = Object.fromEntries([
       ambiente: {
         layers: [
           { wave: 'brown', drone: true, gain: 0.3, filter: { type: 'lowpass', hz: 140, to: 220 } },
-          { wave: 'crackle', scatter: 3, gain: 0.07, release: 0.06, filter: { type: 'lowpass', hz: 3000 } },
-          { wave: 'brown', scatter: 0.04, gain: 0.35, attack: 0.4, release: 3.5, filter: { type: 'lowpass', hz: 120 } },
+          { wave: 'crackle', drone: true, gain: 0.05, filter: { type: 'lowpass', hz: 900 } },
+          { wave: 'brown', scatter: 0.04, gain: 0.35, attack: 0.4, release: 3.2, filter: { type: 'lowpass', hz: 120 } },
         ],
       },
     },
@@ -213,10 +223,11 @@ export const TEMAS: Record<string, Tema> = Object.fromEntries([
       escala: ['A4', 'C5', 'E5', 'A5'],
       ambiente: {
         layers: [
-          { wave: 'pink', drone: true, gain: 0.22, filter: { type: 'lowpass', hz: 2600 } },
-          { wave: 'crackle', scatter: 6, gain: 0.08, release: 0.05, filter: { type: 'highpass', hz: 1800 } },
-          { wave: 'brown', drone: true, gain: 0.14, filter: { type: 'lowpass', hz: 260 } },
-          { wave: 'brown', scatter: 0.03, gain: 0.45, attack: 0.25, release: 4, filter: { type: 'lowpass', hz: 180, to: 60 } },
+          { wave: 'pink', drone: true, gain: 0.13, filter: { type: 'lowpass', hz: 1800 } },
+          { wave: 'crackle', drone: true, gain: 0.06, filter: { type: 'lowpass', hz: 2000 } },
+          { wave: 'pink', drone: true, gain: 0.14, filter: { type: 'bandpass', hz: 250, to: 800 }, tremolo: { hz: 0.1, depth: 0.3 } },
+          { wave: 'brown', scatter: 0.04, gain: 0.4, attack: 0.3, release: 3.2, filter: { type: 'lowpass', hz: 200, to: 50 } },
+          { wave: 'brown', scatter: 0.02, gain: 0.5, attack: 0.03, release: 3, filter: { type: 'lowpass', hz: 700, to: 50 } },
         ],
       },
     },
@@ -227,7 +238,7 @@ export const TEMAS: Record<string, Tema> = Object.fromEntries([
       escala: ['B5', 'D#6', 'F#6', 'B6'],
       ambiente: {
         layers: [
-          { wave: 'pink', drone: true, gain: 0.07, filter: { type: 'bandpass', hz: 900, to: 1800 }, tremolo: { hz: 0.06, depth: 0.6 } },
+          { wave: 'pink', drone: true, gain: 0.07, filter: { type: 'bandpass', hz: 450, to: 900 }, tremolo: { hz: 0.06, depth: 0.6 } },
           { wave: 'bell', notes: ['B6', 'E7'], scatter: 0.04, gain: 0.025, release: 2 },
         ],
         reverb: 0.3,
@@ -242,9 +253,8 @@ export const TEMAS: Record<string, Tema> = Object.fromEntries([
       ambiente: {
         layers: [
           { wave: 'pink', drone: true, gain: 0.1, filter: { type: 'lowpass', hz: 800, to: 1400 }, tremolo: { hz: 0.11, depth: 0.4 } },
-          { wave: 'sine', notes: ['E6', 'G6', 'A6', 'C7'], scatter: 0.35, gain: 0.06, attack: 0.01, release: 0.14, glide: 5, pan: -0.4 },
-          { wave: 'sine', notes: ['D6', 'F#6', 'B6'], scatter: 0.2, gain: 0.05, attack: 0.01, release: 0.18, glide: -4, pan: 0.5 },
-          { wave: 'crackle', scatter: 0.4, gain: 0.04, release: 0.08, filter: { type: 'bandpass', hz: 2500 } },
+          { wave: 'sine', notes: ['E6', 'G6', 'A6', 'C7'], scatter: 0.15, gain: 0.06, attack: 0.01, release: 0.14, glide: 5, pan: -0.4 },
+          { wave: 'sine', notes: ['D6', 'F#6', 'B6'], scatter: 0.1, gain: 0.05, attack: 0.01, release: 0.18, glide: -4, pan: 0.5 },
         ],
         reverb: 0.15,
       },
@@ -256,9 +266,9 @@ export const TEMAS: Record<string, Tema> = Object.fromEntries([
       escala: ['C5', 'E5', 'G5', 'C6'],
       ambiente: {
         layers: [
-          { wave: 'brown', drone: true, gain: 0.28, filter: { type: 'lowpass', hz: 420, to: 850 } },
-          { wave: 'pink', drone: true, gain: 0.08, filter: { type: 'lowpass', hz: 1400 }, tremolo: { hz: 0.08, depth: 0.6 } },
-          { wave: 'saw', notes: ['A2'], scatter: 0.015, gain: 0.12, attack: 0.6, release: 2.5, filter: { type: 'lowpass', hz: 400 } },
+          { wave: 'brown', drone: true, gain: 0.2, filter: { type: 'lowpass', hz: 280, to: 560 } },
+          { wave: 'pink', drone: true, gain: 0.1, filter: { type: 'bandpass', hz: 500, to: 1000 }, tremolo: { hz: 0.06, depth: 0.5 } },
+          { wave: 'triangle', notes: ['A2'], scatter: 0.02, gain: 0.1, attack: 0.8, release: 2.2, filter: { type: 'lowpass', hz: 300 } },
         ],
         reverb: 0.2,
       },
@@ -272,7 +282,6 @@ export const TEMAS: Record<string, Tema> = Object.fromEntries([
       ambiente: {
         layers: [
           { wave: 'pink', drone: true, gain: 0.05, filter: { type: 'lowpass', hz: 500 } },
-          { wave: 'sine', notes: ['C7', 'D7'], scatter: 2, gain: 0.015, attack: 0.005, release: 0.04, tremolo: { hz: 30, depth: 0.8 } },
           { wave: 'sine', notes: ['E4'], scatter: 0.02, gain: 0.04, attack: 0.05, release: 0.5, glide: -2 },
         ],
         reverb: 0.2,
@@ -285,7 +294,6 @@ export const TEMAS: Record<string, Tema> = Object.fromEntries([
       escala: ['F5', 'A5', 'C6', 'F6'],
       ambiente: {
         layers: [
-          { wave: 'triangle', notes: ['F3', 'C4', 'A4'], drone: true, gain: 0.05, filter: { type: 'lowpass', hz: 700, to: 1100 } },
           { wave: 'brown', drone: true, gain: 0.12, filter: { type: 'lowpass', hz: 500 }, tremolo: { hz: 0.07, depth: 0.5 } },
           { wave: 'bell', notes: ['C6', 'F6'], scatter: 0.04, gain: 0.03, release: 2 },
         ],
@@ -300,9 +308,8 @@ export const TEMAS: Record<string, Tema> = Object.fromEntries([
       escala: ['A5', 'C#6', 'E6', 'A6'],
       ambiente: {
         layers: [
-          { wave: 'pink', drone: true, gain: 0.08, filter: { type: 'bandpass', hz: 700, to: 1300 }, tremolo: { hz: 0.1, depth: 0.4 } },
-          { wave: 'saw', notes: ['A3', 'B3'], scatter: 0.15, gain: 0.03, attack: 0.3, release: 1.2, glide: 1, filter: { type: 'lowpass', hz: 600 } },
-          { wave: 'sine', notes: ['A6', 'C7'], scatter: 0.2, gain: 0.04, attack: 0.01, release: 0.12, glide: 4 },
+          { wave: 'pink', drone: true, gain: 0.08, filter: { type: 'bandpass', hz: 420, to: 840 }, tremolo: { hz: 0.1, depth: 0.4 } },
+          { wave: 'sine', notes: ['A6', 'C7'], scatter: 0.08, gain: 0.04, attack: 0.01, release: 0.12, glide: 4 },
         ],
       },
     },
@@ -315,7 +322,7 @@ export const TEMAS: Record<string, Tema> = Object.fromEntries([
       ambiente: {
         layers: [
           { wave: 'pink', drone: true, gain: 0.07, filter: { type: 'lowpass', hz: 900 }, tremolo: { hz: 0.08, depth: 0.4 } },
-          { wave: 'bell', notes: ['D5', 'E5', 'G5', 'A5', 'B5'], scatter: 0.12, gain: 0.04, release: 1.8 },
+          { wave: 'bell', notes: ['D5', 'E5', 'G5', 'A5', 'B5'], scatter: 0.07, gain: 0.04, release: 1.8 },
         ],
         reverb: 0.3,
       },
@@ -328,8 +335,8 @@ export const TEMAS: Record<string, Tema> = Object.fromEntries([
       escala: ['C5', 'E5', 'G5', 'A5'],
       ambiente: {
         layers: [
-          { wave: 'sine', notes: ['C4', 'G4'], drone: true, gain: 0.04, filter: { type: 'lowpass', hz: 800 } },
-          { wave: 'sine', notes: ['C6', 'E6', 'G6', 'A6'], scatter: 0.5, gain: 0.04, attack: 0.005, release: 0.2, glide: 7 },
+          { wave: 'pink', drone: true, gain: 0.05, filter: { type: 'lowpass', hz: 600 } },
+          { wave: 'sine', notes: ['C6', 'E6', 'G6', 'A6'], scatter: 0.2, gain: 0.04, attack: 0.005, release: 0.2, glide: 7 },
         ],
         reverb: 0.3,
       },
@@ -342,11 +349,11 @@ export const TEMAS: Record<string, Tema> = Object.fromEntries([
       escala: ['A5', 'C6', 'E6', 'A6'],
       ambiente: {
         layers: [
-          { wave: 'sine', notes: [60, 120], drone: true, gain: 0.05 },
-          { wave: 'white', drone: true, gain: 0.06, filter: { type: 'lowpass', hz: 1200 } },
-          { wave: 'crackle', scatter: 1.5, gain: 0.03, release: 0.05, filter: { type: 'bandpass', hz: 4000 } },
-          { wave: 'square', notes: ['A6'], scatter: 0.02, gain: 0.015, release: 0.08, filter: { type: 'lowpass', hz: 3000 } },
+          { wave: 'brown', drone: true, gain: 0.08, filter: { type: 'lowpass', hz: 200 }, tremolo: { hz: 18, depth: 0.2 } },
+          { wave: 'sine', notes: [50, 100], drone: true, gain: 0.03 },
+          { wave: 'brown', drone: true, gain: 0.035, filter: { type: 'bandpass', hz: 320 } },
         ],
+        reverb: 0.08,
       },
     },
   }),
