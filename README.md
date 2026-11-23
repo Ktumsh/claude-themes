@@ -1,6 +1,6 @@
 # Claude Themes
 
-Living animated backdrops for the Claude Code desktop app. Seventeen illustrated scenes sit behind the conversation and react to your session: how full the context window is, how much of your 5-hour limit you have used, whether Claude is working, and five events (end of turn, git commit, git push or a new PR, compaction, tool error). Every scene has its own metaphor for each signal and a small themed readout in the bottom-left corner.
+Living animated backdrops for the Claude Code desktop app. Seventeen illustrated scenes sit behind the conversation and react to your session: how full the context window is, how much of your 5-hour limit you have used, whether Claude is working, and five events (end of turn, git commit, git push or a new PR, compaction, tool error). Every scene has its own metaphor for each signal and a small themed readout in the bottom-left corner. Each theme also styles your messages and tool rows, and has its own ambience and cues: press the speaker in the session's title bar to hear them (Claude Code 2.1.330 or newer).
 
 <table>
 <tr><td align="center"><a href="docs/screenshots/cordillera.jpg"><img src="docs/screenshots/cordillera.jpg" width="420" alt="Mountains"></a><br><b>Mountains</b> (<code>cordillera</code>)</td><td align="center"><a href="docs/screenshots/atacama.jpg"><img src="docs/screenshots/atacama.jpg" width="420" alt="Atacama"></a><br><b>Atacama</b> (<code>atacama</code>)</td></tr>
@@ -100,7 +100,7 @@ Ideas, bug reports and new themes are welcome. Read [CONTRIBUTING.md](CONTRIBUTI
 
 # Claude Themes (español)
 
-Fondos animados vivos para la app de escritorio de Claude Code. Diecisiete escenas ilustradas quedan detrás de la conversación y reaccionan a tu sesión: cuánto se ha llenado la ventana de contexto, cuánto de tu límite de 5 horas llevas usado, si Claude está trabajando y cinco eventos (fin de turno, commit de git, push de git o un PR nuevo, compactación y error de una herramienta). Cada escena tiene su propia metáfora para cada señal y un pequeño indicador con el estilo del tema en la esquina inferior izquierda.
+Fondos animados vivos para la app de escritorio de Claude Code. Diecisiete escenas ilustradas quedan detrás de la conversación y reaccionan a tu sesión: cuánto se ha llenado la ventana de contexto, cuánto de tu límite de 5 horas llevas usado, si Claude está trabajando y cinco eventos (fin de turno, commit de git, push de git o un PR nuevo, compactación y error de una herramienta). Cada escena tiene su propia metáfora para cada señal y un pequeño indicador con el estilo del tema en la esquina inferior izquierda. Cada tema además da estilo a tus mensajes y a las filas de herramientas, y trae su propio ambiente y avisos sonoros: presiona el altavoz de la barra de título de la sesión para oírlos (Claude Code 2.1.330 o superior).
 
 La galería, con una captura por tema, está arriba, en la versión en inglés.
 

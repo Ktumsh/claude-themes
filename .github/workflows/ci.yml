@@ -26,4 +26,4 @@ jobs:
       - name: Phases across redraws
         run: npm run phases
       - name: Plugin tests
-        run: npx -y @anthropic-ai/claude-code@2.1.326 plugin test .
+        run: npx -y @anthropic-ai/claude-code@2.1.330 plugin test .

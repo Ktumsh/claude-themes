@@ -1,5 +1,5 @@
 import { atom, read, update } from 'claude-code'
-import type { EngineInterface, Register, Timer } from 'claude-code'
+import type { EngineInterface, Register, ThemeResult, Timer } from 'claude-code'
 
 import type { Ajustes, Banda, Vidrio } from '../types/index.d.ts'
 import { fasesClawd } from './clawd.ts'
@@ -142,8 +142,20 @@ async function aplicar($: EngineInterface, id: string, i: Idioma, avisar = false
     if (tema === undefined) return TEXTOS[i].noExiste(id)
     const unpainted = tema.problems.find(line => line.startsWith("Desktop won't paint"))
     if (unpainted !== undefined) $.ui.toast(unpainted)
-    const set = await $.theme.set({ ...tema.look, backdrop: { scene: id, glass: { ...VIDRIOS[config.vidrio], tint: tema.muestra[0] } } })
-    if (!set.isDrawn) motivo = set.reason
+    const look = { ...tema.look, backdrop: { scene: id, glass: { ...VIDRIOS[config.vidrio], tint: tema.muestra[0] } } }
+    const { sound: _sonido, ...sinSonido } = look
+    const { style: _estilo, ...base } = sinSonido
+    let set: ThemeResult | undefined
+    for (const intento of [look, sinSonido, base]) {
+      try {
+        set = await $.theme.set(intento)
+        break
+      } catch (err) {
+        if (intento === base) throw err
+        $.ui.log(`themes: ${id} rechazado (${'sound' in intento ? 'sonido' : 'estilo'}): ${String(err)}`, { to: 'debug' })
+      }
+    }
+    if (set !== undefined && !set.isDrawn) motivo = set.reason
   }
   if (avisar) $.ui.status(motivo === undefined ? undefined : TEXTOS[i].sinDibujo(textoTema(i, id)?.nombre ?? id, motivo))
   await $.store.set(`s:${await $.session.id()}`, { tema: id, t: await $.clock.now() })
