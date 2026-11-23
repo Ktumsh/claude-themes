@@ -110,9 +110,16 @@ async function reconciliar($: EngineInterface) {
   } catch {}
 }
 
-const abrirPanel = async ($: EngineInterface, i: Idioma, focus = true) => {
+async function abrirPanel($: EngineInterface, i: Idioma, focus = true) {
+  const base = { id: PANEL, title: TEXTOS[i].panel, closeOnEscape: true, ...(focus ? { focus } : {}) } as const
   const fondo = TEMAS[await read($, actual)]?.panel
-  return $.ui.open({ id: PANEL, title: TEXTOS[i].panel, closeOnEscape: true, ...(focus ? { focus } : {}), ...(fondo === undefined ? {} : { backgroundColor: fondo }) })
+  if (fondo === undefined) return $.ui.open(base)
+  try {
+    return await $.ui.open({ ...base, backgroundColor: fondo })
+  } catch (err) {
+    $.ui.log(`themes: ui.open con backgroundColor rechazado: ${String(err)}`, { to: 'debug' })
+    return $.ui.open(base)
+  }
 }
 
 async function idiomaEfectivo($: EngineInterface, opcion: unknown): Promise<Idioma> {
@@ -142,7 +149,7 @@ async function aplicar($: EngineInterface, id: string, i: Idioma, avisar = false
   await $.store.set(`s:${await $.session.id()}`, { tema: id, t: await $.clock.now() })
   await $.store.set('ultimo', id)
   await update($, actual, () => id)
-  if ((await $.ui.panes()).some(p => p.id === PANEL)) await abrirPanel($, i, false)
+  if ((await $.ui.panes()).some(p => p.id === PANEL)) await abrirPanel($, i, false).catch(() => undefined)
   const nombre = textoTema(i, id)?.nombre ?? TEXTOS[i].original.nombre
   return avisar && motivo !== undefined ? TEXTOS[i].sinDibujo(nombre, motivo) : TEXTOS[i].sesion(nombre)
 }
@@ -299,7 +306,7 @@ export const register: Register = (on, options) => {
       gap: 1,
       children: [
         ...(e.props.modes.length > 0 ? [Text({ dimColor: true, children: [e.props.modes.join(' & ')] })] : []),
-        Button({ key: 'abrir', label: nombre, plain: true, dimColor: true, onPress: () => void abrirPanel($, i) }),
+        Button({ key: 'abrir', label: nombre, plain: true, dimColor: true, onPress: () => {} }),
       ],
     })
   })
@@ -428,6 +435,11 @@ export const register: Register = (on, options) => {
     if (e.element === 'sel-ant' || e.element === 'sel-sig') {
       const paginas = Math.ceil(idsSelector().length / POR_PAGINA)
       await update($, pagina, p => (p + (e.element === 'sel-sig' ? 1 : paginas - 1)) % paginas)
+      return { element: e.element }
+    }
+    if (e.element === 'abrir') {
+      if ((await $.ui.panes()).some(p => p.id === PANEL && p.isShown)) await $.ui.close({ id: PANEL })
+      else await abrirPanel($, await idioma($, options.language))
       return { element: e.element }
     }
     if (e.element === 'sel-cerrar' || e.element === 'sel-ajustes') {
