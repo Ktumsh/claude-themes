@@ -412,7 +412,8 @@ export const register: Register = (on, options) => {
       ],
     })
 
-    return Box({ flexDirection: 'column', gap: 'sm', children: [galeria, panelAjustes] })
+    const fondo = TEMAS[id]?.panel
+    return Box({ key: 'fondo', flexDirection: 'column', gap: 'sm', minHeight: '100%', ...(fondo === undefined ? {} : { backgroundColor: fondo, padding: 'sm' }), children: [galeria, panelAjustes] })
   })
 
   on('ui.press', async ($, e, next) => {
