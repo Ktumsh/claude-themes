@@ -13,7 +13,8 @@ async function fondo($: Motor) {
   return String((svg as { props?: { source?: string } } | undefined)?.props?.source ?? '')
 }
 
-async function iniciar($: Motor, on: On) {
+async function iniciar($: Motor, on: On, antes = () => {}) {
+  antes()
   mock.store(on, { ajustes: { tema: 'nevada' } })
   const reloj = mock.clock(on, { now: 1_000 })
   on('command.register', () => ({ value: { command: 'tema' } }))
@@ -31,6 +32,20 @@ test('un error dentro de un subagente no lanza el rayo; uno del loop principal s
   expect(await fondo($)).not.toContain('@keyframes ab{')
   await $.tool.call({ tool: 'Bash', command: 'false' } as never)
   expect(await fondo($)).toContain('@keyframes ab{')
+})
+
+test('Clawd sigue trabajando mientras quede un subagente en segundo plano', async ($, on) => {
+  await iniciar($, on, () => {
+    on('agent.spawn', () => ({ model: 'm', agentId: 'bg' }))
+    on('turn.start', (_, e) => ({ turnId: e.turnId }))
+    on('turn.complete', () => ({ text: '' }))
+  })
+  await $.turn.start({ text: 'x', turnId: 't' } as never)
+  await $.agent.spawn({ tool_use_id: 'u', prompt: 'x' } as never)
+  await $.turn.complete({ reason: 'answer' } as never)
+  expect(await fondo($)).toContain('class="kt"')
+  await $.turn.complete({ reason: 'answer', agentId: 'bg' } as never)
+  expect(await fondo($)).not.toContain('class="kt"')
 })
 
 test('la escena reacciona a la espera, a la inactividad y a los subagentes', () => {

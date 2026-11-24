@@ -98,7 +98,16 @@ function programarInactivo($: EngineInterface) {
 const esperas = new Set<string>()
 const pedidas = new Set<string>()
 const activos = new Set<string>()
-const contar = ($: EngineInterface) => cambiar($, { ayudantes: Math.min(3, activos.size) })
+let enTurno = false
+
+// Clawd trabaja mientras corre el turno principal o queda un subagente en segundo plano.
+async function contar($: EngineInterface, extra: Cambios = {}) {
+  const trabajando = enTurno || activos.size > 0
+  const antes = (await leer($)).trabajando
+  await cambiar($, { ...extra, ayudantes: Math.min(3, activos.size), trabajando, ...(trabajando ? { inactivo: false } : {}) })
+  if (trabajando) dormir?.cancel()
+  else if (antes) programarInactivo($)
+}
 const VIVOS: readonly string[] = ['pending', 'running', 'waiting']
 
 async function reconciliar($: EngineInterface) {
@@ -216,10 +225,18 @@ export const register: Register = (on, options) => {
 
   on('prompt.submit', async ($, e, next) => {
     await update($, eligiendo, () => false)
-    dormir?.cancel()
     esperas.clear()
     pedidas.clear()
-    await cambiar($, { trabajando: true, inactivo: false, espera: false })
+    enTurno = true
+    await contar($, { espera: false })
+    return next(e)
+  })
+
+  on('turn.start', async ($, e, next) => {
+    if (e.agentId === undefined && !enTurno) {
+      enTurno = true
+      await contar($)
+    }
     return next(e)
   })
 
@@ -230,9 +247,9 @@ export const register: Register = (on, options) => {
     }
     esperas.clear()
     pedidas.clear()
-    await cambiar($, { ...(await medida($)), trabajando: false, espera: false, evento: 'fugaz' })
+    enTurno = false
+    await contar($, { ...(await medida($)), espera: false, evento: 'fugaz' })
     programarApagado($)
-    programarInactivo($)
     return next(e)
   })
 
