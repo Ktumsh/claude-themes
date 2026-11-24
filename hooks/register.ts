@@ -100,9 +100,9 @@ const pedidas = new Set<string>()
 const activos = new Set<string>()
 let enTurno = false
 
-// Clawd trabaja mientras corre el turno principal o queda un subagente en segundo plano.
+// Clawd trabaja con el turno principal; cada subagente vivo es un ayudante.
 async function contar($: EngineInterface, extra: Cambios = {}) {
-  const trabajando = enTurno || activos.size > 0
+  const trabajando = enTurno
   const antes = (await leer($)).trabajando
   await cambiar($, { ...extra, ayudantes: Math.min(3, activos.size), trabajando, ...(trabajando ? { inactivo: false } : {}) })
   if (trabajando) dormir?.cancel()

@@ -77,7 +77,7 @@ const CICLOS: [string, number, number?][] = [['kw1', 0.5], ['kw2', 0.5, 0.25], [
 export const fasesClawd = (ahoraMs: number) => CICLOS.map(([c, ciclo, extra]) => `svg .${c}{animation-delay:${enFase(ahoraMs, ciclo, extra)}}`).join('')
 
 export const CHISPAS_K = [[-26, -18], [-12, -30], [6, -34], [22, -24], [30, -8]] as const
-export const CSS_AYUDA = `.kay{animation:kay 1.6s ease-in-out infinite alternate}@keyframes kay{from{transform:translateY(0)}to{transform:translateY(-4px)}}`
+export const CSS_AYUDA = `.kay{animation:kay 1.6s ease-in-out infinite}@keyframes kay{0%,100%{transform:none}18%{transform:scale(1.06,.9)}40%{transform:translateY(-7px) rotate(-6deg) scale(.97,1.04)}58%{transform:translateY(-1px) rotate(-8deg)}72%{transform:scale(1.05,.92)}86%{transform:translateY(-2px)}}`
 export const GLOBO = `<g transform="translate(-6 -6)"><path d="M0 0h7v3H5v1H4V3H0z" fill="#e9eefb" fill-opacity=".9"/><path d="M1 1h1v1H1zm2 0h1v1H3zm2 0h1v1H5z" class="kb3" fill="#3a4466"/></g>`
 
 export const CSS_TROPIEZO =

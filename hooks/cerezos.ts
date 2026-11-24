@@ -475,7 +475,7 @@ const BARCA = (() => {
 
 const KU = 3.2
 const KUA = 2.3
-const CSS_AYUDA = `.kay{animation:kay 1.6s ease-in-out infinite alternate}@keyframes kay{from{transform:translateY(0)}to{transform:translateY(-4px)}}`
+const CSS_AYUDA = `.kay{animation:kay 1.6s ease-in-out infinite}@keyframes kay{0%,100%{transform:none}18%{transform:scale(1.06,.9)}40%{transform:translateY(-7px) rotate(-6deg) scale(.97,1.04)}58%{transform:translateY(-1px) rotate(-8deg)}72%{transform:scale(1.05,.92)}86%{transform:translateY(-2px)}}`
 
 type Suelta = { atras?: string; frente?: string; css: string; fin: number; tapa?: boolean }
 type EscenaK = {

@@ -440,7 +440,7 @@ function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: stri
     const bob = `<g class="kay" style="animation-delay:${enFase(ahoraMs, 4.8, i * 0.55)}">${escala(UA, sprite({ mira: est[0] < CASA[0] ? 1 : -1 }))}${casco}</g>`
     return figura(est, evento(bob, true))
   }).join('')
-  if (s.ayudantes > 0) reglas.push(`.kay{animation:kay 2.4s ease-in-out infinite alternate}@keyframes kay{from{transform:translateY(0)}to{transform:translateY(-2px)}}`)
+  if (s.ayudantes > 0) reglas.push(`.kay{animation:kay 1.6s ease-in-out infinite}@keyframes kay{0%,100%{transform:none}18%{transform:scale(1.06,.9)}40%{transform:translateY(-7px) rotate(-6deg) scale(.97,1.04)}58%{transform:translateY(-1px) rotate(-8deg)}72%{transform:scale(1.05,.92)}86%{transform:translateY(-2px)}}`)
 
   return `${principal}<g clip-path="url(#kcl)">${ayudantes}</g>`
 }

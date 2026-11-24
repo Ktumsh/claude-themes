@@ -34,30 +34,35 @@ test('un error dentro de un subagente no lanza el rayo; uno del loop principal s
   expect(await fondo($)).toContain('@keyframes ab{')
 })
 
-test('Clawd sigue trabajando mientras quede un subagente en segundo plano', async ($, on) => {
+test('con el turno principal terminado, el subagente en segundo plano es el ayudante y Clawd descansa', async ($, on) => {
   await iniciar($, on, () => {
     on('agent.spawn', () => ({ model: 'm', agentId: 'bg' }))
     on('turn.start', (_, e) => ({ turnId: e.turnId }))
     on('turn.complete', () => ({ text: '' }))
+    on('session.usage', () => ({ value: { context: { percent: 45 }, rateLimits: [] } as never }))
   })
   await $.turn.start({ text: 'x', turnId: 't' } as never)
   await $.agent.spawn({ tool_use_id: 'u', prompt: 'x' } as never)
-  await $.turn.complete({ reason: 'answer' } as never)
   expect(await fondo($)).toContain('class="kt"')
+  await $.turn.complete({ reason: 'answer' } as never)
+  const svg = await fondo($)
+  expect(svg).not.toContain('class="kt"')
+  expect(svg).toMatch(/kae0|class="kay"/)
   await $.turn.complete({ reason: 'answer', agentId: 'bg' } as never)
-  expect(await fondo($)).not.toContain('class="kt"')
+  expect(await fondo($)).not.toMatch(/kae0|class="kay"/)
 })
 
-test('tras recargar, la actividad de un subagente desconocido vuelve a poner a Clawd a trabajar', async ($, on) => {
+test('tras recargar, la actividad de un subagente desconocido trae de vuelta a su ayudante', async ($, on) => {
   await iniciar($, on, () => {
     on('agent.list', () => ({ value: [{ id: 'viejo', status: 'running' }] as never }))
     on('turn.complete', () => ({ text: '' }))
+    on('session.usage', () => ({ value: { context: { percent: 45 }, rateLimits: [] } as never }))
   })
-  expect(await fondo($)).not.toContain('class="kt"')
+  expect(await fondo($)).not.toMatch(/kae0|class="kay"/)
   await $.tool.call({ tool: 'Read', agentId: 'viejo' } as never)
-  expect(await fondo($)).toContain('class="kt"')
+  expect(await fondo($)).toMatch(/kae0|class="kay"/)
   await $.turn.complete({ reason: 'answer', agentId: 'viejo' } as never)
-  expect(await fondo($)).not.toContain('class="kt"')
+  expect(await fondo($)).not.toMatch(/kae0|class="kay"/)
 })
 
 test('la escena reacciona a la espera, a la inactividad y a los subagentes', () => {
