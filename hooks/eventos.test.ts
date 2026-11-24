@@ -48,6 +48,18 @@ test('Clawd sigue trabajando mientras quede un subagente en segundo plano', asyn
   expect(await fondo($)).not.toContain('class="kt"')
 })
 
+test('tras recargar, la actividad de un subagente desconocido vuelve a poner a Clawd a trabajar', async ($, on) => {
+  await iniciar($, on, () => {
+    on('agent.list', () => ({ value: [{ id: 'viejo', status: 'running' }] as never }))
+    on('turn.complete', () => ({ text: '' }))
+  })
+  expect(await fondo($)).not.toContain('class="kt"')
+  await $.tool.call({ tool: 'Read', agentId: 'viejo' } as never)
+  expect(await fondo($)).toContain('class="kt"')
+  await $.turn.complete({ reason: 'answer', agentId: 'viejo' } as never)
+  expect(await fondo($)).not.toContain('class="kt"')
+})
+
 test('la escena reacciona a la espera, a la inactividad y a los subagentes', () => {
   const t = 10_000
   const base = siguiente(ESTADO_INICIAL, 0, { contexto: 45, limite: 50 })

@@ -119,6 +119,23 @@ async function reconciliar($: EngineInterface) {
   } catch {}
 }
 
+// Tras recargar el plugin la memoria parte vacía: la actividad de un agente que no conocemos la recupera.
+let reconciliadoMs = -Infinity
+async function notar($: EngineInterface, agentId: string | undefined) {
+  if (agentId === undefined) {
+    if (!enTurno) {
+      enTurno = true
+      await contar($)
+    }
+    return
+  }
+  if (activos.has(agentId)) return
+  const ahora = await $.clock.now()
+  if (ahora - reconciliadoMs < 10_000) return
+  reconciliadoMs = ahora
+  await reconciliar($)
+}
+
 async function abrirPanel($: EngineInterface, i: Idioma, focus = true) {
   const base = { id: PANEL, title: TEXTOS[i].panel, closeOnEscape: true, ...(focus ? { focus } : {}) } as const
   const fondo = TEMAS[await read($, actual)]?.panel
@@ -216,6 +233,8 @@ export const register: Register = (on, options) => {
     await podar($)
     await cambiar($, { ...(await medida($)), idioma: i })
     programarInactivo($)
+    enTurno = (await leer($)).trabajando
+    await reconciliar($)
     $.clock.every(60_000, async () => {
       await cambiar($, await medida($))
       await reconciliar($)
@@ -233,10 +252,7 @@ export const register: Register = (on, options) => {
   })
 
   on('turn.start', async ($, e, next) => {
-    if (e.agentId === undefined && !enTurno) {
-      enTurno = true
-      await contar($)
-    }
+    await notar($, e.agentId)
     return next(e)
   })
 
@@ -281,6 +297,7 @@ export const register: Register = (on, options) => {
 
   on('tool.call', async ($, e, next) => {
     const id = e.tool_use_id ?? ''
+    await notar($, e.agentId)
     if (e.tool === 'AskUserQuestion') {
       esperas.add(id)
       await cambiar($, { espera: true })
