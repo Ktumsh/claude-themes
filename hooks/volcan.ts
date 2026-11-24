@@ -451,19 +451,27 @@ const CSS_TAREA =
   `.ktr{animation:ktr ${D_TAREA}s linear infinite}@keyframes ktr{0%,23.9%{transform:scaleY(0)}24%{transform:scaleY(.2)}31%{transform:scaleY(10.8)}34.5%{transform:scaleY(11.2)}38%{transform:scaleY(10.8)}47%{transform:scaleY(.2)}47.1%,100%{transform:scaleY(0)}}` +
   `.ktd{animation:ktd ${D_TAREA}s linear infinite}@keyframes ktd{0%,4%{opacity:1}4.1%,80.9%{opacity:0}81%,100%{opacity:1}}` +
   `.ktw{animation:ktw ${D_TAREA}s linear infinite}@keyframes ktw{0%,69%{transform:scaleY(0)}70.2%,72.4%{transform:none}73.4%{transform:translateY(16px) scaleY(0)}73.5%,100%{transform:scaleY(0)}}`
-const ESTACIONES: P[] = [[1411, 798], [1455, 798], [1497, 798]]
+// Entre Clawd y el coihue del muelle: el primero mira a la derecha y comparte tina con el segundo.
+const ESTACIONES: P[] = [[1400, 798], [1466, 798], [1528, 798]]
+const VOLTEADO = [true, false, false]
+const A_TINA = 32.5
+const TINAS_AYUDA = [ESTACIONES[0]![0] + A_TINA, ESTACIONES[2]![0] - A_TINA]
 const SALIDA_X = 1690
 const BALDE = `<g id="kbu"><path d="M-1.8 1.6Q0-.5 1.8 1.6" fill="none" stroke="#2c2f35" stroke-width=".28"/><path d="M-2 1.4h4l-.4 3.4h-3.2z" fill="#5d626b"/><path d="M-2 1.4h4v.5h-4z" fill="#8a909a"/><path d="M-1.8 3.2h3.6v.3h-3.6z" fill="#454950"/></g>`
 // Muelle del pueblo sobre pilotes con su reflejo, la tina de agua y el balde en reposo sobre las tablas.
+const TINA_PIEZAS = '<path d="M1276 784Q1273.6 791 1277.4 798h25.2Q1306.4 791 1304 784Z" fill="#3a271d"/><path d="M1278 785.2Q1276.4 791 1279 797h3.2Q1280 791 1281.2 785.2Z" fill="#57402f" fill-opacity=".6"/><path d="M1275.2 787.6h29.6v1.3h-29.6ZM1276 793.8h28v1.3h-28Z" fill="#20150f"/><path d="M1276 784h28v1.1h-28Z" fill="#6a4a35"/>'
 const MUELLE = (() => {
   const pilotes = [1206, 1259, 1327, 1392, 1466, 1538, 1612]
-  return `<path d="${pilotes.map(x => `M${x} 831h5v17h-5Z`).join('')}" fill="url(#ceniza)"/><path d="${pilotes.map(x => `M${x} 806h5v25h-5Z`).join('')}" fill="#120c10"/><path d="M1201 798H1700v9H1201Z" fill="#1d1519"/><path d="M1201 797.4H1700v1.8H1201Z" fill="#46322d"/><path d="M1276 784Q1273.6 791 1277.4 798h25.2Q1306.4 791 1304 784Z" fill="#3a271d"/><path d="M1278 785.2Q1276.4 791 1279 797h3.2Q1280 791 1281.2 785.2Z" fill="#57402f" fill-opacity=".6"/><path d="M1275.2 787.6h29.6v1.3h-29.6ZM1276 793.8h28v1.3h-28Z" fill="#20150f"/><path d="M1276 784h28v1.1h-28Z" fill="#6a4a35"/>`
+  return `<path d="${pilotes.map(x => `M${x} 831h5v17h-5Z`).join('')}" fill="url(#ceniza)"/><path d="${pilotes.map(x => `M${x} 806h5v25h-5Z`).join('')}" fill="#120c10"/><path d="M1201 798H1700v9H1201Z" fill="#1d1519"/><path d="M1201 797.4H1700v1.8H1201Z" fill="#46322d"/>${TINA_PIEZAS}${TINAS_AYUDA.map(x => `<g transform="translate(${x} 798)scale(.65)translate(-1290-798)">${TINA_PIEZAS}</g>`).join('')}`
 })()
-// Cada ayudante baja su balde por el frente del muelle hasta el agua y lo sube, a su propio ritmo.
-const D_AYUDA = 6
+// Ciclo del ayudante en su puesto: baja el balde al agua, lo iza a tirones, da un paso hacia la tina, lo vacía y vuelve.
+const D_AYUDA = 8
 const CSS_AYUDA_BALDE =
-  `.kab{animation:kab ${D_AYUDA}s ease-in-out infinite}@keyframes kab{0%,12%{transform:translate(-1px,0)}45%{transform:translate(-1px,14px)}50%{transform:translate(-1px,14.4px)}55%{transform:translate(-1px,14px)}88%,100%{transform:translate(-1px,0)}}` +
-  `.kar{animation:kar ${D_AYUDA}s ease-in-out infinite}@keyframes kar{0%,12%{transform:scaleY(.2)}45%{transform:scaleY(14.2)}50%{transform:scaleY(14.6)}55%{transform:scaleY(14.2)}88%,100%{transform:scaleY(.2)}}`
+  `.kh{animation:kh ${D_AYUDA}s linear infinite}@keyframes kh{0%,26%{transform:none}28%{transform:translateY(1px)}31%{transform:none}33%{transform:translateY(1px)}36%,48%{transform:none}51%,66%{transform:translateX(-3px)}69%,100%{transform:none}}` +
+  `.khq,.khm{animation:khq ${D_AYUDA}s steps(1) infinite}.khm{animation-name:khm}@keyframes khq{0%{opacity:1}48%{opacity:0}51%{opacity:1}66%{opacity:0}69%{opacity:1}}@keyframes khm{0%{opacity:0}48%{opacity:1}51%{opacity:0}66%{opacity:1}69%{opacity:0}}` +
+  `.khb{animation:khb ${D_AYUDA}s linear infinite}@keyframes khb{0%,6%{transform:none}7%{transform:translate(-1px,0)}20%{transform:translate(-1px,13.6px)}23%{transform:translate(-1px,14px)}26%{transform:translate(-1px,13.6px)}38%{transform:translate(-1px,0)}39%,52%{transform:none}55%{transform:translate(-4px,-5px) rotate(-30deg)}58%,64%{transform:translate(-4px,-5px) rotate(-100deg)}68%,100%{transform:none}}` +
+  `.khr{animation:khr ${D_AYUDA}s linear infinite}@keyframes khr{0%,6.9%{transform:scaleY(0)}7%{transform:scaleY(.2)}20%{transform:scaleY(13.8)}23%{transform:scaleY(14.2)}26%{transform:scaleY(13.8)}38%{transform:scaleY(.2)}38.1%,100%{transform:scaleY(0)}}` +
+  `.khw{animation:khw ${D_AYUDA}s linear infinite}@keyframes khw{0%,57%{transform:scaleY(0)}58.2%,63%{transform:none}64.5%{transform:translateY(9px) scaleY(0)}64.6%,100%{transform:scaleY(0)}}`
 const enMano = '<g transform="translate(1 5.2)"><use href="#kbu"/></g>'
 
 function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: string[]) {
@@ -518,9 +526,11 @@ function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: stri
       reglas.push(p.css)
       return figura(sale ? fuera : est, `${escala(UA, sombra())}${evento(escala(UA, sprite({ anda: p.restante, mira: sale ? 1 : -1 }) + enMano), true)}`, entra ? `kae${i}` : `kas${i}`)
     }
-    const fase = `style="animation-delay:${enFase(ahoraMs, D_AYUDA, i * 2.1)}"`
-    const faena = `<g transform="translate(-.11 5)"><rect class="kar" ${fase} width=".22" height="1" fill="#a8977c" transform="scale(1 0)"/></g><g transform="translate(1 5.2)"><g class="kab" ${fase}><use href="#kbu"/></g></g>`
-    return figura(est, `${escala(UA, sombra())}${evento(escala(UA, sprite({ mira: -1 }) + faena), true)}`)
+    const fase = `style="animation-delay:${enFase(ahoraMs, D_AYUDA, (i * D_AYUDA) / 3)}"`
+    const cuerpo = `<g class="khq" ${fase}><use href="#k1"/></g><g class="khm" ${fase}><use class="kw1" href="#k1"/><use class="kw2" href="#k2" opacity="0"/></g><use href="#kb"/><use href="#ko" x="-1"/><g transform="translate(-.11 5)"><rect class="khr" ${fase} width=".22" height="1" fill="#a8977c" transform="scale(1 0)"/></g><g transform="translate(1 5.2)"><g class="khb" ${fase}><use href="#kbu"/></g></g>`
+    const lado = VOLTEADO[i] ? 1 : -1
+    const riego = `<g transform="translate(${est[0] + lado * A_TINA - 0.95} ${est[1] - 19})"><rect class="khw" ${fase} width="1.9" height="9" rx=".95" fill="#8fa6bb" fill-opacity=".7" transform="scale(1 0)"/></g>`
+    return `${riego}<g transform="translate(${est[0]} ${est[1]})${VOLTEADO[i] ? 'scale(-1 1)' : ''}"><g class="kh" ${fase}>${escala(UA, sombra())}${evento(escala(UA, cuerpo), true)}</g></g>`
   }).join('')
   if (s.ayudantes > 0) reglas.push(CSS_AYUDA_BALDE)
 
