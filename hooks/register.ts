@@ -233,7 +233,8 @@ export const register: Register = (on, options) => {
     await podar($)
     await cambiar($, { ...(await medida($)), idioma: i })
     programarInactivo($)
-    enTurno = (await leer($)).trabajando
+    // El estado guardado no dice si el turno principal sigue: su próxima actividad lo vuelve a marcar.
+    enTurno = false
     await reconciliar($)
     $.clock.every(60_000, async () => {
       await cambiar($, await medida($))

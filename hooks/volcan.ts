@@ -1,4 +1,4 @@
-import { CHISPAS_K, CLAWD_CSS, CLAWD_DEFS, CSS_AYUDA, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, CSS_TROPIEZO, DEFS_FIESTA, DEFS_SUENO, enFase, escala, faseAlParar, figura, GLOBO, paseo, recorrido, retrasoTarea, sombra, sprite, zetas } from './clawd.ts'
+import { CHISPAS_K, CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, CSS_TROPIEZO, DEFS_FIESTA, DEFS_SUENO, enFase, escala, faseAlParar, figura, GLOBO, paseo, recorrido, retrasoTarea, sombra, sprite, zetas } from './clawd.ts'
 import { azar, ease, enCurso, enTarea, esquina, etiquetas, EVENTO_MS, eventoVigente, mezcla, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, TRANS_MS, unidad, unionItems, type Estado } from './comun.ts'
 
 const { r, n } = azar(41)
@@ -459,6 +459,11 @@ const MUELLE = (() => {
   const pilotes = [1206, 1259, 1327, 1392, 1466, 1538, 1612]
   return `<path d="${pilotes.map(x => `M${x} 831h5v17h-5Z`).join('')}" fill="url(#ceniza)"/><path d="${pilotes.map(x => `M${x} 806h5v25h-5Z`).join('')}" fill="#120c10"/><path d="M1201 798H1700v9H1201Z" fill="#1d1519"/><path d="M1201 797.4H1700v1.8H1201Z" fill="#46322d"/><path d="M1276 784Q1273.6 791 1277.4 798h25.2Q1306.4 791 1304 784Z" fill="#3a271d"/><path d="M1278 785.2Q1276.4 791 1279 797h3.2Q1280 791 1281.2 785.2Z" fill="#57402f" fill-opacity=".6"/><path d="M1275.2 787.6h29.6v1.3h-29.6ZM1276 793.8h28v1.3h-28Z" fill="#20150f"/><path d="M1276 784h28v1.1h-28Z" fill="#6a4a35"/>`
 })()
+// Cada ayudante baja su balde por el frente del muelle hasta el agua y lo sube, a su propio ritmo.
+const D_AYUDA = 6
+const CSS_AYUDA_BALDE =
+  `.kab{animation:kab ${D_AYUDA}s ease-in-out infinite}@keyframes kab{0%,12%{transform:translate(-1px,0)}45%{transform:translate(-1px,14px)}50%{transform:translate(-1px,14.4px)}55%{transform:translate(-1px,14px)}88%,100%{transform:translate(-1px,0)}}` +
+  `.kar{animation:kar ${D_AYUDA}s ease-in-out infinite}@keyframes kar{0%,12%{transform:scaleY(.2)}45%{transform:scaleY(14.2)}50%{transform:scaleY(14.6)}55%{transform:scaleY(14.2)}88%,100%{transform:scaleY(.2)}}`
 const enMano = '<g transform="translate(1 5.2)"><use href="#kbu"/></g>'
 
 function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: string[]) {
@@ -513,10 +518,11 @@ function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: stri
       reglas.push(p.css)
       return figura(sale ? fuera : est, `${escala(UA, sombra())}${evento(escala(UA, sprite({ anda: p.restante, mira: sale ? 1 : -1 }) + enMano), true)}`, entra ? `kae${i}` : `kas${i}`)
     }
-    const bob = `<g class="kay" style="animation-delay:${enFase(ahoraMs, 3.2, i * 0.55)}">${escala(UA, sprite({ mira: -1 }) + enMano)}</g>`
-    return figura(est, `${escala(UA, sombra())}${evento(bob, true)}`)
+    const fase = `style="animation-delay:${enFase(ahoraMs, D_AYUDA, i * 2.1)}"`
+    const faena = `<g transform="translate(-.11 5)"><rect class="kar" ${fase} width=".22" height="1" fill="#a8977c" transform="scale(1 0)"/></g><g transform="translate(1 5.2)"><g class="kab" ${fase}><use href="#kbu"/></g></g>`
+    return figura(est, `${escala(UA, sombra())}${evento(escala(UA, sprite({ mira: -1 }) + faena), true)}`)
   }).join('')
-  if (s.ayudantes > 0) reglas.push(CSS_AYUDA)
+  if (s.ayudantes > 0) reglas.push(CSS_AYUDA_BALDE)
 
   return `${MUELLE}${balde}${ayudantes}${principal}`
 }
