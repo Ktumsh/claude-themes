@@ -412,7 +412,7 @@ const CSS_TAREA =
   TAREA.css +
   `.ktg{animation:ktg ${D_TAREA}s ease-in-out infinite}@keyframes ktg{0%,16%{transform:none}22%{transform:rotate(2.5deg)}26%,48%{transform:rotate(1.5deg)}54%{transform:rotate(-2deg)}58%{transform:rotate(-1.2deg)}64%,100%{transform:none}}`
 // En el salar detrás de Clawd y a la derecha del tubo: pies sobre su cabeza, fuera del letrero y de la columna del chat.
-const ESTACIONES: P[] = [[334, 757], [369, 735], [318, 731]]
+const ESTACIONES: P[] = [[346, 757], [378, 735], [332, 731]]
 const ENTRADA = (y: number): P => [-60, y]
 // Ciclo del ayudante: baja el catalejo que lleva en vertical, lo lleva al ojo apuntando al cielo como el telescopio, sigue el objeto, lo corrige y lo vuelve a parar.
 const D_AYUDA = 8
