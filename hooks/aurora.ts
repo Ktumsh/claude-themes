@@ -1,5 +1,5 @@
-import { CHISPAS_K, CLAWD_CSS, CLAWD_DEFS, CSS_AYUDA, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, CSS_TROPIEZO, DEFS_FIESTA, DEFS_SUENO, enFase, escala, faseAlParar, figura, paseo, recorrido, retrasoTarea, sombra, sprite, zetas } from './clawd.ts'
-import { azar, enCurso, enTarea, esquina, etiquetas, eventoVigente, mezcla, muestreada, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, unidad, type Estado } from './comun.ts'
+import { CHISPAS_K, CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, CSS_TROPIEZO, DEFS_FIESTA, DEFS_SUENO, enFase, escala, faseAlParar, figura, paseo, recorrido, retrasoTarea, sombra, sprite, zetas } from './clawd.ts'
+import { azar, enCurso, enTarea, esquina, etiquetas, eventoVigente, mezcla, muestreada, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, transcurrido, unidad, type Estado } from './comun.ts'
 
 const { r, n } = azar(79)
 
@@ -630,7 +630,7 @@ const humoOpaco = (e: number) => clamp(e * 1.25) ** 0.8
 // ---------- Clawd: parte leña junto a la cabaña ----------
 
 const U = 3.2
-const UA = 2.3
+const UA = 1.7
 const CASA: P = [CX + 60, Y0 + 22]
 const PILA: P = [CX - 56, Y0 + 12]
 const CORTE: P = [CX + 12, Y0 + 26]
@@ -648,8 +648,41 @@ const CSS_TAREA =
   kf('kta', '0%,26.4%{opacity:1}26.5%,51.9%{opacity:0}52%,100%{opacity:1}') +
   kf('kth', '0%,26.4%{opacity:0}26.5%,51.9%{opacity:1}52%,100%{opacity:0}') +
   kf('kti', '0%,28%{transform:rotate(-40deg)}31%,37%,43%{transform:rotate(35deg);animation-timing-function:cubic-bezier(.6,0,1,.6)}34%,40%,46%{transform:rotate(-95deg);animation-timing-function:ease-out}50%,100%{transform:rotate(-40deg)}')
-const ESTACIONES: P[] = [[CX + 98, Y0 + 9], [CX + 4, Y0 + 4], [CX - 24, Y0 + 7]]
+const ESTACIONES: P[] = [[1392, 664], [1300, 671], [1206, 666]]
+const VOLTEADO = [false, false, true]
 const SALIDA_X = 1690
+// Ciclo del ayudante, en la ladera tras la cabaña: lanza su tronco a su montón, escarba la nieve a sus pies y desentierra otro.
+const D_AYUDA = 7
+const PASO = -3
+const MONTON_X = -24
+const GROSOR = 2 * UA
+const FAENA = recorrido('kh', [[0, 0, 0, -1], [0.12, 0, 0, -1], [0.16, PASO, 0, -1], [0.28, PASO, 0, -1], [0.33, 0, 0, -1], [0.35, 0, 0, 0], [0.54, 0, 0, 0], [0.56, 0, 0, -1], [1, 0, 0, -1]], D_AYUDA)
+const VUELO = (() => {
+  const [dx, dy] = [(MONTON_X - PASO) / UA, (1 - 2.5 * GROSOR) / UA + 11]
+  const fin = 18
+  const alto = 7
+  const arco = [0, 1, 2, 3, 4].map(j => {
+    const u = j / 4
+    return `${(12 + (fin - 12) * u).toFixed(1)}%{transform:translate(${(u * dx).toFixed(2)}px,${(u * dy - 4 * alto * u * (1 - u)).toFixed(2)}px) rotate(${(-360 * u).toFixed(0)}deg)}`
+  }).join('')
+  return `.kha{animation:kha ${D_AYUDA}s linear infinite}@keyframes kha{0%,11%{opacity:1;transform:none}${arco}${fin + 2}%{opacity:0;transform:translate(${dx.toFixed(2)}px,${dy.toFixed(2)}px) rotate(-360deg)}${fin + 2.1}%,52%{opacity:0;transform:none}52.1%,100%{opacity:1;transform:none}}`
+})()
+const chispa = (cls: string, a: number[], d: string) =>
+  `.${cls}{animation:${cls} ${D_AYUDA}s linear infinite}@keyframes ${cls}{0%,${a[0]! - 0.1}%{opacity:0;transform:none}${a.map((t, k) => `${t}%{opacity:.9;transform:none}${t + 3}%{opacity:0;transform:${d}}${t + 3.1}%${k + 1 < a.length ? `,${a[k + 1]! - 0.1}%` : ',100%'}{opacity:0;transform:none}`).join('')}}`
+const CSS_AYUDA =
+  FAENA.css +
+  VUELO +
+  `.khc{animation:khc ${D_AYUDA}s ease-in-out infinite}@keyframes khc{0%,8%{transform:none}10.5%{transform:scale(1.06,.88)}12.5%{transform:translateY(-1.5px) scale(.97,1.05)}16%,34%{transform:none}36%,40%,44%{transform:scale(1.04,.9)}38%,42%,46%{transform:none}47.5%{transform:scale(1.06,.88)}50.5%{transform:translateY(-1px) scale(.98,1.03)}53%,100%{transform:none}}` +
+  `.khd{animation:khd ${D_AYUDA}s linear infinite}@keyframes khd{0%,45.9%{opacity:0;transform:translate(0,14px)}46%{opacity:1;transform:translate(0,14px)}48.5%{transform:translate(0,11.8px)}50.5%{transform:translate(0,5px)}52%{opacity:1;transform:none}52.1%,100%{opacity:0;transform:none}}` +
+  chispa('khs', [36, 40, 44], 'translate(6px,-5px)') +
+  chispa('khu', [38, 42], 'translate(-5px,-4.5px)')
+const PALADA = (x: number, cls: string, fase: string) => `<g class="${cls}" ${fase} opacity="0"><ellipse cx="${x}" cy="10.4" rx="1.2" ry=".85" fill="#e6f4f6"/><ellipse cx="${x + 1.8}" cy="9.8" rx=".9" ry=".65" fill="#e6f4f6"/></g>`
+// Montón propio de cada puesto; el tronco de arriba coincide con donde cae el que lanza el ayudante.
+const MONTON_HTML = (() => {
+  const log = (x: number, y: number) => `<use href="#kt" transform="translate(${f1(MONTON_X + x - 4.5 * UA)} ${f1(1 + y * GROSOR)})scale(${UA})"/>`
+  const testa = (x: number, y: number) => `<ellipse cx="${f1(MONTON_X + x)}" cy="${f1(1 + y * GROSOR)}" rx=".8" ry="${f1(GROSOR / 2)}" fill="#b08a62"/>`
+  return `<ellipse cx="${MONTON_X}" cy="1.2" rx="${f1(8.5 * UA)}" ry="1.8" fill="#06141c59"/>${log(-2.9 * UA, -2)}${testa(-8.4 * UA, -1.5)}${log(0.8 * UA, -1)}${testa(6.3 * UA, -0.5)}<path d="M${f1(MONTON_X + 2.4 * UA)} ${f1(1 - GROSOR)}c1-.5 3-.5 ${f1(3.9 * UA - 2.4 * UA)} 0Z" fill="#dff1f2"/>${log(0, -3)}`
+})()
 const HACHA = `<path d="M-.35 0h.7v-6.6h-.7z" fill="#7a5434"/><path d="M-.35-5.2h-2.3l-.5.8v1.5l.5.5h.6l.2-.9h1.5z" fill="#aeb8c2"/><path d="M-3.15-4.4v1.5l.5.5h.3v-2.8z" fill="#e6eef4"/>`
 // Tocón con su rodaja, el hacha clavada mientras descansa y las dos mitades que caen al partirla.
 const TOCON_HTML = (tarea: boolean) => {
@@ -706,16 +739,26 @@ function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: stri
     if (!entra && !sale && i >= s.ayudantes) return ''
     const p = entra ? paseo(`kae${i}`, fuera, est, s.ayudantesMs, ahoraMs, i * 0.6) : sale ? paseo(`kas${i}`, est, fuera, s.ayudantesMs, ahoraMs, i * 0.3) : null
     if (sale && !p?.vivo) return ''
+    // El montón se funde al llegar el ayudante y al irse: [inicio, fin] del fundido en ms desde ayudantesMs.
+    const [f0, f1_] = sale ? [i * 300, i * 300 + 1500] : [(i * 0.6 + (p?.dur ?? 0)) * 1000 - 1200, (i * 0.6 + (p?.dur ?? 0)) * 1000]
+    const t = transcurrido(s.ayudantesMs, ahoraMs)
+    const funde = (sale || entra) && t < f1_
+    if (funde) reglas.push(`.khp${i}{animation:khp${i} ${Math.round(f1_)}ms linear -${Math.round(t)}ms 1 both}@keyframes khp${i}{0%,${((Math.max(0, f0) / f1_) * 100).toFixed(1)}%{opacity:${sale ? 1 : 0}}100%{opacity:${sale ? 0 : 1}}}`)
+    const monton = `<g${funde ? ` class="khp${i}"` : ''} opacity="${sale ? 0 : 1}">${MONTON_HTML}</g>`
+    const puesto = (dentro: string) => `<g transform="translate(${est[0]} ${est[1]})${VOLTEADO[i] ? 'scale(-1 1)' : ''}">${monton}${dentro}</g>`
     if (p?.vivo) {
       reglas.push(p.css)
-      return figura(sale ? fuera : est, `${escala(UA, sombra())}${evento(escala(UA, sprite({ anda: p.restante, mira: sale ? 1 : -1, carga: entra })), true)}`, entra ? `kae${i}` : `kas${i}`)
+      return puesto('') + figura(sale ? fuera : est, `${escala(UA, sombra())}${evento(escala(UA, sprite({ anda: p.restante, mira: sale ? 1 : -1, carga: entra })), true)}`, entra ? `kae${i}` : `kas${i}`)
     }
-    const bob = `<g class="kay" style="animation-delay:${enFase(ahoraMs, 3.2, i * 0.55)}">${escala(UA, sprite({ mira: -1, carga: true }))}</g>`
-    return figura(est, `${escala(UA, sombra())}${evento(bob, true)}`)
-  }).join('')
+    const fase = `style="animation-delay:${enFase(ahoraMs, D_AYUDA, (i * D_AYUDA) / 3)}"`
+    const cuerpo = `<g class="khq" ${fase}><use href="#k1"/></g><g class="khm" ${fase}><use class="kw1" href="#k1"/><use class="kw2" href="#k2" opacity="0"/></g><use href="#kb"/><g class="kho" ${fase} transform="translate(-1 0)"><use href="#ko"/></g><g class="kha" ${fase}><use href="#kt" x="4" y="-2"/></g><g clip-path="url(#khk)"><g class="khd" ${fase} opacity="0"><use href="#kt" x="4" y="-2"/></g></g>${PALADA(12, 'khs', fase)}${PALADA(4, 'khu', fase)}`
+    return puesto(`<g class="kh" ${fase}>${escala(UA, sombra())}<g class="khc" ${fase}>${evento(escala(UA, cuerpo), true)}</g></g>`)
+  })
+  const porProfundidad = ayudantes.map((h, i) => [ESTACIONES[i]![1], h] as const).sort((a, b) => a[0] - b[0]).map(([, h]) => h).join('')
   if (s.ayudantes > 0) reglas.push(CSS_AYUDA)
+  const recorte = s.ayudantes > 0 ? '<clipPath id="khk"><path d="M-30-40H40V11.8H-30Z"/></clipPath>' : ''
 
-  return `${ayudantes}${principal}${TOCON_HTML(tarea)}`
+  return [`${recorte}${porProfundidad}`, `${principal}${TOCON_HTML(tarea)}`] as const
 }
 
 export function aurora(s: Estado, ahoraMs: number): string {
@@ -812,7 +855,7 @@ export function aurora(s: Estado, ahoraMs: number): string {
   if (veloAhora !== veloAntes) reglas.push(pasada(Math.max(s.esperaMs, s.inactivoMs), ahoraMs, 1500)('xq', `opacity:${veloAntes}`))
   const cielo = veloAhora === 1 && veloAntes === 1 ? aurora_ : `<g class="xq" opacity="${veloAhora}">${aurora_}</g>`
   const fiesta = ev === 'cometa' || ev === 'envio'
-  const clawd = s.clawd ? escenaClawd(s, ahoraMs, ev, reglas) : ''
+  const [ayudantes, clawd] = s.clawd ? escenaClawd(s, ahoraMs, ev, reglas) : ['', '']
   if (s.clawd && fiesta) reglas.push(CSS_FIESTA)
   if (s.clawd && ev === 'rayo') reglas.push(CSS_TROPIEZO)
 
@@ -945,7 +988,7 @@ ${cielo}${eventoCielo}
 <g fill="#04121a">${ARBOLES[1]}</g>
 <path d="${SUELOS[2]}" fill="url(#su2)"/>${luzCresta(2, 0.2)}<g filter="url(#bg)"><path d="${RELIEVES[1]}" fill="url(#rs)"/><path d="${SOMBRAS_CER}" fill="url(#st)"/></g>
 <g filter="url(#bg)"><path d="${HUELLAS.surco}" fill="#173447" fill-opacity=".22"/></g><path d="${HUELLAS.huellas}" fill="#1a3a4d" fill-opacity=".55"/><path d="${HUELLAS.brillos}" fill="#e2f6f6" fill-opacity=".35"/>
-${luzSuelo}${cabana}${humo}${clawd}
+${ayudantes}${luzSuelo}${cabana}${humo}${clawd}
 <g fill="#04121a">${ARBOLES[2]}</g>
 <path d="${SUELOS[3]}" fill="url(#su3)"/><g filter="url(#bg)"><path d="${RELIEVES[2]}" fill="url(#rs)"/><path d="${SOMBRAS_DEL}" fill="url(#st)"/></g><g fill="#04121a">${ARBOLES[3]}</g>
 ${ev === 'rayo' ? `<rect class="rs" ${ret} y="520" width="1600" height="480" fill="url(#rsu)"/>` : ''}

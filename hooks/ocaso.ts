@@ -1,4 +1,4 @@
-import { CHISPAS_K, CLAWD_CSS, CLAWD_DEFS, CSS_AYUDA, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, DEFS_FIESTA, DEFS_SUENO, enFase, escala, faseAlParar, figura, recorrido, retrasoTarea, sombra, sprite, VELOCIDAD, zetas } from './clawd.ts'
+import { CHISPAS_K, CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, DEFS_FIESTA, DEFS_SUENO, enFase, escala, faseAlParar, figura, recorrido, retrasoTarea, sombra, sprite, VELOCIDAD, zetas } from './clawd.ts'
 import { azar, enCurso, enTarea, esquina, etiquetas, eventoVigente, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, transcurrido, unidad, unionItems, type Estado } from './comun.ts'
 
 const { r, n } = azar(83)
@@ -384,7 +384,19 @@ function vueltaDe(f: number): P[] {
   return largo(ade) <= largo(atr) ? ade : atr
 }
 
-const ESTACIONES: P[] = [[1378, 777], [1309, 785], [1347, 795]]
+const ESTACIONES: P[] = [[1308, 786], [1354, 783], [1400, 788]]
+// Ciclo del ayudante: da un paso hacia su retoño, baja el cántaro de la cabeza y lo riega, el alcorque se moja y el retoño se yergue; vuelve con el cántaro a la cabeza.
+const D_AYUDA = 7
+const A_RETONO = 24
+const FAENA = recorrido('kh', [[0, 0, 0, 0], [0.14, 0, 0, 0], [0.19, -4, 0, 0], [0.56, -4, 0, 0], [0.57, -4, 0, 2], [0.62, 0, 0, 2], [0.63, 0, 0, 0], [1, 0, 0, 0]], D_AYUDA)
+const CSS_AYUDA =
+  FAENA.css +
+  `.khc{animation:khc ${D_AYUDA}s ease-in-out infinite}@keyframes khc{0%,17%{transform:none}19.5%{transform:scale(1.05,.92)}22%{transform:scale(.98,1.03)}25%,51%{transform:none}54%{transform:scale(1.05,.92)}57%,100%{transform:none}}` +
+  `.khj{animation:khj ${D_AYUDA}s ease-in-out infinite}@keyframes khj{0%,19%{transform:none}22%{transform:translate(0,-2px)}25.5%{transform:translate(-4px,-2px) rotate(-35deg)}29%{transform:translate(-6.5px,.5px) rotate(-100deg)}36%{transform:translate(-6.5px,.3px) rotate(-106deg)}44%{transform:translate(-6.5px,.5px) rotate(-114deg)}48%{transform:translate(-4px,-2px) rotate(-35deg)}51.5%{transform:translate(0,-1.5px)}53%,100%{transform:none}}` +
+  `.khr{animation:khr ${D_AYUDA}s linear infinite}@keyframes khr{0%,29.5%{transform:scaleY(0)}31%,44%{transform:none}46.5%{transform:translateY(22px) scaleY(0)}46.6%,100%{transform:scaleY(0)}}` +
+  `.khw{animation:khw ${D_AYUDA}s ease-out infinite}@keyframes khw{0%,31%{opacity:0;transform:scale(.4,.6)}45%{opacity:.75;transform:none}60%{opacity:.6;transform:none}92%,100%{opacity:0;transform:none}}` +
+  `.khs{animation:khs ${D_AYUDA}s ease-in-out infinite}@keyframes khs{0%{transform:scale(1.02,.9)}33%{transform:scale(1.03,.88)}42%{transform:scale(.98,1.05)}48%{transform:none}100%{transform:scale(1.02,.9)}}`
+const RETONO = '<g id="khy"><ellipse cy=".4" rx="7" ry="1.7" fill="#2a1418" fill-opacity=".7"/><path d="M0 0q-1-6-6.5-7.6M0 0q-.6-7-2.2-11.6M0 0q.6-7 3-10.6M0 0q1.2-5 7-6.6M0 0q-2.4-2.6-7.2-2.4" fill="none" stroke="#66703e" stroke-width="1.2" stroke-linecap="round"/><path d="M0 0q-.3-4-.9-7" stroke="#3c4528" stroke-width="1"/></g>'
 const ENTRADA: P[] = [1700, 1680, 1660, 1640, 1610, 1580, 1550, 1520, 1490, 1460, 1430].map(H2).concat([[1406, 774]])
 const CANTARO = `<path id="kq" d="M7-5h3v1h1v1h1v2h-1v1H6v-1H5v-2h1v-1h1z" fill="#b5653a"/><path id="kqb" d="M7-5h3v.6H7zM11-3h1v2h-1z" fill="#6e331f"/>`
 const CSS_TROPIEZO =
@@ -435,7 +447,9 @@ function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: stri
     principal = figura(REPOSO, `${escala(U, sombra())}${evento(escala(U, `${patas}${respira}${globo}${s.inactivo ? zetas(-((ahoraMs - s.inactivoMs) / 1000)) : ''}`))}`)
   }
 
-  const ayudantes = ESTACIONES.map((est, i) => {
+  const retonos: [number, string][] = []
+  const quietos: [number, string][] = []
+  const caminantes = ESTACIONES.map((est, i) => {
     const entra = i >= s.ayudantesAntes && i < s.ayudantes
     const sale = i >= s.ayudantes && i < s.ayudantesAntes
     if (!entra && !sale && i >= s.ayudantes) return ''
@@ -443,14 +457,24 @@ function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: stri
     const p = entra ? ruta(`kae${i}`, camino, s.ayudantesMs, ahoraMs, i * 0.6) : sale ? ruta(`kas${i}`, camino.reverse(), s.ayudantesMs, ahoraMs, i * 0.3) : null
     if (sale && !p?.vivo) return ''
     const jarro = '<use href="#kq"/><use href="#kqb"/>'
+    const [rx, ry] = [est[0] - A_RETONO, est[1] + 1]
     if (p?.vivo) {
       reglas.push(p.css)
-      return figura(sale ? ENTRADA[0]! : est, `${escala(UA, sombra())}${evento(escala(UA, sprite({ anda: p.restante, mira: sale ? 1 : -1 }) + jarro), true)}`, entra ? `kae${i}` : `kas${i}`)
+      const caminante = figura(sale ? ENTRADA[0]! : est, `${escala(UA, sombra())}${evento(escala(UA, sprite({ anda: p.restante, mira: sale ? 1 : -1 }) + jarro), true)}`, entra ? `kae${i}` : `kas${i}`)
+      retonos.push([ry, `<g transform="translate(${rx} ${ry})"><use href="#khy"/></g>`])
+      return caminante
     }
-    const bob = `<g class="kay" style="animation-delay:${enFase(ahoraMs, 3.2, i * 0.55)}">${escala(UA, sprite({ mira: -1 }) + jarro)}</g>`
-    return figura(est, `${escala(UA, sombra())}${evento(bob, true)}`)
+    const d = enFase(ahoraMs, D_AYUDA, (i * D_AYUDA) / 3)
+    const fase = `style="animation-delay:${d}"`
+    const cuerpo = `<g class="khq" ${fase}><use href="#k1"/></g><g class="khm" ${fase}><use class="kw1" href="#k1"/><use class="kw2" href="#k2" opacity="0"/></g><use href="#kb"/><g transform="translate(-1 0)"><g class="kho" ${fase}><use href="#ko"/></g></g><g class="khj" style="transform-origin:8.5px -2.5px;animation-delay:${d}">${jarro}</g>`
+    const riego = `<g transform="translate(${rx - 0.7} ${ry - 27})"><rect class="khr" ${fase} width="1.4" height="24" rx=".7" fill="#c9d6e0" fill-opacity=".7" transform="scale(1 0)"/></g>`
+    retonos.push([ry, `<g transform="translate(${rx} ${ry})"><g class="khw" ${fase} opacity="0"><ellipse cy=".4" rx="8" ry="2.2" fill="#12070b"/><path d="M-5 .5q5-1.6 10 0" fill="none" stroke="#e8968a" stroke-opacity=".75" stroke-width=".8" stroke-linecap="round"/></g><g class="khs" ${fase}><use href="#khy"/></g></g>`])
+    quietos.push([est[1], `${riego}<g transform="translate(${est[0]} ${est[1]})"><g class="kh" ${fase}>${escala(UA, sombra())}<g class="khc" ${fase}>${evento(escala(UA, cuerpo), true)}</g></g></g>`])
+    return ''
   }).join('')
-  if (s.ayudantes > 0) reglas.push(CSS_AYUDA)
+  if (quietos.length) reglas.push(CSS_AYUDA)
+  const fila = [...retonos, ...quietos].sort((a, b) => a[0] - b[0]).map(([, h]) => h).join('')
+  const ayudantes = retonos.length ? `<defs>${RETONO}</defs>${fila}${caminantes}` : caminantes
 
   return { atras, principal, ayudantes }
 }

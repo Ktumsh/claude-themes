@@ -419,7 +419,21 @@ const CSS_TAREA = TAREA.css + `.ktc{animation:ktc ${D_TAREA}s linear infinite}@k
 const LATA = '<use href="#kfa" x="15" y="6"/>'
 const LATA_SUELO = `<g transform="translate(3.6 .2)">${LATA}</g>`
 const DEF_LATA = '<g id="kfa"><path d="M0 .8h3v3H0z" fill="#9a3a2b"/><path d="M2.2.8h.8v3h-.8z" fill="#5e2219"/><path d="M.4 0h1.7v.8h-.5v-.4H.9v.4H.4z" fill="#2f2523"/></g>'
-const ESTACIONES: P[] = [[1222, 562], [1257, 561], [1294, 560]]
+const ESTACIONES: P[] = [[1215, 562], [1253, 561], [1291, 560]]
+// Ciclo del ayudante: el farol del sendero se apaga de a poco; da un paso, alza la lata, le echa queroseno, el farol revive y vuelve.
+const D_AYUDA = 7
+const A_FAROL = 19
+const FAENA = recorrido('kh', [[0, 0, 0, 0], [0.14, 0, 0, 0], [0.2, 4, 0, 0], [0.5, 4, 0, 0], [0.56, 0, 0, 0], [1, 0, 0, 0]], D_AYUDA)
+const CSS_AYUDA =
+  FAENA.css +
+  `.khc{animation:khc ${D_AYUDA}s ease-in-out infinite}@keyframes khc{0%,19%{transform:none}21.5%{transform:scale(1.05,.92)}24%{transform:scale(.98,1.03)}27%,44%{transform:none}47%{transform:scale(1.04,.94)}50%,100%{transform:none}}` +
+  `.khb{animation:khb ${D_AYUDA}s ease-in-out infinite}@keyframes khb{0%,20%{transform:none}25%{transform:translate(-1px,-5px) rotate(30deg)}29%{transform:translate(-1.6px,-5px) rotate(85deg)}33%{transform:translate(-1.6px,-5.3px) rotate(93deg)}37%{transform:translate(-1.6px,-5px) rotate(85deg)}40%{transform:translate(-1.6px,-5.3px) rotate(95deg)}42%{transform:translate(-1.4px,-5px) rotate(80deg)}46%{transform:translate(-.6px,-2.5px) rotate(20deg)}49%,100%{transform:none}}` +
+  `.khr{animation:khr ${D_AYUDA}s linear infinite}@keyframes khr{0%,29.5%{transform:scaleY(0)}31%,40%{transform:none}42%{transform:translateY(5px) scaleY(0)}42.1%,100%{transform:scaleY(0)}}` +
+  `.khf{animation:khf ${D_AYUDA}s ease-in-out infinite}@keyframes khf{0%{opacity:.6;transform:scale(.85)}20%{opacity:.42;transform:scale(.72)}26%{opacity:.5;transform:scale(.76)}30%{opacity:.3;transform:scale(.66)}38%{opacity:.36;transform:scale(.68)}44%{opacity:.25;transform:scale(.62)}48%{opacity:1;transform:scale(1.25)}56%{opacity:.9;transform:scale(1.08)}75%{opacity:.75;transform:scale(.95)}100%{opacity:.6;transform:scale(.85)}}` +
+  `.khn{animation:khn ${D_AYUDA}s ease-in-out infinite}@keyframes khn{0%{opacity:.75}30%{opacity:.55}44%{opacity:.4}48%{opacity:1}100%{opacity:.75}}`
+const DEF_FAROL =
+  `<radialGradient id="khz"><stop offset="0" stop-color="#ffd38a" stop-opacity=".7"/><stop offset=".35" stop-color="#ffb860" stop-opacity=".22"/><stop offset="1" stop-color="#ffb860" stop-opacity="0"/></radialGradient>` +
+  `<g id="khy"><ellipse cy=".5" rx="4.6" ry="1" fill="#04080d" fill-opacity=".55"/><path d="M-2.2 0h4.4v-1.7h-4.4z" fill="#30353a"/><path d="M-1.9-5.6h3.8l-.7-1.1h-2.4z" fill="#30353a"/><path d="M-1.5-6.7q1.5-2.2 3 0" fill="none" stroke="#30353a" stroke-width=".5"/></g>`
 const ENTRADA: P[] = [[1640, 688], MUELLE, REPOSO, [1336, 558]]
 const CSS_TROPIEZO =
   `.kxr{animation:kxr 2.6s 1 both}@keyframes kxr{0%{transform:none}8%{transform:rotate(-14deg);animation-timing-function:cubic-bezier(.5,0,.9,.6)}20%{transform:translate(-4px,-20px) rotate(-82deg)}62%{transform:translate(-4px,-20px) rotate(-82deg);animation-timing-function:ease-out}76%{transform:translate(-2px,-10px) rotate(-18deg)}88%,100%{transform:none}}` +
@@ -500,6 +514,8 @@ function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: stri
     principal = figura(REPOSO, `${escala(UC, sombra() + LATA_SUELO)}${evento(escala(UC, `${patas}${respira}${globo}${s.inactivo ? zetas(-((ahoraMs - s.inactivoMs) / 1000)) : ''}`))}`)
   }
 
+  const faroles: string[] = []
+  const brillos: string[] = []
   const ayudantes = ESTACIONES.map((est, i) => {
     const entra = i >= s.ayudantesAntes && i < s.ayudantes
     const sale = i >= s.ayudantes && i < s.ayudantesAntes
@@ -507,15 +523,22 @@ function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: stri
     const camino = [...ENTRADA, est]
     const p = entra ? ruta(`kae${i}`, camino, s.ayudantesMs, ahoraMs, i * 0.9) : sale ? ruta(`kas${i}`, [...camino].reverse(), s.ayudantesMs, ahoraMs, (s.ayudantesAntes - 1 - i) * 0.8) : null
     if (sale && !p?.vivo) return ''
+    const d = enFase(ahoraMs, D_AYUDA, (i * D_AYUDA) / 3)
+    const fase = `style="animation-delay:${d}"`
+    const anima = (clase: string) => (p?.vivo ? '' : `class="${clase}" ${fase} `)
+    faroles.push(`<g transform="translate(${est[0] + A_FAROL} ${est[1] + 1})"><use href="#khy"/><path ${anima('khn')}d="M-1.5-1.7h3v-3.9h-3z" fill="#ffd98a" opacity=".75"/></g>`)
+    brillos.push(`<g transform="translate(${est[0] + A_FAROL} ${est[1] - 2.5})"><circle ${anima('khf')}r="17" fill="url(#khz)" opacity=".7"/></g>`)
     if (p?.vivo) {
       reglas.push(p.css)
       return figura(sale ? camino[0]! : est, `${escala(UA, sombra())}${evento(escala(UA, andante(p.restante - p.espera, p.espera, sale ? 1 : -1) + LATA), true)}`, entra ? `kae${i}` : `kas${i}`)
     }
-    reglas.push(CSS_RESPIRA)
-    return figura(est, `${escala(UA, sombra())}${evento(escala(UA, `<g class="kr" style="transform-origin:8.5px 10px;animation-delay:${enFase(ahoraMs, 6.4, i * 1.1)}">${sprite({ mira: 1 })}</g>${LATA}`), true)}`)
+    const cuerpo = `<g class="khq" ${fase}><use href="#k1"/></g><g class="khm" ${fase}><use class="kw1" href="#k1"/><use class="kw2" href="#k2" opacity="0"/></g><use href="#kb"/><g transform="translate(1 0)"><g class="kho" ${fase}><use href="#ko"/></g></g><g class="khb" style="transform-origin:16.5px 8.3px;animation-delay:${d}">${LATA}</g>`
+    const chorro = `<g transform="translate(${est[0] + A_FAROL - 0.35} ${est[1] - 11.3})"><rect class="khr" ${fase} width=".7" height="5.5" fill="#e8c98a" fill-opacity=".85" transform="scale(1 0)"/></g>`
+    return `${chorro}<g transform="translate(${est[0]} ${est[1]})"><g class="kh" ${fase}>${escala(UA, sombra())}<g class="khc" ${fase}>${evento(escala(UA, cuerpo), true)}</g></g></g>`
   }).join('')
-
-  return `${principal}${ayudantes}`
+  if (!faroles.length) return `${principal}${ayudantes}`
+  if (ayudantes.includes('class="kh"')) reglas.push(CSS_AYUDA)
+  return `<defs>${DEF_FAROL}</defs>${principal}${faroles.join('')}${ayudantes}${brillos.join('')}`
 }
 
 export function faro(s: Estado, ahoraMs: number): string {

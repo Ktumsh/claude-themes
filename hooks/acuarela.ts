@@ -408,7 +408,6 @@ const K_BRILLO = 3
 
 const KU = 3.2
 const KUA = 2.3
-const CSS_AYUDA = `.kay{animation:kay 1.6s ease-in-out infinite}@keyframes kay{0%,100%{transform:none}18%{transform:scale(1.06,.9)}40%{transform:translateY(-7px) rotate(-6deg) scale(.97,1.04)}58%{transform:translateY(-1px) rotate(-8deg)}72%{transform:scale(1.05,.92)}86%{transform:translateY(-2px)}}`
 
 type Suelta = { atras?: string; frente?: string; css: string; fin: number; tapa?: boolean }
 type EscenaK = {
@@ -504,9 +503,10 @@ function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: stri
       reglas.push(p.css)
       return figura(sale ? fuera : est, `${escalaK(KUA, sombra())}${evento(escalaK(KUA, sprite({ anda: p.restante, mira: sale ? -hacia : hacia }) + (entra ? k.carga : '')), true)}`, entra ? `kae${i}` : `kas${i}`)
     }
-    const bob = `<g class="kay" style="animation-delay:${enFase(ahoraMs, 3.2, i * 0.55)}">${escalaK(KUA, sprite({ mira: Math.sign(k.reposo[0] - est[0]) || hacia }) + k.carga)}</g>`
-    return figura(est, `${escalaK(KUA, sombra())}${evento(bob, true)}`)
-  }).join('')
+    const fase = `style="animation-delay:${enFase(ahoraMs, D_AYUDA, (i * D_AYUDA) / 3)}"`
+    const cuerpo = `<g class="khq" ${fase}><use href="#k1"/></g><g class="khm" ${fase}><use class="kw1" href="#k1"/><use class="kw2" href="#k2" opacity="0"/></g><use href="#kb"/><g class="kho" ${fase} transform="translate(1 0)"><use href="#ko"/></g><g class="khb" ${fase}>${k.carga}</g>`
+    return `<g transform="translate(${est[0]} ${est[1]})">${escalaK(KUA, PILA_HOJAS)}<g class="kh" ${fase}>${escalaK(KUA, sombra())}<g class="khc" ${fase}>${evento(escalaK(KUA, cuerpo), true)}</g></g>${escalaK(KUA, HOJA_TENDIDA)}</g>`
+  }).map((h, i) => [k.estaciones[i]![1], h] as const).sort((a, b) => a[0] - b[0]).map(([, h]) => h).join('')
   if (s.ayudantes > 0) reglas.push(CSS_AYUDA)
 
   return principal + ayudantes
@@ -554,12 +554,23 @@ const CLAWD_ATRIL: EscenaK = {
       fin: Math.max(d1 + 0.7, trazos.length ? 1.5 : 0),
     }
   },
-  estaciones: [[110, 752], [150, 766], [192, 748]],
+  estaciones: [[96, 750], [152, 768], [212, 750]],
   salida: -60,
   carga: '<use href="#khj"/>',
   polvo: '#c9b9a0',
 }
 const DEFS_HOJA = '<g id="khj"><path d="M3-2.4h11v2.4H3z" fill="#e8e2d0"/><path d="M5-1.8h4v1H5z" fill="#8f9ad6" fill-opacity=".7"/></g>'
+// Ciclo del ayudante: orea su hoja recién pintada, la tiende en el pasto a secar, retrocede a su pila, toma la siguiente y vuelve.
+const D_AYUDA = 6
+const hojaEn = (x: number, y: number, e = 0.55) => `<use href="#khj" transform="translate(${x} ${y})skewX(-40)scale(1 ${e})translate(-8.5 0)"/>`
+const PILA_HOJAS = hojaEn(-6, 9.57) + hojaEn(-6.6, 8.97) + hojaEn(-6.3, 8.37)
+const HOJA_TENDIDA = hojaEn(9.4, 12.6, 0.7)
+const FAENA = recorrido('kh', [[0, 0, 0, 1], [0.34, 0, 0, 1], [0.35, 0, 0, -1], [0.37, 0, 0, -1], [0.44, -6, 0, -1], [0.55, -6, 0, -1], [0.56, -6, 0, 1], [0.57, -6, 0, 1], [0.65, 0, 0, 1], [1, 0, 0, 1]], D_AYUDA)
+const enAlto = (x: number, y: number, r: number, e: number, o = 1, k = 0) => `transform:translate(${x}px,${y}px) rotate(${r}deg) skewX(${k}deg) scale(1,${e});opacity:${o}`
+const CSS_AYUDA =
+  FAENA.css +
+  `.khc{animation:khc ${D_AYUDA}s ease-in-out infinite}@keyframes khc{0%,24%{transform:none}28%,31%{transform:scale(1.06,.88)}34%,45%{transform:none}48%,50%{transform:scale(1.06,.88)}53%,100%{transform:none}}` +
+  `.khb{transform-origin:8.5px 0;animation:khb ${D_AYUDA}s ease-in-out infinite}@keyframes khb{0%,8%{${enAlto(0, 0, 0, 1)}}11%{${enAlto(0, -1.5, -14, 1)}}14%{${enAlto(0, -1.5, 12, 1)}}17%{${enAlto(0, -1.5, -12, 1)}}20%{${enAlto(0, -1.5, 10, 1)}}23%{${enAlto(0, -0.5, 0, 1)}}26%{${enAlto(1.5, 5.5, 10, 0.8, 1, -15)}}30%,33.9%{${enAlto(0.9, 12.6, 0, 0.7, 1, -40)}}34%,45.9%{${enAlto(-12.2, 8.37, 0, 0.55, 0, -40)}}46%{${enAlto(-12.2, 8.37, 0, 0.55, 1, -40)}}49%{${enAlto(-9, 5, -8, 0.7, 1, -15)}}53%,100%{${enAlto(0, 0, 0, 1)}}}`
 
 export function acuarela(s: Estado, ahoraMs: number): string {
   const etq = etiquetas(s)

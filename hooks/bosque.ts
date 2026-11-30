@@ -1,4 +1,4 @@
-import { CHISPAS_K, CLAWD_CSS, CLAWD_DEFS, CSS_AYUDA, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, CSS_TROPIEZO, DEFS_FIESTA, DEFS_SUENO, enFase, escala, faseAlParar, figura, GLOBO, paseo, recorrido, retrasoTarea, sombra, sprite, zetas } from './clawd.ts'
+import { CHISPAS_K, CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, CSS_TROPIEZO, DEFS_FIESTA, DEFS_SUENO, enFase, escala, faseAlParar, figura, GLOBO, paseo, recorrido, retrasoTarea, sombra, sprite, zetas } from './clawd.ts'
 import { azar, enCurso, enTarea, esquina, etiquetas, eventoVigente, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, transcurrido, unidad, unionItems, type Estado } from './comun.ts'
 
 const { r } = azar(101)
@@ -628,8 +628,19 @@ const CSS_TAREA =
   `.kjt{transform-origin:10.6px -4.5px;animation:kjt ${D_TAREA}s linear infinite}@keyframes kjt{0%,19%,25%,54%,60%,77%,86%,100%{transform:none}21%,23%,56%,58%,79%,84%{transform:rotate(40deg)}}`
 const DEFS_FRASCO = `<g id="kj"><path d="M-1.9-4.5h3.8V0h-3.8z" fill="#cfeee2" fill-opacity=".14"/><path d="M-1.9-4.5h.5V0h-.5zm3.3 0h.5V0h-.5zM-1.4-.45h2.8V0h-2.8z" fill="#d6f2e6" fill-opacity=".5"/><path d="M-1.1-3.8h.4v2.6h-.4z" fill="#fff" fill-opacity=".45"/></g><g id="kjl"><path d="M-2.1-5.5h4.2v1h-4.2z" fill="#8c7a4e"/><path d="M-2.1-4.8h4.2v.3h-4.2z" fill="#4e4430"/></g>`
 const FRASCO = '<use href="#kj" x="8.5"/><use href="#kjl" x="8.5"/>'
-const ESTACIONES: P[] = [[1210, 776], [1268, 771], [1380, 773]]
+const ESTACIONES: P[] = [[1414, 781], [1454, 769], [1206, 777]]
+const VOLTEADO = [false, false, true]
 const SALIDA_X = 1690
+// Ciclo del ayudante: abre el frasco y suelta su luciérnaga hacia el bosque, se acerca a otra que pasa y la atrapa.
+const D_AYUDA = 8
+const FAENA = recorrido('kh', [[0, 0, 0, -1], [0.14, 0, 0, -1], [0.16, 0, 0, 1], [0.38, 0, 0, 1], [0.4, 0, 0, -1], [0.46, 0, 0, -1], [0.54, -5, 0, -1], [0.71, -5, 0, -1], [0.72, -5, 0, 1], [0.74, -5, 0, 1], [0.82, 0, 0, 1], [0.84, 0, 0, -1], [1, 0, 0, -1]], D_AYUDA)
+const kfa = (cls: string, cuerpo: string, fn = 'linear') => `.${cls}{animation:${cls} ${D_AYUDA}s ${fn} infinite}@keyframes ${cls}{${cuerpo}}`
+const CSS_AYUDA =
+  FAENA.css +
+  kfa('khc', '0%,9%{transform:none}11%{transform:scale(1.05,.9)}13%{transform:translateY(-2px) scale(.97,1.05)}17%,61%{transform:none}64%{transform:translateY(-1.5px) scale(.97,1.04)}68%{transform:scale(1.05,.92)}71%,100%{transform:none}', 'ease-in-out') +
+  '.khl{transform-origin:10.6px -4.5px}' + kfa('khl', '0%,11%{transform:none}13%,19%{transform:rotate(40deg)}21%,61%{transform:none}63%,68%{transform:rotate(40deg)}70%,100%{transform:none}') +
+  kfa('khz', '0%,14%{opacity:1}15.5%,65.9%{opacity:0}66.5%,100%{opacity:1}') +
+  kfa('khf', '0%,13.9%{opacity:0;transform:translate(0,-28px) scale(.74)}14%{opacity:1;transform:translate(0,-28px) scale(.74)}18%{transform:translate(6px,-46px) scale(.9)}23%{transform:translate(-5px,-64px) scale(1)}28%{transform:translate(10px,-82px)}33%{transform:translate(3px,-100px)}37%{opacity:1;transform:translate(14px,-114px)}41%{opacity:0;transform:translate(8px,-128px)}41.1%,47%{opacity:0;transform:translate(-46px,-92px)}50%{opacity:1;transform:translate(-42px,-86px)}54%{transform:translate(-30px,-70px)}58%{transform:translate(-36px,-54px)}62%{transform:translate(-18px,-42px)}66%{opacity:1;transform:translate(-5px,-29px) scale(.8)}67%,100%{opacity:0;transform:translate(-5px,-28px) scale(.74)}')
 
 function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: string[]) {
   reglas.push(CLAWD_CSS)
@@ -702,12 +713,14 @@ function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: stri
       reglas.push(p.css)
       return figura(sale ? fuera : est, `${escala(UA, sombra())}${evento(escala(UA, sprite({ anda: p.restante, mira: sale ? 1 : -1 }) + FRASCO + luz), true)}`, entra ? `kae${i}` : `kas${i}`)
     }
-    const bob = `<g class="kay" style="animation-delay:${enFase(ahoraMs, 3.2, i * 0.55)}">${escala(UA, sprite({ mira: est[0] < REPOSO[0] ? 1 : -1 }) + FRASCO + luz)}</g>`
-    return figura(est, `${escala(UA, sombra())}${evento(bob, true)}`)
-  }).join('')
+    const fase = `style="animation-delay:${enFase(ahoraMs, D_AYUDA, (i * D_AYUDA) / 3)}"`
+    const cuerpo = `<g class="khq" ${fase}><use href="#k1"/></g><g class="khm" ${fase}><use class="kw1" href="#k1"/><use class="kw2" href="#k2" opacity="0"/></g><use href="#kb"/><g class="kho" ${fase} transform="translate(-1 0)"><use href="#ko"/></g><use href="#kj" x="8.5"/><g class="khz" ${fase}>${luz}</g><g class="khl" ${fase}><use href="#kjl" x="8.5"/></g>`
+    return `<g transform="translate(${est[0]} ${est[1]})${VOLTEADO[i] ? 'scale(-1 1)' : ''}"><g class="kh" ${fase}>${escala(UA, sombra())}<g class="khc" ${fase}>${evento(escala(UA, cuerpo), true)}</g></g><g class="khf" ${fase} opacity="0"><use href="#lu0"/></g></g>`
+  })
+  const porProfundidad = ayudantes.map((h, i) => [ESTACIONES[i]![1], h] as const).sort((a, b) => a[0] - b[0]).map(([, h]) => h).join('')
   if (s.ayudantes > 0) reglas.push(CSS_AYUDA)
 
-  return `${ayudantes}${principal}`
+  return `${porProfundidad}${principal}`
 }
 
 export function bosque(s: Estado, ahoraMs: number): string {

@@ -1,4 +1,4 @@
-import { CLAWD_CSS, CLAWD_DEFS, CSS_AYUDA, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, CSS_TROPIEZO, DEFS_FIESTA, DEFS_SUENO, enFase, escala, faseAlParar, figura, paseo, recorrido, retrasoTarea, sombra, sprite, zetas } from './clawd.ts'
+import { CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, CSS_TROPIEZO, DEFS_FIESTA, DEFS_SUENO, enFase, escala, faseAlParar, figura, paseo, recorrido, retrasoTarea, sombra, sprite, zetas } from './clawd.ts'
 import { azar, enCurso, enTarea, esquina, etiquetas, eventoVigente, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, unidad, type Estado } from './comun.ts'
 
 const { r, n } = azar(67)
@@ -411,8 +411,21 @@ const GIRO = -30
 const CSS_TAREA =
   TAREA.css +
   `.ktg{animation:ktg ${D_TAREA}s ease-in-out infinite}@keyframes ktg{0%,16%{transform:none}22%{transform:rotate(2.5deg)}26%,48%{transform:rotate(1.5deg)}54%{transform:rotate(-2deg)}58%{transform:rotate(-1.2deg)}64%,100%{transform:none}}`
-const ESTACIONES: P[] = [[367, 795], [298, 799], [334, 800]]
+// En el salar detrás de Clawd y a la derecha del tubo: pies sobre su cabeza, fuera del letrero y de la columna del chat.
+const ESTACIONES: P[] = [[334, 757], [369, 735], [318, 731]]
 const ENTRADA = (y: number): P => [-60, y]
+// Ciclo del ayudante: baja el catalejo que lleva en vertical, lo lleva al ojo apuntando al cielo como el telescopio, sigue el objeto, lo corrige y lo vuelve a parar.
+const D_AYUDA = 8
+const PUNTERIA = [54, 47, 62]
+const FAENA = recorrido('kh', [[0, 0, 0, 0], [0.08, 0, 0, 0], [0.09, 0, 0, -1], [0.24, 0, 0, -1], [0.3, -4, 0, -1], [0.46, -4, 0, -1], [0.52, 0, 0, -1], [0.64, 0, 0, -1], [0.65, 0, 0, 0], [1, 0, 0, 0]], D_AYUDA)
+const DE_PIE = 'translate(1px,6.2px) rotate(90deg)'
+const AL_OJO = 'translate(2.6px,3px)'
+const CSS_AYUDA =
+  FAENA.css +
+  `.khz{animation:khz ${D_AYUDA}s ease-in-out infinite}@keyframes khz{0%,15.9%{opacity:0;transform:scaleY(.1)}16%{opacity:1;transform:scaleY(.1)}20%,52%{opacity:1;transform:none}56%{opacity:1;transform:scaleY(.1)}56.1%,100%{opacity:0;transform:scaleY(.1)}}` +
+  PUNTERIA.map((a, i) => `.khs${i}{animation:khs${i} ${D_AYUDA}s ease-in-out infinite}@keyframes khs${i}{0%,12%{transform:${DE_PIE}}20%{transform:${AL_OJO} rotate(${a}deg)}38%{transform:${AL_OJO} rotate(${a - 5}deg)}41%{transform:${AL_OJO} rotate(${a + 1}deg)}50%,52%{transform:${AL_OJO} rotate(${a}deg)}60%,100%{transform:${DE_PIE}}}`).join('')
+// Catalejo de la misma familia que el refractor, con el ocular en el origen y el tubo hacia -x.
+const CATALEJO = '<path d="M-10-1h1.7v2H-10z" fill="#2a2830"/><path d="M-8.3-.8h6.7v1.6h-6.7z" fill="#d9dbe2"/><path d="M-8.3.15h6.7v.65h-6.7z" fill="#9fa3b2"/><path d="M-5.4-.8h.5v1.6h-.5z" fill="#3a3842"/><path d="M-1.6-.45H0v.9h-1.6z" fill="#55525e"/>'
 const CHISPAS_K = [[-32, -10], [-22, -26], [-6, -34], [10, -30], [22, -16]] as const
 // Refractor blanco sobre trípode: el tubo apunta al cielo hacia la izquierda y el ocular queda abajo, a la altura de los ojos de Clawd.
 const TELESCOPIO = (gira: boolean) => {
@@ -460,24 +473,26 @@ function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: stri
     principal = figura(CASA, `${escala(U, sombra())}${evento(escala(U, `${patas}${respira}${globo}${s.inactivo ? `<g transform="translate(-8 0)">${zetas(-((ahoraMs - s.inactivoMs) / 1000))}</g>` : ''}`))}`)
   }
 
-  const ayudantes = ESTACIONES.map((est, i) => {
+  const ayudantes = ESTACIONES.map((est, i): [number, string] => [est[1], (() => {
     const fuera = ENTRADA(est[1])
     const entra = i >= s.ayudantesAntes && i < s.ayudantes
     const sale = i >= s.ayudantes && i < s.ayudantesAntes
     if (!entra && !sale && i >= s.ayudantes) return ''
     const p = entra ? paseo(`kae${i}`, fuera, est, s.ayudantesMs, ahoraMs, i * 0.6) : sale ? paseo(`kas${i}`, est, fuera, s.ayudantesMs, ahoraMs, i * 0.3) : null
     if (sale && !p?.vivo) return ''
-    const mira = est[0] < PIVOTE[0] ? -1 : 1
     if (p?.vivo) {
       reglas.push(p.css)
-      return figura(sale ? fuera : est, `${escala(UA, sombra())}${evento(escala(UA, sprite({ anda: p.restante, mira: sale ? -1 : 1 })), true)}`, entra ? `kae${i}` : `kas${i}`)
+      return figura(sale ? fuera : est, `${escala(UA, sombra())}${evento(escala(UA, sprite({ anda: p.restante, mira: sale ? -1 : 1 })), true)}`, entra ? `kae${i}` : `kas${i}`) + figura(sale ? fuera : est, evento(escala(UA, `<g transform="${DE_PIE.replace(/px|deg/g, '')}">${CATALEJO}</g>`), true), entra ? `kae${i}` : `kas${i}`)
     }
-    const bob = `<g class="kay" style="animation-delay:${enFase(ahoraMs, 3.2, i * 0.55)}">${escala(UA, sprite({ mira: -mira }))}</g>`
-    return figura(est, `${escala(UA, sombra())}${evento(bob, true)}`)
-  }).join('')
+    const retraso = enFase(ahoraMs, D_AYUDA, (i * D_AYUDA) / 3)
+    const fase = `style="animation-delay:${retraso}"`
+    const cuerpo = `<g class="khq" ${fase}><use href="#k1"/></g><g class="khm" ${fase}><use class="kw1" href="#k1"/><use class="kw2" href="#k2" opacity="0"/></g><use href="#kb"/><g class="kho" ${fase}><use href="#ko"/></g>`
+    const mano = `<rect class="khz" x=".4" y="1" width="1.2" height="4.62" fill="#d77757" opacity="0" style="transform-origin:1px 5.62px;animation-delay:${retraso}"/><g class="khs${i}" ${fase} transform="${DE_PIE.replace(/px|deg/g, '')}">${CATALEJO}</g>`
+    return `<g transform="translate(${est[0]} ${est[1]})"><g class="kh" ${fase}>${escala(UA, sombra())}${evento(escala(UA, cuerpo + mano), true)}</g></g>`
+  })()]).sort((a, b) => a[0] - b[0]).map(([, h]) => h).join('')
   if (s.ayudantes > 0) reglas.push(CSS_AYUDA)
 
-  return `${TELESCOPIO(tarea)}${ayudantes}${principal}`
+  return `${ayudantes}${TELESCOPIO(tarea)}${principal}`
 }
 
 export function atacama(s: Estado, ahoraMs: number): string {

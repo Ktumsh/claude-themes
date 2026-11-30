@@ -1,4 +1,4 @@
-import { CHISPAS_K, CLAWD_CSS, CLAWD_DEFS, CSS_AYUDA, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, CSS_TROPIEZO, DEFS_FIESTA, DEFS_SUENO, enFase, escala, faseAlParar, figura, GLOBO, paseo, recorrido, retrasoTarea, sombra, sprite, zetas } from './clawd.ts'
+import { CHISPAS_K, CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, CSS_TROPIEZO, DEFS_FIESTA, DEFS_SUENO, enFase, escala, faseAlParar, figura, GLOBO, paseo, recorrido, retrasoTarea, sombra, sprite, zetas } from './clawd.ts'
 import { azar, ease, enCurso, enTarea, esquina, etiquetas, eventoVigente, mezcla, muestreada, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, TRANS_MS, transcurrido, unidad, unionItems, type Estado } from './comun.ts'
 
 const { r, n } = azar(97)
@@ -681,8 +681,26 @@ const CSS_TAREA =
   TAREA.css +
   `.ktc{animation:ktc ${D_TAREA}s linear infinite}@keyframes ktc{0%,27%{opacity:0;transform:translate(1px,7px)}31%,51.9%{opacity:1;transform:none}52%,100%{opacity:0}}` +
   `.ktv{animation:ktv ${D_TAREA}s linear infinite}@keyframes ktv{0%,52%{opacity:0;transform:translate(${BRASERO[0]}px,${BRASERO[1] - 37}px)}52.1%{opacity:1}56%{transform:translate(1306px,738px) rotate(-40deg)}60%{opacity:1;transform:translate(1268px,770px) rotate(-80deg)}61%,100%{opacity:0;transform:translate(1268px,770px) rotate(-80deg)}}`
-const ESTACIONES: P[] = [[1502, 792], [1541, 779], [1576, 790]]
+const ESTACIONES: P[] = [[1502, 792], [1538, 780], [1569, 790]]
 const SALIDA_X = 1690
+// Ciclo del ayudante: lanza su tronco a la leñera, da un paso a su atado, carga otro al hombro y vuelve.
+const D_AYUDA = 6
+const CIMA_PILA: P = [1462, 750]
+const ATADO: P = [17, 4]
+const FAENA = recorrido('kh', [[0, 0, 0, -1], [0.31, 0, 0, -1], [0.32, 0, 0, 1], [0.34, 0, 0, 1], [0.42, 6, 0, 1], [0.53, 6, 0, 1], [0.54, 6, 0, -1], [0.55, 6, 0, -1], [0.63, 0, 0, -1], [1, 0, 0, -1]], D_AYUDA)
+const vuelo = (est: P, i: number) => {
+  const [dx, dy] = [(CIMA_PILA[0] - est[0]) / UA, (CIMA_PILA[1] - est[1] + 25.3) / UA]
+  const alto = 8 + i * 2
+  const arco = [0, 0.25, 0.5, 0.75, 1].map((u, j) => `${(12 + j * 3).toFixed(0)}%{transform:translate(${(u * dx).toFixed(1)}px,${(u * dy - 4 * alto * u * (1 - u)).toFixed(1)}px) rotate(${-360 * u}deg)}`).join('')
+  const [ax, ay] = [(ATADO[0] - 6) / UA, 8.4]
+  return `.kh${i}b{animation:kh${i}b ${D_AYUDA}s linear infinite}@keyframes kh${i}b{0%,11%{opacity:1;transform:none}${arco}25%{opacity:1;transform:translate(${dx.toFixed(1)}px,${(dy + 0.4).toFixed(1)}px) rotate(-360deg)}27.5%{opacity:0;transform:translate(${dx.toFixed(1)}px,${(dy + 0.6).toFixed(1)}px) rotate(-360deg)}27.6%,45%{opacity:0;transform:translate(${ax.toFixed(1)}px,${ay}px)}46%{opacity:1;transform:translate(${ax.toFixed(1)}px,${ay}px)}49%{transform:translate(${(ax * 0.7).toFixed(1)}px,2px)}52%,100%{opacity:1;transform:none}}`
+}
+const CSS_AYUDA =
+  FAENA.css +
+  `.khc{animation:khc ${D_AYUDA}s ease-in-out infinite}@keyframes khc{0%,7%{transform:none}11%{transform:scale(1.06,.88)}13.5%{transform:translateY(-2px) scale(.97,1.05)}17%,43%{transform:none}46%{transform:scale(1.06,.88)}51%,100%{transform:none}}` +
+  ESTACIONES.map(vuelo).join('')
+// Atado de troncos recién cortados delante de cada puesto, de punta como los de la leñera y con su capa de nieve.
+const ATADO_HTML = `<ellipse cx="1" cy="1" rx="12" ry="2.4" fill="#060a1659"/><use href="#kln" transform="translate(-4.6 -3.6)scale(4)"/><use href="#kln" transform="translate(4.4 -3.4)scale(4.3)"/><use href="#kln" transform="translate(-.2 -10.6)scale(4.1)"/><path d="M-4.6-14.2C-3-16.4 2.6-16.4 4.2-14.2C2-13.4-2.6-13.4-4.6-14.2Z" fill="url(#capa)"/>`
 // Leñera: troncos de grosor distinto con la corteza hacia atrás, apilados entre dos estacas, nieve sobre la fila de arriba.
 const PILA_LENA = (() => {
   const filas = [
@@ -755,12 +773,15 @@ function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: stri
       reglas.push(p.css)
       return figura(sale ? fuera : est, `${escala(UA, sombra())}${evento(escala(UA, sprite({ anda: p.restante, mira: sale ? 1 : -1, carga: entra })), true)}`, entra ? `kae${i}` : `kas${i}`)
     }
-    const bob = `<g class="kay" style="animation-delay:${enFase(ahoraMs, 3.2, i * 0.55)}">${escala(UA, sprite({ mira: -1, carga: true }))}</g>`
-    return figura(est, `${escala(UA, sombra())}${evento(bob, true)}`)
-  }).join('')
+    const fase = `style="animation-delay:${enFase(ahoraMs, D_AYUDA, (i * D_AYUDA) / 3)}"`
+    const cuerpo = `<g class="khq" ${fase}><use href="#k1"/></g><g class="khm" ${fase}><use class="kw1" href="#k1"/><use class="kw2" href="#k2" opacity="0"/></g><use href="#kb"/><g transform="translate(-1 0)"><g class="kho" ${fase}><use href="#ko"/></g></g><g class="kh${i}b" ${fase}><use href="#kt" x="4" y="-2"/></g>`
+    return `<g transform="translate(${est[0]} ${est[1]})"><g class="kh" ${fase}>${escala(UA, sombra())}<g class="khc" ${fase}>${evento(escala(UA, cuerpo), true)}</g></g></g>`
+  })
+  const atados = ESTACIONES.slice(0, Math.max(s.ayudantes, s.ayudantesAntes)).map(([x, y]) => [y + ATADO[1], `<g transform="translate(${x + ATADO[0]} ${y + ATADO[1]})">${ATADO_HTML}</g>`] as const)
+  const porProfundidad = [...ayudantes.map((h, i) => [ESTACIONES[i]![1], h] as const), ...atados].sort((a, b) => a[0] - b[0]).map(([, h]) => h).join('')
   if (s.ayudantes > 0) reglas.push(CSS_AYUDA)
 
-  return `${PILA_LENA}${principal}${ayudantes}`
+  return `${PILA_LENA}${principal}${porProfundidad}`
 }
 
 const opMata = (c: number) => clamp(1 - c / 0.35)

@@ -47,9 +47,9 @@ test('con el turno principal terminado, el subagente en segundo plano es el ayud
   await $.turn.complete({ reason: 'answer' } as never)
   const svg = await fondo($)
   expect(svg).not.toContain('class="kt"')
-  expect(svg).toMatch(/kae0|class="kay"/)
+  expect(svg).toMatch(/kae0|class="kh"/)
   await $.turn.complete({ reason: 'answer', agentId: 'bg' } as never)
-  expect(await fondo($)).not.toMatch(/kae0|class="kay"/)
+  expect(await fondo($)).not.toMatch(/kae0|class="kh"/)
 })
 
 test('tras recargar, la actividad de un subagente desconocido trae de vuelta a su ayudante', async ($, on) => {
@@ -58,11 +58,11 @@ test('tras recargar, la actividad de un subagente desconocido trae de vuelta a s
     on('turn.complete', () => ({ text: '' }))
     on('session.usage', () => ({ value: { context: { percent: 45 }, rateLimits: [] } as never }))
   })
-  expect(await fondo($)).not.toMatch(/kae0|class="kay"/)
+  expect(await fondo($)).not.toMatch(/kae0|class="kh"/)
   await $.tool.call({ tool: 'Read', agentId: 'viejo' } as never)
-  expect(await fondo($)).toMatch(/kae0|class="kay"/)
+  expect(await fondo($)).toMatch(/kae0|class="kh"/)
   await $.turn.complete({ reason: 'answer', agentId: 'viejo' } as never)
-  expect(await fondo($)).not.toMatch(/kae0|class="kay"/)
+  expect(await fondo($)).not.toMatch(/kae0|class="kh"/)
 })
 
 test('la escena reacciona a la espera, a la inactividad y a los subagentes', () => {
@@ -83,8 +83,8 @@ test('la escena reacciona a la espera, a la inactividad y a los subagentes', () 
 
 test('los bucles de los ayudantes siguen el reloj aunque la escena se redibuje', () => {
   const base = siguiente(siguiente(ESTADO_INICIAL, 0, { contexto: 45, limite: 50 }), 0, { ayudantes: 1 })
-  const retardo = (t: number) => Number(/class="kay" style="animation-delay:(-[\d.]+)s/.exec(nevada(base, t))?.[1])
+  const retardo = (t: number) => Number(/class="kh" style="animation-delay:(-[\d.]+)s/.exec(nevada(base, t))?.[1])
   const a = retardo(60_000)
   const b = retardo(61_000)
-  expect(((a - b + 3.2) % 3.2).toFixed(2)).toBe('1.00')
+  expect(((a - b + 6) % 6).toFixed(2)).toBe('1.00')
 })

@@ -233,7 +233,7 @@ const ETAPAS = (() => {
     })
   })
 })()
-const FLORES_V = Array.from({ length: 4 }, (_, i) => `<path id="f${i}" d="${FLOR}" transform="rotate(${q(u(0, 72))}) scale(${f1(0.55 + i * 0.18)})" fill="${i % 2 ? '#ffe4ee' : '#f6c6da'}"/>`).join('')
+const FLORES_V = `<path id="fl" d="${FLOR}"/>` + Array.from({ length: 4 }, (_, i) => `<g id="f${i}" transform="rotate(${q(u(0, 72))}) scale(${f1(0.55 + i * 0.18)})" fill="${i % 2 ? '#ffe4ee' : '#f6c6da'}"><use href="#fl"/></g>`).join('')
 
 const ganchos = (t: Arbol, xs: number[], y0: number, y1: number) => xs.map(x => t.ganchos.filter(p => p[1] > y0 && p[1] < y1).reduce((m, p) => (Math.abs(p[0] - x) < Math.abs(m[0] - x) ? p : m), [9999, 0] as P))
 const FAROLES = [...ganchos(IZQ, [140, 200, 250], 600, 720).map(p => ({ p, arbol: 0 })), ...ganchos(DER, [1214, 1282, 1350, 1440], 440, 680).map(p => ({ p, arbol: 1 }))].map(f => ({
@@ -475,7 +475,6 @@ const BARCA = (() => {
 
 const KU = 3.2
 const KUA = 2.3
-const CSS_AYUDA = `.kay{animation:kay 1.6s ease-in-out infinite}@keyframes kay{0%,100%{transform:none}18%{transform:scale(1.06,.9)}40%{transform:translateY(-7px) rotate(-6deg) scale(.97,1.04)}58%{transform:translateY(-1px) rotate(-8deg)}72%{transform:scale(1.05,.92)}86%{transform:translateY(-2px)}}`
 
 type Suelta = { atras?: string; frente?: string; css: string; fin: number; tapa?: boolean }
 type EscenaK = {
@@ -571,9 +570,11 @@ function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: stri
       reglas.push(p.css)
       return figura(sale ? fuera : est, `${escalaK(KUA, sombra())}${evento(escalaK(KUA, sprite({ anda: p.restante, mira: sale ? -hacia : hacia }) + (entra ? k.carga : '')), true)}`, entra ? `kae${i}` : `kas${i}`)
     }
-    const bob = `<g class="kay" style="animation-delay:${enFase(ahoraMs, 3.2, i * 0.55)}">${escalaK(KUA, sprite({ mira: Math.sign(k.reposo[0] - est[0]) || hacia }) + k.carga)}</g>`
-    return figura(est, `${escalaK(KUA, sombra())}${evento(bob, true)}`)
-  }).join('')
+    const retraso = enFase(ahoraMs, D_AYUDA, (i * D_AYUDA) / 3)
+    reglas.push(`.ka${i} [class^=kh]{animation-delay:${retraso}}`)
+    const cuerpo = `<g class="khq"><use href="#k1"/></g><g class="khm"><use class="kw1" href="#k1"/><use class="kw2" href="#k2" opacity="0"/></g><use href="#kb"/><g class="kho"><use href="#ko" x="1"/></g><g class="khb"><path d="M4.5-2.8h8l-1 2.8h-6z" fill="#5e4232"/><path class="khp" d="M5-3.6h7v1H5z" fill="#f3b5cd"/></g>`
+    return `<g class="ka${i}" transform="translate(${est[0]} ${est[1]})${volteado(est) ? 'scale(-1 1)' : ''}"><g class="kh" style="animation-delay:${retraso}">${evento(escalaK(KUA, sombra() + cuerpo), true)}</g>${punado(est)}</g>`
+  }).map((h, i) => [k.estaciones[i]![1], h] as const).sort((a, b) => a[0] - b[0]).map(([, h]) => h).join('')
   if (s.ayudantes > 0) reglas.push(CSS_AYUDA)
 
   return principal + ayudantes
@@ -622,16 +623,32 @@ const CLAWD_FAROL: EscenaK = {
       tapa: true,
     }
   },
-  estaciones: [[224, 756], [268, 762], [312, 754]],
+  estaciones: [[302, 758], [270, 748], [288, 708]],
   salida: -60,
   carga: '<path d="M4.5-2.8h8l-1 2.8h-6z" fill="#5e4232"/><path d="M5-3.6h7v1H5z" fill="#f3b5cd"/>',
   polvo: '#e9a6c4',
 }
+// Ciclo del ayudante: vuelca sus pétalos en el cubo, retrocede, recoge con el balde los pétalos caídos y vuelve.
+const D_AYUDA = 6
+const BOCA_CUBO: P = [214, 773]
+const volteado = (est: P) => est[0] > BOCA_CUBO[0]
+const FAENA = recorrido('kh', [[0, 0, 0, 0], [0.32, 0, 0, -2], [0.42, -4, 0, -2], [0.57, -4, 0, 0], [0.67, 0, 0, 0], [1, 0, 0, 0]], D_AYUDA)
+// La matriz de cada ayudante lleva la recta hasta el cubo; la parábola y el giro de los pétalos son comunes.
+const punado = (est: P) => {
+  const f = (v: number) => String(+(v / 86).toFixed(3)).replace(/^(-?)0\./, '$1.')
+  return `<g transform="matrix(${f(Math.abs(BOCA_CUBO[0] - est[0]) - 4)} ${f(BOCA_CUBO[1] - est[1] + 30)} 0 .7 4 -30)"><g class="khx" opacity="0"><g class="khy"><use href="#p1"/><use href="#p3" x="5" y="-3"/><use href="#p0" x="-4" y="3"/></g></g></g>`
+}
+const CSS_AYUDA =
+  FAENA.css +
+  `.khb{transform-origin:8.5px -1.5px;animation:khb ${D_AYUDA}s linear infinite}@keyframes khb{0%,8%,18%,42%,53%,100%{transform:none}11%{transform:rotate(-18deg)}14%{transform:translate(1px,-1px)rotate(75deg)}45%,49%{transform:translate(-8px,9.6px)rotate(-25deg)}}` +
+  `.khp{animation:khp ${D_AYUDA}s infinite}@keyframes khp{0%,13.9%{opacity:1}14%,48.9%{opacity:0}49%,100%{opacity:1}}` +
+  `.khx{animation:khx ${D_AYUDA}s linear infinite}@keyframes khx{0%,13.9%{opacity:0}14%{opacity:1;transform:none}26%{opacity:1;transform:translateX(86px)}27%,100%{opacity:0;transform:translateX(86px)}}` +
+  `.khy{animation:khy ${D_AYUDA}s linear infinite}@keyframes khy{0%,14%,27.1%,100%{transform:none}17%{transform:translateY(-30px)rotate(40deg)}20%{transform:translateY(-40px)rotate(80deg)}23%{transform:translateY(-30px)rotate(120deg)}26%,27%{transform:rotate(160deg)}}`
 
 export function cerezos(s: Estado, ahoraMs: number): string {
   const etq = etiquetas(s)
   const reloj = relojFase(s, ahoraMs)
-  const fase = (...a: Parameters<typeof reloj>) => reloj(...a).replace(/(\.\d\d)\d+/g, '$1')
+  const fase = (...a: Parameters<typeof reloj>) => reloj(...a).replace(/-?\d*\.\d+/g, v => String(+(+v).toFixed(2)).replace(/^(-?)0\./, '$1.'))
   const retraso = retrasoEvento(s, ahoraMs)
   const ev = eventoVigente(s, ahoraMs)
   const pasoC = pasada(s.contextoMs, ahoraMs)
@@ -842,15 +859,15 @@ ${[0, 1].map(a => `<linearGradient id="fb${a}" x1="${a ? 1000 : 300}" y1="${a ? 
 ${ARBOLES.map((t, i) => `<path id="t${i}" d="${t.madera.join('')}"/><clipPath id="ct${i}"><use href="#t${i}"/></clipPath>`).join('')}
 ${FLORES_V}${PETALOS}
 </defs><style>
-.e{fill:#fff;animation-name:tw;animation-timing-function:ease-in-out;animation-iteration-count:infinite}@keyframes tw{0%,100%{opacity:.2}50%{opacity:.9}}.eq{fill:#fff;opacity:.4}
-.sa{animation-name:sa;animation-timing-function:ease-in-out;animation-iteration-count:infinite;animation-direction:alternate}@keyframes sa{from{transform:rotate(-.4deg)}to{transform:rotate(.5deg)}}
-.sw{animation-name:sw;animation-timing-function:ease-in-out;animation-iteration-count:infinite;animation-direction:alternate}@keyframes sw{from{transform:rotate(-3.5deg)}to{transform:rotate(3.5deg)}}
+.e{fill:#fff;animation:tw 0s ease-in-out infinite}@keyframes tw{0%,100%{opacity:.2}50%{opacity:.9}}.eq{fill:#fff;opacity:.4}
+.sa{animation:sa 0s ease-in-out infinite alternate}@keyframes sa{from{transform:rotate(-.4deg)}to{transform:rotate(.5deg)}}
+.sw{animation:sw 0s ease-in-out infinite alternate}@keyframes sw{from{transform:rotate(-3.5deg)}to{transform:rotate(3.5deg)}}
 .sw.sx{animation:sx 2.4s ease-in-out 1}@keyframes sx{0%,100%{transform:rotate(0)}20%{transform:rotate(16deg)}45%{transform:rotate(-7deg)}70%{transform:rotate(9deg)}}
-.pu{animation-name:pu;animation-timing-function:ease-in-out;animation-iteration-count:infinite;animation-direction:alternate}@keyframes pu{from{opacity:.82}to{opacity:1}}
-.pc{animation-name:pc;animation-timing-function:linear;animation-iteration-count:infinite}@keyframes pc{0%{opacity:0;transform:translate(0,0)}12%{opacity:1}84%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy))}}
-.pf{transform-box:fill-box;transform-origin:50% 50%;animation-name:pf;animation-timing-function:ease-in-out;animation-iteration-count:infinite;animation-direction:alternate}@keyframes pf{from{transform:translateX(-14px) rotate(-18deg)}to{transform:translateX(14px) rotate(18deg)}}
-.bl{opacity:0;animation-name:bl;animation-timing-function:linear;animation-iteration-count:infinite}@keyframes bl{${KF_RIO}96%{opacity:1}100%{opacity:0}}
-.ag{fill:#d9c4f0;animation-name:ag;animation-timing-function:ease-in-out;animation-iteration-count:infinite;animation-direction:alternate}@keyframes ag{from{opacity:.05;transform:translateX(-8px)}to{opacity:.32;transform:translateX(8px)}}
+.pu{animation:pu 0s ease-in-out infinite alternate}@keyframes pu{from{opacity:.82}to{opacity:1}}
+.pc{animation:pc 0s linear infinite}@keyframes pc{0%{opacity:0;transform:translate(0,0)}12%{opacity:1}84%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy))}}
+.pf{transform-box:fill-box;transform-origin:50% 50%;animation:pf 0s ease-in-out infinite alternate}@keyframes pf{from{transform:translateX(-14px) rotate(-18deg)}to{transform:translateX(14px) rotate(18deg)}}
+.bl{opacity:0;animation:bl 0s linear infinite}@keyframes bl{${KF_RIO}96%{opacity:1}100%{opacity:0}}
+.ag{fill:#d9c4f0;animation:ag 0s ease-in-out infinite alternate}@keyframes ag{from{opacity:.05;transform:translateX(-8px)}to{opacity:.32;transform:translateX(8px)}}
 .rm{animation:rm 2.4s cubic-bezier(.3,.2,.5,1) 1 forwards}@keyframes rm{from{transform:translate(0,0)}to{transform:translate(110px,-300px)}}
 .rg{animation:rg 2.4s linear 1 forwards}@keyframes rg{from{transform:rotate(0)}to{transform:rotate(560deg)}}
 .rs{opacity:0;animation:rs 2.4s ease-out 1 forwards}@keyframes rs{0%{opacity:0;transform:scale(.4)}15%{opacity:.9}65%{opacity:.75}100%{opacity:0;transform:scale(2)}}
@@ -859,10 +876,10 @@ ${FLORES_V}${PETALOS}
 .vd{opacity:0;animation-duration:2.3s;animation-timing-function:cubic-bezier(.35,.15,.65,.9);animation-iteration-count:1;animation-fill-mode:forwards}${[0, 1, 2, 3].map(j => `.vd${j}{animation-name:vd${j}}`).join('')}
 .ro{opacity:0;animation:ro 2.4s 1}@keyframes ro{0%{opacity:0}15%{opacity:.45}60%{opacity:.22}100%{opacity:0}}
 .rr{opacity:0;animation:rr 2.4s linear 1}@keyframes rr{0%{opacity:0}8%{opacity:.95}16%{opacity:.2}26%{opacity:.9}38%{opacity:.3}50%{opacity:.85}75%{opacity:.5}100%{opacity:0}}
-.nu{animation-name:nu;animation-timing-function:ease-in-out;animation-iteration-count:infinite;animation-direction:alternate}@keyframes nu{from{transform:translateX(-40px)}to{transform:translateX(40px)}}
-.bz{animation-name:bz;animation-timing-function:ease-in-out;animation-iteration-count:infinite;animation-direction:alternate}@keyframes bz{from{transform:translateX(-70px)}to{transform:translateX(70px)}}
-.lt{animation-name:lt;animation-timing-function:ease-in-out;animation-iteration-count:infinite;animation-direction:alternate}@keyframes lt{from{opacity:.25}to{opacity:.95}}
-.dl{fill:#efe4ff;animation-name:dl;animation-timing-function:ease-in-out;animation-iteration-count:infinite;animation-direction:alternate}@keyframes dl{from{opacity:.1}to{opacity:.6}}.dl.dw{fill:#ffb877}
+.nu{animation:nu 0s ease-in-out infinite alternate}@keyframes nu{from{transform:translateX(-40px)}to{transform:translateX(40px)}}
+.bz{animation:bz 0s ease-in-out infinite alternate}@keyframes bz{from{transform:translateX(-70px)}to{transform:translateX(70px)}}
+.lt{animation:lt 0s ease-in-out infinite alternate}@keyframes lt{from{opacity:.25}to{opacity:.95}}
+.dl{fill:#efe4ff;animation:dl 0s ease-in-out infinite alternate}@keyframes dl{from{opacity:.1}to{opacity:.6}}.dl.dw{fill:#ffb877}
 .et{font:600 13px 'Segoe UI',system-ui,sans-serif;letter-spacing:1.5px;fill:#ecc8d8}.va{font:700 23px 'Segoe UI',system-ui,sans-serif;fill:#fff1f6;text-anchor:end}
 ${reglas.join('')}
 ${ESQUINA}

@@ -1,4 +1,4 @@
-import { CHISPAS_K, CLAWD_CSS, CLAWD_DEFS, CSS_AYUDA, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, DEFS_FIESTA, DEFS_SUENO, enFase, escala, faseAlParar, figura, GLOBO, paseo, recorrido, retrasoTarea, sombra, sprite, zetas } from './clawd.ts'
+import { CHISPAS_K, CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, DEFS_FIESTA, DEFS_SUENO, enFase, escala, faseAlParar, figura, GLOBO, paseo, recorrido, retrasoTarea, sombra, sprite, zetas } from './clawd.ts'
 import { azar, enCurso, enTarea, esquina, etiquetas, eventoVigente, mezcla, muestreada, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, transcurrido, unidad, type Estado } from './comun.ts'
 
 const { r, n } = azar(4021)
@@ -621,11 +621,24 @@ const EN_GANCHO = `translate(${GANCHO[0] - REPOSO[0]}px,${GANCHO[1] - REPOSO[1]}
 const CSS_TAREA =
   TAREA.css +
   `.kl{animation:kl ${D_TAREA}s linear infinite}@keyframes kl{0%,4.9%{opacity:0}5%,90%{opacity:1}90.1%,100%{opacity:0}0%,5%{transform:${EN_GANCHO}}9%,35%{transform:translate(24px,-16px)}39%,55%{transform:translate(26px,-34px)}59%,86%{transform:translate(24px,-16px)}90%,100%{transform:${EN_GANCHO}}}` +
-  `.kh{animation:kh ${D_TAREA}s linear infinite}@keyframes kh{0%,4.9%{opacity:1}5%,90%{opacity:0}90.1%,100%{opacity:1}}` +
+  `.kgc{animation:kgc ${D_TAREA}s linear infinite}@keyframes kgc{0%,4.9%{opacity:1}5%,90%{opacity:0}90.1%,100%{opacity:1}}` +
   `.ka{opacity:0;animation:ka ${D_TAREA}s linear infinite}@keyframes ka{0%,34.9%{opacity:0;transform:scaleY(.1)}35%{opacity:1;transform:scaleY(.1)}39%,55%{transform:none}59%{opacity:1;transform:scaleY(.1)}59.1%,100%{opacity:0;transform:scaleY(.1)}}` +
   `.kg{animation:kg ${D_TAREA}s linear infinite}@keyframes kg{0%,35%,59%,100%{transform:none}39%,55%{transform:scale(1.35)}}`
 const ESTACIONES: P[] = [[1462, 807], [1512, 809], [1561, 810]]
 const SALIDA_X = 1690
+// Ciclo del ayudante: avanza un paso hacia el campo, alza su farol para alumbrar, mira alrededor y el charco recoge la luz; lo baja y vuelve.
+const D_AYUDA = 7
+const PASO = 5
+const ALZADO: P = [1.3, -18.4]
+const FAENA = recorrido('kh', [[0, 0, 0, 1], [0.1, 0, 0, 1], [0.17, PASO, 0, 1], [0.32, PASO, 0, 1], [0.33, PASO, 0, 0], [0.4, PASO, 0, 0], [0.41, PASO, 0, 1], [0.57, PASO, 0, 1], [0.58, PASO, 0, -1], [0.65, 0, 0, -1], [0.66, 0, 0, 1], [1, 0, 0, 1]], D_AYUDA)
+const CSS_AYUDA =
+  FAENA.css +
+  `.khl,.khg,.khz{animation:khl ${D_AYUDA}s ease-in-out infinite}.khg{animation-name:khg}.khz{animation-name:khz}` +
+  `@keyframes khl{0%,18%{transform:none}25%,49%{transform:translate(${ALZADO[0]}px,${ALZADO[1]}px)}56%,100%{transform:none}}` +
+  `@keyframes khg{0%,18%,56%,100%{transform:none}25%,49%{transform:scale(1.35)}}` +
+  `@keyframes khz{0%,17.9%{opacity:0;transform:scaleY(.1)}18%{opacity:1;transform:scaleY(.1)}25%,49%{opacity:1;transform:none}56%{opacity:1;transform:scaleY(.1)}56.1%,100%{opacity:0;transform:scaleY(.1)}}` +
+  `.khr{animation:khr ${D_AYUDA}s ease-in-out infinite}@keyframes khr{0%,20%{opacity:0}28%,46%{opacity:1}55%,100%{opacity:0}}`
+const CHARCO_Y = 846
 const CSS_TROPIEZO =
   `.kxr{animation:kxr 2.6s 1 both}@keyframes kxr{0%{transform:none}6%{transform:translateY(-9px) scale(.95,1.06);animation-timing-function:cubic-bezier(.5,0,.9,.6)}15%{transform:translate(-3px,8px) scale(1.12,.76)}21%,64%{transform:translate(-3px,6px) scale(1.06,.84)}64%{animation-timing-function:ease-out}78%{transform:translateY(-4px) scale(.97,1.04)}90%,100%{transform:none}}` +
   `.kxp{opacity:0;animation:kxp .9s 1 both}@keyframes kxp{0%{opacity:0;transform:none;animation-timing-function:cubic-bezier(.2,.6,.4,1)}8%{opacity:.95}45%{transform:translate(calc(var(--x)*.6),var(--y));animation-timing-function:cubic-bezier(.6,0,.9,.5)}100%{opacity:0;transform:translate(var(--x),3px)}}` +
@@ -663,7 +676,7 @@ function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: stri
   const fase = faseAlParar(s, D_TAREA)
   const vuelta = !tarea && s.tareaMs > 0 ? paseo('kv', TAREA.lugar(fase), REPOSO, s.tareaMs, ahoraMs) : null
   if (tarea) {
-    reglas.push(CSS_TAREA, CSS_RESPIRA, `.kt,.kto,.ktq,.ktm,.kl,.kh,.ka,.kg{animation-delay:${retrasoTarea(s, ahoraMs)}}`)
+    reglas.push(CSS_TAREA, CSS_RESPIRA, `.kt,.kto,.ktq,.ktm,.kl,.kgc,.ka,.kg{animation-delay:${retrasoTarea(s, ahoraMs)}}`)
     const cuerpo = `<g class="ktq"><use href="#k1"/></g><g class="ktm"><use class="kw1" href="#k1"/><use class="kw2" href="#k2" opacity="0"/></g><g class="kr" style="transform-origin:8.5px 10px"><use href="#kb"/><g class="kto"><use href="#ko"/></g><rect class="ka" x="16" y="-.6" width="1.2" height="6.22" fill="#d77757" style="transform-origin:16.6px 5.62px"/></g>`
     const mano = `<g class="kl" opacity="0" style="transform:${EN_GANCHO}"><g class="kg" style="transform-origin:0 7px">${HALO(0.8)}</g><g class="kp"><use href="#kf"/></g></g>`
     principal = `<g transform="translate(${REPOSO[0]} ${REPOSO[1]})"><g class="kt">${escala(U, sombra())}${evento(escala(U, cuerpo) + mano)}</g></g>`
@@ -693,7 +706,7 @@ function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: stri
   if (enCurso(s.inactivoMs, ahoraMs)) reglas.push(pasada(s.inactivoMs, ahoraMs)('kln', `opacity:${s.inactivo ? 1 : 0.4}`))
   const tenue = s.inactivo ? 0.4 : 1
   const gancho = colgado
-    ? `<g transform="translate(${GANCHO[0]} ${GANCHO[1]})"><g${tarea ? ' class="kh"' : ''}><g class="kln" opacity="${tenue}">${HALO(0.8)}</g><g class="kp"><use href="#kf"/></g></g></g>`
+    ? `<g transform="translate(${GANCHO[0]} ${GANCHO[1]})"><g${tarea ? ' class="kgc"' : ''}><g class="kln" opacity="${tenue}">${HALO(0.8)}</g><g class="kp"><use href="#kf"/></g></g></g>`
     : ''
 
   const ayudantes = ESTACIONES.map((est, i) => {
@@ -703,17 +716,27 @@ function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: stri
     if (!entra && !sale && i >= s.ayudantes) return ''
     const p = entra ? paseo(`kae${i}`, fuera, est, s.ayudantesMs, ahoraMs, i * 0.6) : sale ? paseo(`kas${i}`, est, fuera, s.ayudantesMs, ahoraMs, i * 0.3) : null
     if (sale && !p?.vivo) return ''
-    const suyo = `<g transform="translate(17.3 -11.5) scale(.72)">${farol(0.6, ` style="animation-duration:${(1.1 + i * 0.23).toFixed(2)}s;animation-delay:${enFase(ahoraMs, 2 * (1.1 + i * 0.23), i * 0.4)}"`)}</g>`
+    const kp = ` style="animation-duration:${(1.1 + i * 0.23).toFixed(2)}s;animation-delay:${enFase(ahoraMs, 2 * (1.1 + i * 0.23), i * 0.4)}"`
+    const suyo = `<g transform="translate(17.3 -11.5) scale(.72)">${farol(0.6, kp)}</g>`
     if (p?.vivo) {
       reglas.push(p.css)
       return figura(sale ? fuera : est, `${escala(UA, sombra())}${evento(escala(UA, sprite({ anda: p.restante, mira: sale ? 1 : -1 })) + suyo, true)}`, entra ? `kae${i}` : `kas${i}`)
     }
-    const bob = `<g class="kay" style="animation-delay:${enFase(ahoraMs, 3.2, i * 0.55)}">${escala(UA, sprite({ mira: 1 }))}${suyo}</g>`
-    return figura(est, `${escala(UA, sombra())}${evento(bob, true)}`)
+    const retraso = enFase(ahoraMs, D_AYUDA, (i * D_AYUDA) / 3)
+    const fase = `style="animation-delay:${retraso}"`
+    const brazo = `<rect class="khz" x="16" y="-3" width="1.2" height="8.62" fill="#d77757" opacity="0" style="transform-origin:16.6px 5.62px;animation-delay:${retraso}"/>`
+    const cuerpo = `<g class="khq" ${fase}><use href="#k1"/></g><g class="khm" ${fase}><use class="kw1" href="#k1"/><use class="kw2" href="#k2" opacity="0"/></g><use href="#kb"/><g class="kho" transform="translate(1 0)" ${fase}><use href="#ko"/></g>${brazo}`
+    const alzado = `<g class="khl" ${fase}><g transform="translate(17.3 -11.5) scale(.72)"><g class="khg" style="transform-origin:0 7px;animation-delay:${retraso}">${HALO(0.6)}</g><g class="kp"${kp}><use href="#kf"/></g></g></g>`
+    const brillo = est[0] + PASO + 17.3 + ALZADO[0]
+    const reflejo = `<g clip-path="url(#kcc)"><g class="khr" opacity="0" ${fase}><ellipse cx="${brillo}" cy="${CHARCO_Y}" rx="20" ry="5" fill="url(#tibia)"/><ellipse cx="${brillo}" cy="${CHARCO_Y}" rx="6" ry="1.6" fill="url(#tibia)"/></g></g>`
+    return `${reflejo}<g transform="translate(${est[0]} ${est[1]})"><g class="kh" ${fase}>${escala(UA, sombra())}${evento(escala(UA, cuerpo) + alzado, true)}</g></g>`
   }).join('')
   if (s.ayudantes > 0) reglas.push(CSS_AYUDA)
 
-  return `${gancho}${principal}${ayudantes}`
+  // El id cc del charco está repetido en el documento: recorte propio para el reflejo.
+  const recorte = ayudantes.includes('#kcc') ? '<clipPath id="kcc"><use href="#charco1"/></clipPath>' : ''
+
+  return `${gancho}${principal}${recorte}${ayudantes}`
 }
 
 export function tormenta(s: Estado, ahoraMs: number): string {

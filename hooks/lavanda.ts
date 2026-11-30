@@ -365,7 +365,6 @@ const suelo = (op: string, brisa: string) =>
 
 const KU = 3.2
 const KUA = 2.3
-const CSS_AYUDA = `.kay{animation:kay 1.6s ease-in-out infinite}@keyframes kay{0%,100%{transform:none}18%{transform:scale(1.06,.9)}40%{transform:translateY(-7px) rotate(-6deg) scale(.97,1.04)}58%{transform:translateY(-1px) rotate(-8deg)}72%{transform:scale(1.05,.92)}86%{transform:translateY(-2px)}}`
 
 type Suelta = { atras?: string; frente?: string; css: string; fin: number; tapa?: boolean }
 type EscenaK = {
@@ -461,9 +460,10 @@ function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: stri
       reglas.push(p.css)
       return figura(sale ? fuera : est, `${escalaK(KUA, sombra())}${evento(escalaK(KUA, sprite({ anda: p.restante, mira: sale ? -hacia : hacia }) + (entra ? k.carga : '')), true)}`, entra ? `kae${i}` : `kas${i}`)
     }
-    const bob = `<g class="kay" style="animation-delay:${enFase(ahoraMs, 3.2, i * 0.55)}">${escalaK(KUA, sprite({ mira: Math.sign(k.reposo[0] - est[0]) || hacia }) + k.carga)}</g>`
-    return figura(est, `${escalaK(KUA, sombra())}${evento(bob, true)}`)
-  }).join('')
+    const fase = `style="animation-delay:${enFase(ahoraMs, D_AYUDA, (i * D_AYUDA) / 3)}"`
+    const cuerpo = `<g class="khq" ${fase}><use href="#k1"/></g><g class="khm" ${fase}><use class="kw1" href="#k1"/><use class="kw2" href="#k2" opacity="0"/></g><use href="#kb"/><g class="kho" ${fase} transform="translate(1 0)"><use href="#ko"/></g><g class="khb" ${fase}>${k.carga}</g>`
+    return `<g transform="translate(${est[0]} ${est[1]})"><g class="kh" ${fase}>${escalaK(KUA, sombra())}<g class="khc" ${fase}>${evento(escalaK(KUA, cuerpo), true)}</g></g><g transform="translate(0 -32)"><g class="kh${i}v" ${fase} opacity="0"><use href="#rm2" transform="translate(0 -8.2)scale(.69)"/></g></g></g>`
+  }).map((h, i) => [k.estaciones[i]![1], h] as const).sort((a, b) => a[0] - b[0]).map(([, h]) => h).join('')
   if (s.ayudantes > 0) reglas.push(CSS_AYUDA)
 
   return principal + ayudantes
@@ -512,6 +512,21 @@ const CLAWD_GALPON: EscenaK = {
   carga: '<use href="#rm2" transform="translate(8.5 -7.5) scale(.3)"/>',
   polvo: '#5a4a63',
 }
+// Ciclo del ayudante: lanza su ramito al cajón del galpón, retrocede, corta otro del surco y vuelve.
+const D_AYUDA = 6
+const BOCA_CAJON: P = [396, 630]
+const FAENA = recorrido('kh', [[0, 0, 0, 1], [0.31, 0, 0, 1], [0.32, 0, 0, -1], [0.34, 0, 0, -1], [0.42, -5, 0, -1], [0.55, -5, 0, -1], [0.56, -5, 0, 1], [0.57, -5, 0, 1], [0.65, 0, 0, 1], [1, 0, 0, 1]], D_AYUDA)
+const lanzo = (est: P, i: number) => {
+  const [dx, dy] = [BOCA_CAJON[0] - est[0], BOCA_CAJON[1] - est[1] + 40.2]
+  const alto = 36 + dx * 0.12
+  const arco = [0, 0.25, 0.5, 0.75, 1].map((u, j) => `${12 + j * 3.5}%{opacity:1;transform:translate(${(u * dx).toFixed(1)}px,${(u * dy - 4 * alto * u * (1 - u)).toFixed(1)}px) rotate(${-360 * u}deg)}`).join('')
+  return `.kh${i}v{animation:kh${i}v ${D_AYUDA}s linear infinite}@keyframes kh${i}v{0%,11.9%{opacity:0;transform:none}${arco}28%,100%{opacity:0;transform:translate(${dx}px,${(dy + 3).toFixed(1)}px) rotate(-360deg)}}`
+}
+const CSS_AYUDA =
+  FAENA.css +
+  `.khc{animation:khc ${D_AYUDA}s ease-in-out infinite}@keyframes khc{0%,7%{transform:none}10.5%{transform:scale(1.06,.88)}13%{transform:translateY(-2px) scale(.97,1.05)}16%,42%{transform:none}45%,49%{transform:scale(1.07,.86)}53%,100%{transform:none}}` +
+  `.khb{animation:khb ${D_AYUDA}s linear infinite}@keyframes khb{0%,11.9%{opacity:1;transform:none}12%,44.9%{opacity:0;transform:translate(-10px,12px)}46%{opacity:1;transform:translate(-10px,11px)}49%{transform:translate(-10px,6px)}53%,100%{opacity:1;transform:none}}` +
+  CLAWD_GALPON.estaciones.map(lanzo).join('')
 
 export function lavanda(s: Estado, ahoraMs: number): string {
   const etq = etiquetas(s)

@@ -366,7 +366,26 @@ const CSS_TAREA =
   CABO +
   `.ktv{animation:ktv ${D_TAREA}s linear infinite}@keyframes ktv{0%,9%{opacity:0}10%,81%{opacity:1}82%,100%{opacity:0}}` +
   `.ktw{animation:ktw ${D_TAREA}s ease-in-out infinite}@keyframes ktw{0%,10%{transform:none}30%{transform:rotate(-22deg)}46%{transform:rotate(14deg)}62%{transform:rotate(26deg)}76%{transform:rotate(6deg)}84%,100%{transform:none}}`
-const ESTACIONES: P[] = [[1256, CASCO_Y], [1366, CASCO_Y], [1392, CASCO_Y]]
+const ESTACIONES: P[] = [[1200, CASCO_Y], [1373, CASCO_Y], [1440, CASCO_Y]]
+// Ciclo del ayudante: enciende la linterna del casco, se inclina y barre con el haz su panel solar hasta el destello de la celda revisada; apaga y se endereza.
+const D_AYUDA = 8
+const LAMPARA: P = [21.5, -5.3]
+const BARRIDOS: [P, P][] = [[[20, 17], [-12, 17]], [[44, 17], [70, 17]], [[12, 17], [-20, 17]]]
+const FAENA = recorrido('kh', [[0, 0, 0, -1], [0.14, 0, 0, -1], [0.15, 0, 0, 1], [0.16, 0, 0, 1], [0.22, 2, 0, 1], [0.62, 2, 0, 1], [0.63, 2, 0, -1], [0.64, 2, 0, -1], [0.72, 0, 0, -1], [1, 0, 0, -1]], D_AYUDA)
+const barrido = ([a, b]: [P, P], i: number) => {
+  const haz = (x: number, y: number) => `rotate(${q((Math.atan2(y - LAMPARA[1], x - LAMPARA[0]) * 180) / Math.PI)}deg) scale(${q(Math.hypot(x - LAMPARA[0], y - LAMPARA[1]))})`
+  const mancha = (x: number, y: number) => `translate(${q(x)}px,${q(y)}px)`
+  const kf = (f: (x: number, y: number) => string) =>
+    `0%,25%{opacity:0;transform:${f(...a)}}27%{opacity:1;transform:${f(...a)}}${[0.25, 0.5, 0.75, 1].map(u => `${q(27 + 23 * u)}%{transform:${f(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u)}}`).join('')}57%{opacity:1;transform:${f(...b)}}60%{opacity:0;transform:${f(...b)}}60.1%,100%{opacity:0;transform:${f(...a)}}`
+  return `.kh${i}b{animation:kh${i}b ${D_AYUDA}s linear infinite}@keyframes kh${i}b{${kf(haz)}}.kh${i}s{animation:kh${i}s ${D_AYUDA}s linear infinite}@keyframes kh${i}s{${kf(mancha)}}`
+}
+const CSS_AYUDA =
+  FAENA.css.slice(0, FAENA.css.indexOf('.khq')) +
+  '.kh{animation-timing-function:ease-in-out}' +
+  `.khc{animation:khc ${D_AYUDA}s ease-in-out infinite}@keyframes khc{0%,15%{transform:none}22%,60%{transform:rotate(8deg)}68%,100%{transform:none}}` +
+  `.khf{animation:khf ${D_AYUDA}s linear infinite}@keyframes khf{0%,23%{opacity:0}25%,58%{opacity:1}60%,100%{opacity:0}}` +
+  `.khg{animation:khg ${D_AYUDA}s ease-out infinite}@keyframes khg{0%,49%{opacity:0;transform:scale(.2)}52%{opacity:1;transform:rotate(45deg)}57%{opacity:0;transform:rotate(90deg) scale(.3)}57.1%,100%{opacity:0;transform:scale(.2)}}` +
+  BARRIDOS.map(barrido).join('')
 const CSS_TROPIEZO = `.kxr{animation:kxr 2.6s 1 both}@keyframes kxr{0%{transform:none}8%{transform:rotate(-14deg);animation-timing-function:cubic-bezier(.5,0,.9,.6)}20%{transform:translate(-16px,0) rotate(-82deg)}62%{transform:translate(-16px,0) rotate(-82deg);animation-timing-function:ease-out}76%{transform:translate(-6px,-8px) rotate(-18deg)}88%,100%{transform:none}}`
 const CASCO = '<path d="M1.2 8.4V2.6Q1.2-1.6 8.5-1.6T15.8 2.6v5.8z" fill="#cfe6ff" fill-opacity=".14" stroke="#dbeaff" stroke-opacity=".7" stroke-width=".35"/><path d="M3 2.4Q3.4.1 6.6-.6" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width=".45" stroke-linecap="round"/><path d="M15.8 5h1.6v3h-1.6z" fill="#e4e8f0"/>'
 // Módulo con escotilla arriba, ojos de buey encendidos y paneles solares a ambos lados; su techo es el piso de Clawd.
@@ -437,10 +456,13 @@ function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: stri
       reglas.push(p.css)
       return figura(sale ? dentro : est, escala(UA, sprite({ mira: est[0] < ESCOTILLA[0] ? (sale ? 1 : -1) : sale ? -1 : 1 })) + casco, entra ? `kae${i}` : `kas${i}`)
     }
-    const bob = `<g class="kay" style="animation-delay:${enFase(ahoraMs, 4.8, i * 0.55)}">${escala(UA, sprite({ mira: est[0] < CASA[0] ? 1 : -1 }))}${casco}</g>`
-    return figura(est, evento(bob, true))
+    const fase = `style="animation-delay:${enFase(ahoraMs, D_AYUDA, (i * D_AYUDA) / 3)}"`
+    const [a, b] = BARRIDOS[i]!
+    const cuerpo = `<use href="#k1"/><use href="#kb"/><g class="kho" ${fase} transform="translate(-1 0)"><use href="#ko"/></g>${CASCO}<g class="khf" ${fase} opacity="0"><circle cx="16.6" cy="6.5" r="1.7" fill="#fff4d6" fill-opacity=".35"/><circle cx="16.6" cy="6.5" r=".7" fill="#fffaf0"/></g>`
+    const luz = `<g transform="translate(${LAMPARA[0]} ${LAMPARA[1]})"><path class="kh${i}b" ${fase} d="M0-.03L1-.15V.15Z" fill="#fff2cf" fill-opacity=".13" transform="scale(0)"/></g><g class="kh${i}s" ${fase} opacity="0" transform="translate(${a[0]} ${a[1]})"><ellipse rx="10" ry="4" fill="#fff2cf" fill-opacity=".18"/><ellipse rx="5" ry="2" fill="#fff6dc" fill-opacity=".5"/></g><g transform="translate(${b[0]} ${b[1]})"><path class="khg" ${fase} opacity="0" d="M0-3.4L.5-.5L3.4 0L.5.5L0 3.4L-.5.5L-3.4 0L-.5-.5Z" fill="#fffaf0"/></g>`
+    return `<g transform="translate(${est[0]} ${est[1]})">${luz}<g class="kh" ${fase}><g class="khc" ${fase}>${evento(escala(UA, cuerpo), true)}</g></g></g>`
   }).join('')
-  if (s.ayudantes > 0) reglas.push(`.kay{animation:kay 1.6s ease-in-out infinite}@keyframes kay{0%,100%{transform:none}18%{transform:scale(1.06,.9)}40%{transform:translateY(-7px) rotate(-6deg) scale(.97,1.04)}58%{transform:translateY(-1px) rotate(-8deg)}72%{transform:scale(1.05,.92)}86%{transform:translateY(-2px)}}`)
+  if (s.ayudantes > 0) reglas.push(CSS_AYUDA)
 
   return `${principal}<g clip-path="url(#kcl)">${ayudantes}</g>`
 }

@@ -1,4 +1,4 @@
-import { CLAWD_CSS, CLAWD_DEFS, CSS_AYUDA, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, CSS_TROPIEZO, DEFS_FIESTA, DEFS_SUENO, enFase, escala, faseAlParar, figura, paseo, recorrido, retrasoTarea, sombra, sprite, zetas } from './clawd.ts'
+import { CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, CSS_TROPIEZO, DEFS_FIESTA, DEFS_SUENO, enFase, escala, faseAlParar, figura, paseo, recorrido, retrasoTarea, sombra, sprite, zetas } from './clawd.ts'
 import { azar, enCurso, enTarea, transcurrido, esquina, etiquetas, eventoVigente, mezcla, muestreada, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, unionItems, type Estado } from './comun.ts'
 
 const { n, r } = azar(19)
@@ -216,8 +216,18 @@ const PIE: P = [339, 755]
 const ALTO: P = [311, 753]
 const D_TAREA = 16
 const TAREA = recorrido('kt', [[0, ...CASA, 1], [0.06, ...CASA, -1], [0.22, ...PIE, -1], [0.25, ...PIE, -1], [0.32, ...ALTO, -1], [0.4, ...ALTO, 1], [0.54, ...ALTO, 1], [0.58, ...ALTO, -1], [0.62, ...ALTO, 1], [0.69, ...PIE, 1], [0.72, ...PIE, 1], [0.86, ...CASA, 1], [1, ...CASA, 1]], D_TAREA)
-const ESTACIONES: P[] = [[296, 754], suelo(367), [329, 753]]
+// Uno en el hueco libre al pie del lomo, delante de Clawd; los otros dos en la repisa, donde estaban, detrás de él.
+const ESTACIONES: P[] = [[305, 799], [333, 753], [300, 754]]
 const ENTRADA = (y: number): P => [-60, y < 770 ? 860 : y + 64]
+// Ciclo del ayudante: gira hacia la cumbre, enciende su frontal, barre la subida con el haz mientras da un paso, la apaga y vuelve.
+const D_AYUDA = 9
+const FAENA = recorrido('kh', [[0, 0, 0, 0], [0.08, 0, 0, 0], [0.081, 0, 0, -1], [0.24, 0, 0, -1], [0.3, -4, 0, -1], [0.4, -4, 0, -1], [0.46, 0, 0, -1], [0.56, 0, 0, -1], [0.561, 0, 0, 0], [1, 0, 0, 0]], D_AYUDA)
+const CSS_AYUDA =
+  FAENA.css +
+  `.khc{animation:khc ${D_AYUDA}s ease-in-out infinite}@keyframes khc{0%,10%{transform:none}12%{transform:scale(1.04,.94)}14%,100%{transform:none}}` +
+  `.khe{animation:khe ${D_AYUDA}s linear infinite}@keyframes khe{0%,13.9%{opacity:0}14%,50%{opacity:1}50.1%,100%{opacity:0}}` +
+  `.khv{animation:khv ${D_AYUDA}s ease-in-out infinite}@keyframes khv{0%,14%{opacity:0;transform:none}17%{opacity:1;transform:none}26%{transform:rotate(9deg)}36%{transform:rotate(-4deg)}46%{opacity:1;transform:none}49%,100%{opacity:0;transform:none}}`
+const HAZ = '<linearGradient id="khaz" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="-26" y2="0"><stop offset="0" stop-color="#ffd59a" stop-opacity=".34"/><stop offset="1" stop-color="#ffd59a" stop-opacity="0"/></linearGradient>'
 const CHISPAS_K = [[-32, -10], [-22, -26], [-6, -34], [10, -30], [22, -16]] as const
 const CINTA = '<path d="M2 1h13v.7H2z" fill="#262436"/>'
 const FRONTAL = (encendido: boolean) => `${encendido ? '<circle cx="8.5" cy="1.1" r="3.2" fill="url(#frontal)"/>' : ''}<path d="M7.7.3h1.6v1.6H7.7z" fill="${encendido ? '#ffe2a8' : '#6a6458'}"/>`
@@ -285,17 +295,21 @@ function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: stri
     const ruta = est[1] < 770 ? [fuera, PIE_LOMO, est] : [fuera, est]
     const p = entra ? tramo(`kae${i}`, ruta, s.ayudantesMs, ahoraMs, i * 0.6) : sale ? tramo(`kas${i}`, ruta.reverse(), s.ayudantesMs, ahoraMs, i * 0.3) : null
     if (sale && !p?.vivo) return ''
-    const mira = est[0] < CASA[0] ? -1 : 1
     if (p?.vivo) {
       reglas.push(p.css)
-      return figura(sale ? fuera : est, `${escala(UA, sombra())}${evento(escala(UA, sprite({ anda: p.restante, mira: sale ? -1 : 1 })), true)}`, entra ? `kae${i}` : `kas${i}`)
+      const m = sale ? -1 : 1
+      return figura(sale ? fuera : est, `${escala(UA, sombra())}${evento(escala(UA, sprite({ anda: p.restante, mira: m })), true)}`, entra ? `kae${i}` : `kas${i}`) + figura(sale ? fuera : est, evento(escala(UA, `${CINTA}<g transform="translate(${m} 0)">${FRONTAL(false)}</g>`), true), entra ? `kae${i}` : `kas${i}`)
     }
-    const bob = `<g class="kay" style="animation-delay:${enFase(ahoraMs, 3.2, i * 0.55)}">${escala(UA, sprite({ mira: -mira }))}</g>`
-    return figura(est, `${escala(UA, sombra())}${evento(bob, true)}`)
-  }).join('')
+    const retraso = enFase(ahoraMs, D_AYUDA, (i * D_AYUDA) / 3)
+    const fase = `style="animation-delay:${retraso}"`
+    const haz = `<g transform="translate(8.5 1.1)"><g class="khv" opacity="0" ${fase}><g transform="rotate(24)"><path d="M0-.4L-26-5.5V5.5L0 .4Z" fill="url(#khaz)"/><path d="M0-.3L-22-2.4V2.4L0 .3Z" fill="url(#khaz)"/></g></g></g>`
+    const cuerpo = `<g class="khq" ${fase}><use href="#k1"/></g><g class="khm" ${fase}><use class="kw1" href="#k1"/><use class="kw2" href="#k2" opacity="0"/></g><use href="#kb"/>${CINTA}<g class="kho" ${fase}><use href="#ko"/>${FRONTAL(false)}<g class="khe" opacity="0" ${fase}>${FRONTAL(true)}</g>${haz}</g>`
+    return `<g transform="translate(${est[0]} ${est[1]})"><g class="kh" ${fase}>${escala(UA, sombra())}<g class="khc" ${fase}>${evento(escala(UA, cuerpo), true)}</g></g></g>`
+  })
   if (s.ayudantes > 0) reglas.push(CSS_AYUDA)
+  const capa = (atras: boolean) => ayudantes.filter((_, i) => ESTACIONES[i]![1] < CASA[1] === atras).join('')
 
-  return `${ayudantes}${principal}`
+  return `${ayudantes.some(h => h.includes('url(#khaz)')) ? `<defs>${HAZ}</defs>` : ''}${capa(true)}${principal}${capa(false)}`
 }
 
 export function cordillera(s: Estado, ahoraMs: number): string {

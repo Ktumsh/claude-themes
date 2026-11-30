@@ -358,7 +358,27 @@ const sombraDe = (e: number) => 0.6 * (1 - e)
 
 const KU = 3.2
 const KUA = 2.3
-const CSS_AYUDA = `.kay{animation:kay 1.6s ease-in-out infinite}@keyframes kay{0%,100%{transform:none}18%{transform:scale(1.06,.9)}40%{transform:translateY(-7px) rotate(-6deg) scale(.97,1.04)}58%{transform:translateY(-1px) rotate(-8deg)}72%{transform:scale(1.05,.92)}86%{transform:translateY(-2px)}}`
+// Ciclo del ayudante: salta y encaja su disco en la unidad baja del rack, que queda parpadeando, saca otro de su caja y vuelve.
+const D_AYUDA = 7
+const RANURAS = [765, 760, 765]
+const CAJA: P = [2, 13]
+const PASO: P = [1, 4]
+const TOMA = [(CAJA[0] - PASO[0]) / 1.06 / KUA, (CAJA[1] - 8.5 - PASO[1]) / 0.88 / KUA + 25.5 / KUA].map(v => +v.toFixed(2))
+const FAENA = recorrido('kh', [[0, 0, 0, -1], [0.4, 0, 0, -1], [0.41, 0, 0, 1], [0.43, 0, 0, 1], [0.49, ...PASO, 1], [0.61, ...PASO, 1], [0.62, ...PASO, -1], [0.63, ...PASO, -1], [0.69, 0, 0, -1], [1, 0, 0, -1]], D_AYUDA)
+const disco = (est: P, i: number) => {
+  const alza = est[1] - 25.5 - RANURAS[i]!
+  const e = (alza - 5.5) / KUA
+  const y = (v: number) => `translateY(${(-v).toFixed(2)}px)`
+  return `.kh${i}d{animation:kh${i}d ${D_AYUDA}s ease-in-out infinite}@keyframes kh${i}d{0%,11%{opacity:1;transform:none}14%{transform:${y(e * 0.6)}}17%{transform:${y(e)}}18.5%{opacity:1;transform:${y(e + 0.4)}}20%{opacity:.6;transform:${y((alza - 1) / KUA + 0.4)} scale(.92)}21%{opacity:0;transform:${y((alza - 1) / KUA + 0.4)} scale(.9)}21.1%,52%{opacity:0;transform:translate(${TOMA[0]}px,${TOMA[1]}px)}53%{opacity:1;transform:translate(${TOMA[0]}px,${TOMA[1]}px)}57.5%{transform:translate(.4px,-.6px)}60%,100%{opacity:1;transform:none}}`
+}
+const CSS_AYUDA =
+  FAENA.css +
+  `.khc{animation:khc ${D_AYUDA}s ease-in-out infinite}@keyframes khc{0%,8%{transform:none}11%{transform:scale(1.06,.88)}14%{transform:translateY(-5px) scale(.96,1.05)}17%,18.5%{transform:translateY(-5.5px)}20%{transform:translateY(-1px)}22%{transform:scale(1.05,.9)}25%,49%{transform:none}52%,56%{transform:scale(1.06,.88)}59%,100%{transform:none}}` +
+  `.khl{animation:khl ${D_AYUDA}s linear infinite}@keyframes khl{0%,19.5%{opacity:0}20.5%{opacity:1}24%{opacity:.25}27%{opacity:1}30%{opacity:.3}33%,58%{opacity:1}66%,100%{opacity:0}}`
+// Caja de repuestos delante de cada puesto: el disco de arriba asoma con su LED.
+const CAJA_HTML = (n: number) =>
+  `<ellipse rx="16" ry="2.2" fill="#020607" fill-opacity=".55"/>${n > 2 ? '<path d="M-14.5-12.4h25v5h-25z" fill="#3f4d52"/>' : ''}<path d="M-12.5-11h25v5h-25z" fill="#56666c"/><path d="M-12.5-11h25v1.15h-25z" fill="#7d8f95"/><path d="M8-9.4h2.3v1.8H8z" fill="#66ffa3"/>` +
+  `<path d="M-14.6-8.6h29.2v1.6h-29.2z" fill="#3a4e55"/><path d="M-14-7h28l-1.2 7h-25.6z" fill="#1c2a2f"/><path d="M-3.5-5.2h7v1.8h-7z" fill="#0b1316"/><path d="M6-4.4h4.2v2.2H6z" fill="#b38a20" fill-opacity=".6"/>`
 
 type Suelta = { atras?: string; frente?: string; css: string; fin: number; tapa?: boolean }
 type EscenaK = {
@@ -442,6 +462,7 @@ function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: stri
 
   if (!enTarea(s) && k.quieto && !(devuelve && suelta?.tapa)) principal = k.quieto + principal
 
+  const cajas: [number, string][] = []
   const ayudantes = k.estaciones.map((est, i) => {
     const fuera: P = [k.salida, est[1]]
     const entra = i >= s.ayudantesAntes && i < s.ayudantes
@@ -450,16 +471,22 @@ function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: stri
     const p = entra ? paseo(`kae${i}`, fuera, est, s.ayudantesMs, ahoraMs, i * 0.6) : sale ? paseo(`kas${i}`, est, fuera, s.ayudantesMs, ahoraMs, i * 0.3) : null
     if (sale && !p?.vivo) return ''
     const hacia = Math.sign(est[0] - k.salida)
+    const caja = `<g transform="translate(${est[0] + CAJA[0]} ${est[1] + CAJA[1]})"${p?.vivo ? ` style="animation:khx${sale ? 's' : 'e'} ${p.dur.toFixed(2)}s linear ${(p.restante - p.dur).toFixed(2)}s 1 both"` : ''}>${CAJA_HTML(i === 1 ? 3 : 2)}</g>`
+    cajas.push([est[1] + CAJA[1], caja])
     if (p?.vivo) {
       reglas.push(p.css)
       return figura(sale ? fuera : est, `${escalaK(KUA, sombra())}${evento(escalaK(KUA, sprite({ anda: p.restante, mira: sale ? -hacia : hacia }) + (entra ? k.carga : '')), true)}`, entra ? `kae${i}` : `kas${i}`)
     }
-    const bob = `<g class="kay" style="animation-delay:${enFase(ahoraMs, 3.2, i * 0.55)}">${escalaK(KUA, sprite({ mira: Math.sign(k.reposo[0] - est[0]) || hacia }) + k.carga)}</g>`
-    return figura(est, `${escalaK(KUA, sombra())}${evento(bob, true)}`)
-  }).join('')
-  if (s.ayudantes > 0) reglas.push(CSS_AYUDA)
+    const fase = `style="animation-delay:${enFase(ahoraMs, D_AYUDA, (i * D_AYUDA) / 3)}"`
+    const cuerpo = `<g class="khq" ${fase}><use href="#k1"/></g><g class="khm" ${fase}><use class="kw1" href="#k1"/><use class="kw2" href="#k2" opacity="0"/></g><use href="#kb"/><g class="kho" ${fase} transform="translate(-1 0)"><use href="#ko"/></g><g transform="translate(8.5 -1.1)"><g class="kh${i}d" ${fase}><use href="#kdr" x="-8.5" y="1.1"/></g></g>`
+    const led = `<g transform="translate(${est[0] + 9.2} ${RANURAS[i]})"><g class="khl" ${fase} opacity="0"><circle r="3.2" fill="#66ffa3" fill-opacity=".25"/><path d="M-1.2-.9h2.4v1.8h-2.4z" fill="#66ffa3"/></g></g>`
+    return `${led}<g transform="translate(${est[0]} ${est[1]})"><g class="kh" ${fase}>${escalaK(KUA, sombra())}<g class="khc" ${fase}>${evento(escalaK(KUA, cuerpo), true)}</g></g></g>`
+  })
+  const porProfundidad = [...ayudantes.map((h, i) => [k.estaciones[i]![1], h] as const), ...cajas].sort((a, b) => a[0] - b[0]).map(([, h]) => h).join('')
+  if (s.ayudantes > 0) reglas.push(CSS_AYUDA + k.estaciones.map(disco).join(''))
+  if (cajas.length && s.ayudantesMs > 0) reglas.push('@keyframes khxe{from{opacity:0}}@keyframes khxs{to{opacity:0}}')
 
-  return principal + ayudantes
+  return principal + porProfundidad
 }
 const TECLADO = 613
 const PUESTO: P = [1302, 618]
@@ -473,7 +500,7 @@ const CLAWD_SALA: EscenaK = {
   css: `.ktg{animation:ktg ${D_TAREA}s steps(1) infinite}@keyframes ktg{0%{opacity:0}16%{opacity:1}84%,100%{opacity:0}}`,
   mano: '',
   pasos: '<g class="ktg" fill="#86ffb5"><path class="kw1" d="M2 10h3v.6H2zm10 0h3v.6h-3z"/><path class="kw2" opacity="0" d="M3 10h3v.6H3zm8 0h3v.6h-3z"/></g>',
-  estaciones: [[1356, 800], [1404, 796], [1452, 802]],
+  estaciones: [[1362, 801], [1404, 795], [1444, 802]],
   salida: 1680,
   carga: '<use href="#kdr"/>',
   polvo: '#9fb7bd',

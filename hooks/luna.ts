@@ -344,8 +344,19 @@ const cuadros = (nombre: string, ks: K[], decl: (v: K) => string, anim: string) 
   `.${nombre}{animation:${nombre} ${anim}}@keyframes ${nombre}{${ks.map(k => `${+(k[0]! * 100).toFixed(2)}%{${decl(k.slice(1))}}`).join('')}}`
 const CSS_TAREA =
   TAREA.css + cuadros('ktb', BOTE_K, mover, `${D_TAREA}s linear infinite`) + cuadros('kts', PIE_K, pisa, `${D_TAREA}s linear infinite`) + cuadros('ktr', REMO_K, remar, `${D_TAREA}s linear infinite`)
-const ESTACIONES: P[] = [[1318, 766], [1354, 766], [1390, 766]]
+const ESTACIONES: P[] = [[1330, 766], [1372, 766], [1414, 766]]
 const SALIDA_X = 1690
+// Ciclo del ayudante: avanza un paso, alza el farol y lo mece para guiar al bote, la luz tiembla en el agua, lo baja y vuelve.
+const D_AYUDA = 8
+const FAENA = recorrido('kh', [[0, 0, 0, 0], [0.12, 0, 0, 0], [0.17, -3, 0, 0], [0.68, -3, 0, 0], [0.69, -3, 0, 2], [0.74, 0, 0, 2], [0.75, 0, 0, 0], [1, 0, 0, 0]], D_AYUDA)
+const CSS_AYUDA =
+  FAENA.css +
+  `.khc{animation:khc ${D_AYUDA}s ease-in-out infinite}@keyframes khc{0%,16%{transform:none}19.5%{transform:scale(1.05,.92)}23%{transform:scale(.97,1.04)}27%,58%{transform:none}62%{transform:scale(1.04,.94)}66%,100%{transform:none}}` +
+  `.khl{animation:khl ${D_AYUDA}s ease-in-out infinite}@keyframes khl{0%,19%{transform:none}22%{transform:translate(-1.6px,-4.5px)}25%,58%{transform:translate(-1px,-8.5px)}61%{transform:translate(-1.6px,-4.5px)}64%,100%{transform:none}}` +
+  `.khs{animation:khs ${D_AYUDA}s ease-in-out infinite}@keyframes khs{0%,26%{transform:none}30%{transform:rotate(24deg)}35%{transform:rotate(-22deg)}40%{transform:rotate(20deg)}45%{transform:rotate(-17deg)}50%{transform:rotate(11deg)}55%,100%{transform:none}}` +
+  `.khg{animation:khg ${D_AYUDA}s ease-in-out infinite}@keyframes khg{0%,20%{opacity:0}26%,57%{opacity:.9}63%,100%{opacity:0}}` +
+  `.khw{animation:khw ${D_AYUDA}s ease-in-out infinite}@keyframes khw{0%,20%{opacity:0;transform:none}26%{opacity:.8}30%{transform:translateX(-1.6px)}35%{transform:translateX(1.5px)}40%{transform:translateX(-1.3px)}45%{transform:translateX(1.1px)}50%{transform:translateX(-.7px)}55%{transform:none}57%{opacity:.8}63%,100%{opacity:0;transform:none}}`
+const REFLEJO_FAROL = `<ellipse cy="9" rx="11" ry="4" fill="url(#kfg)"/><path d="M-6 0h12M-4.5 5h9M-5.5 10h11M-3 15h6M-1.8 20h3.6" stroke="#ffc56c" stroke-opacity=".75" stroke-width="1.3" stroke-linecap="round"/>`
 const CSS_TROPIEZO = (bote: boolean) =>
   (bote
     ? `.kxr{animation:kxr 2.6s 1 both}@keyframes kxr{0%{transform:none}10%{transform:rotate(-16deg);animation-timing-function:ease-in-out}24%{transform:rotate(9deg)}38%{transform:rotate(-5deg)}52%,100%{transform:none}}`
@@ -490,10 +501,13 @@ function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: stri
       reglas.push(p.css)
       return figura(sale ? fuera : est, `${escala(UA, sombra())}${evento(escala(UA, sprite({ anda: p.restante, mira: sale ? 1 : -1 }) + '<use href="#kfl"/>'), true)}`, entra ? `kae${i}` : `kas${i}`)
     }
-    const bob = `<g class="kay" style="animation-delay:${enFase(ahoraMs, 3.2, i * 0.55)}">${escala(UA, sprite({ mira: -1 }) + '<use href="#kfl"/>')}</g>`
-    return figura(est, `${escala(UA, sombra())}${evento(bob, true)}`)
+    const d = enFase(ahoraMs, D_AYUDA, (i * D_AYUDA) / 3)
+    const fase = `style="animation-delay:${d}"`
+    const cuerpo = `<g class="khq" ${fase}><use href="#k1"/></g><g class="khm" ${fase}><use class="kw1" href="#k1"/><use class="kw2" href="#k2" opacity="0"/></g><use href="#kb"/><g transform="translate(-1 0)"><g class="kho" ${fase}><use href="#ko"/></g></g><g class="khl" ${fase}><circle class="khg" ${fase} cx=".5" cy="8" r="9" fill="url(#kfg)" opacity="0"/><g class="khs" style="transform-origin:.65px 6.6px;animation-delay:${d}"><use href="#kfl"/></g></g>`
+    const reflejo = `<g transform="translate(${est[0] - 24} 791)"><g class="khw" ${fase} opacity="0">${REFLEJO_FAROL}</g></g>`
+    return `${reflejo}<g transform="translate(${est[0]} ${est[1]})"><g class="kh" ${fase}>${escala(UA, sombra())}<g class="khc" ${fase}>${evento(escala(UA, cuerpo), true)}</g></g></g>`
   }).join('')
-  if (s.ayudantes > 0) reglas.push(`.kay{animation:kay 1.6s ease-in-out infinite}@keyframes kay{0%,100%{transform:none}18%{transform:scale(1.06,.9)}40%{transform:translateY(-7px) rotate(-6deg) scale(.97,1.04)}58%{transform:translateY(-1px) rotate(-8deg)}72%{transform:scale(1.05,.92)}86%{transform:translateY(-2px)}}`)
+  if (s.ayudantes > 0) reglas.push(CSS_AYUDA)
 
   return `<defs>${BOTE_DEFS}</defs>${MUELLE}${ayudantes}${barca[0]}${principal}${barca[1]}`
 }

@@ -512,6 +512,20 @@ const CSS_TAREA =
 const ESTACIONES: P[] = [[1440, 792], [1494, 798], [1549, 793]]
 const SALIDA_X = 1690
 const SOMBRILLAS = ['#ff4fb4', '#35e4ff', '#ffd36b']
+// Ciclo del ayudante: sale medio paso al borde, alza la sombrilla y la hace girar; el agua salta del borde en gotas y la sombrilla vuelve a su lugar.
+const D_AYUDA = 6
+const FAENA = recorrido('kh', [[0, 0, 0, -1], [0.05, 0, 0, -1], [0.11, 2, 3, -1], [0.16, 2, 3, -1], [0.17, 2, 3, 1], [0.37, 2, 3, 1], [0.38, 2, 3, -1], [0.46, 2, 3, -1], [0.52, 0, 0, -1], [1, 0, 0, -1]], D_AYUDA)
+const GOTAS_AYUDA: [number, number, number, number][] = [[-10, 4.2, -6.5, 3], [10, 4.2, 7, 2.2], [-9.4, 3.8, -7.6, 1.2], [9.6, 3.9, 7.4, 3.6], [-9.8, 4.4, -5.6, 4], [10.2, 4.3, 6, 2.8]]
+const CSS_AYUDA =
+  FAENA.css +
+  `.khc{animation:khc ${D_AYUDA}s ease-in-out infinite}@keyframes khc{0%,15%{transform:none}18%{transform:scale(1.05,.92)}21%,24%{transform:none}27%{transform:scale(1.03,.95)}30%{transform:none}35%{transform:scale(1.04,.93)}39%,100%{transform:none}}` +
+  `.khp{animation:khp ${D_AYUDA}s ease-in-out infinite}@keyframes khp{0%,12%{transform:rotate(-22deg)}18%{transform:rotate(-5deg)}24%{transform:rotate(-9deg)}30%{transform:rotate(-3deg)}36%{transform:rotate(-6deg)}44%,100%{transform:rotate(-22deg)}}` +
+  `.khk{animation:khk ${D_AYUDA}s ease-in-out infinite}@keyframes khk{0%,18%{transform:none}21%{transform:scaleX(-1)}24%{transform:none}27%{transform:scaleX(-1)}30%{transform:none}33%{transform:scaleX(-1)}36%,100%{transform:none}}` +
+  GOTAS_AYUDA.map(([, , dx, dy], k) => {
+    const t = +(21 + k * 2.4).toFixed(1)
+    return `.khg${k}{animation:khg${k} ${D_AYUDA}s ease-out infinite}@keyframes khg${k}{0%,${t}%{opacity:0;transform:none}${+(t + 0.6).toFixed(1)}%{opacity:.95}${+(t + 7).toFixed(1)}%{opacity:0;transform:translate(${dx}px,${dy}px)}${+(t + 7.1).toFixed(1)}%,100%{opacity:0;transform:none}}`
+  }).join('')
+const GOTAS_HTML = GOTAS_AYUDA.map(([x, y], k) => `<g transform="translate(${x} ${y})"><path class="khg${k}" FASE opacity="0" d="M0-.95C.55-.2.72.5 0 .78S-.55-.2 0-.95Z"/></g>`).join('')
 const CSS_TROPIEZO =
   `.kxr{transform-origin:-20px 0;animation:kxr 2.6s 1 both}@keyframes kxr{0%{transform:none}8%{transform:translate(3px,0) rotate(-5deg);animation-timing-function:cubic-bezier(.5,0,.9,.6)}17%{transform:translate(-5px,0) rotate(-30deg)}22%{transform:translate(-5px,0) rotate(-24deg)}26%,60%{transform:translate(-5px,0) rotate(-27deg);animation-timing-function:ease-out}76%{transform:translate(-2px,-6px) rotate(-6deg)}88%,100%{transform:none}}` +
   `.kxp{opacity:0;animation:kxp .85s cubic-bezier(.3,.6,.5,1) 1 both}@keyframes kxp{0%{opacity:0;transform:none}10%{opacity:.9}45%{transform:translate(calc(var(--x)*.55),var(--y))}100%{opacity:0;transform:translate(var(--x),2px)}}` +
@@ -610,10 +624,12 @@ function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: stri
       reglas.push(p.css)
       return figura(sale ? fuera : est, `${escala(UA, sombra())}${evento(escala(UA, sprite({ anda: p.restante, mira: sale ? 1 : -1 }) + abierto(SOMBRILLAS[i]!)), true)}`, entra ? `kae${i}` : `kas${i}`)
     }
-    const bob = `<g class="kay" style="animation-delay:${enFase(ahoraMs, 3.2, i * 0.55)}">${escala(UA, sprite({ mira: -1 }) + abierto(SOMBRILLAS[i]!))}</g>`
-    return figura(est, `${escala(UA, sombra())}${evento(bob, true)}`)
+    const fase = `style="animation-delay:${enFase(ahoraMs, D_AYUDA, (i * D_AYUDA) / 3)}"`
+    const sombrilla = `<g transform="translate(16.4 5)"><g class="khp" ${fase} transform="rotate(-22)"><use href="#kpa"/><g transform="translate(0 -12.6)"><g class="khk" ${fase}><use href="#kpd" fill="${SOMBRILLAS[i]}" fill-opacity=".42"/></g><g fill="#f1edff">${GOTAS_HTML.replaceAll('FASE', fase)}</g></g></g></g>`
+    const cuerpo = `<g class="khq" ${fase}><use href="#k1"/></g><g class="khm" ${fase}><use class="kw1" href="#k1"/><use class="kw2" href="#k2" opacity="0"/></g><use href="#kb"/><g class="kho" ${fase} transform="translate(-1 0)"><use href="#ko"/></g>${sombrilla}`
+    return `<g transform="translate(${est[0]} ${est[1]})"><g class="kh" ${fase}>${escala(UA, sombra())}<g class="khc" ${fase}>${evento(escala(UA, cuerpo), true)}</g></g></g>`
   }).join('')
-  if (s.ayudantes > 0) reglas.push(`.kay{animation:kay 1.6s ease-in-out infinite}@keyframes kay{0%,100%{transform:none}18%{transform:scale(1.06,.9)}40%{transform:translateY(-7px) rotate(-6deg) scale(.97,1.04)}58%{transform:translateY(-1px) rotate(-8deg)}72%{transform:scale(1.05,.92)}86%{transform:translateY(-2px)}}`)
+  if (s.ayudantes > 0) reglas.push(CSS_AYUDA)
   if (ev === 'cometa' || ev === 'envio') reglas.push(CSS_FIESTA)
   if (ev === 'rayo') reglas.push(CSS_TROPIEZO)
 
