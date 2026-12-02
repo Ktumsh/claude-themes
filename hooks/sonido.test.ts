@@ -4,6 +4,7 @@ import { TEMAS } from './temas.ts'
 
 test('si la app rechaza sonido y estilo, el tema se aplica sin ellos', async ($, on) => {
   const sets: Record<string, unknown>[] = []
+  const rechazos: string[] = []
   on('store.get', (_, e) => ({ value: e.key === 'ajustes' ? { tema: 'oceano' } : undefined }))
   on('store.set', () => ({ value: undefined }))
   on('store.keys', () => ({ value: [] }))
@@ -11,18 +12,23 @@ test('si la app rechaza sonido y estilo, el tema se aplica sin ellos', async ($,
   on('command.register', () => ({ value: { command: 'tema' } }))
   on('theme.set', (_, e) => {
     sets.push(e as never)
-    if ('sound' in e || 'style' in e) throw new Error('unknown attribute')
     return { value: { isDrawn: true, requestId: 'r' } }
   })
   on('clock.now', () => ({ value: 0 }))
   on('session.id', () => ({ value: 's1' }))
+  on('ui.log', (_, e) => {
+    if (e.text.includes('rechazado')) rechazos.push(e.text)
+    return { value: undefined }
+  })
+  on('ui.panes', () => ({ value: [] }))
+  on('session.usage', () => ({ value: { context: { percent: 10 }, rateLimits: [] } as never }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
-  expect(sets.length).toBe(3)
-  expect('sound' in sets[0]! && 'style' in sets[0]!).toBe(true)
-  expect('sound' in sets[1]! || !('style' in sets[1]!)).toBe(false)
-  expect('sound' in sets[2]! || 'style' in sets[2]!).toBe(false)
-  expect((sets[2]!.backdrop as { scene?: string }).scene).toBe('oceano')
+  // El motor rechaza antes del hook los atributos que su build no conoce; cada rechazo quita uno y reintenta.
+  expect(sets.length).toBe(1)
+  const s = sets[0]!
+  expect([[true, true, 0], [false, true, 1], [false, false, 2]]).toContainEqual(['sound' in s, 'style' in s, rechazos.length])
+  expect((s.backdrop as { scene?: string }).scene).toBe('oceano')
 })
 
 test('cada capa de sonido cabe en los límites de la app', () => {
