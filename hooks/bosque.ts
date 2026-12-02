@@ -186,11 +186,19 @@ const mata = (n: number, id: number) => {
   }
   const o = ps[ps.length - 1]!
   const ini = (i: number) => (i < 2 ? o : ps[i - (i % 2) - 1]!)
+  PUNTOS_MATA[id] = [o, ps.map((p, i) => [p[0] - ini(i)[0], p[1] - ini(i)[1]])]
   return `<path id="q${id}" d="M${nn(o)}q${nn(ps.flatMap((p, i) => [p[0] - ini(i)[0], p[1] - ini(i)[1]]))}Z"/>`
 }
+const PUNTOS_MATA: [P, P[]][] = []
 type Mata = { x: number; y: number; s: number }
 const TONOS = [['#030604', '#0e1812', '#21392a'], ['#15231a', '#22392b', '#365a42'], ['#0e1a12', '#1a2c1f', '#2e4c36']]
 const usa = (k: number, x: number, y: number, sx: number, sy: number, cl = '') => `<use href="#q${k}"${cl} transform="matrix(${f2(sx / MR)} 0 0 ${f2(sy / MR)} ${q(x)} ${q(y)})"/>`
+const claro = (x: number, y: number, sx: number, sy: number) => {
+  const [a, d] = [+f2(sx / MR), +f2(sy / MR)]
+  const [o, rs] = PUNTOS_MATA[3]!
+  const r1 = (n: number) => +n.toFixed(1)
+  return `M${nn([r1(a * o[0] + q(x)), r1(d * o[1] + q(y))])}q${nn(rs.flatMap(p => [r1(a * p[0]), r1(d * p[1])]))}Z`
+}
 function copaHojas(ms0: Mata[], t: number, o: P, tronco: string, w: number, nh = 3, brillo = true) {
   const [cx, cy] = [ms0.reduce((a, m) => a + m.x, 0) / ms0.length, ms0.reduce((a, m) => a + m.y, 0) / ms0.length]
   const ms = ms0.map(m => ({ ...m, k: Math.floor(r2() * 3), f: r2() < 0.5 ? -1 : 1, e: v(0.86, 1.04), o: m.y + v(-0.4, 0.4) * m.s })).sort((a, b) => b.o - a.o)
@@ -207,8 +215,9 @@ function copaHojas(ms0: Mata[], t: number, o: P, tronco: string, w: number, nh =
   const xs = ms.flatMap(m => [m.x - m.s * 1.3, m.x + m.s * 1.3]), ys = ms.flatMap(m => [m.y - m.s * 1.3, m.y + m.s * 1.3])
   const [x0, y0] = [q(Math.min(...xs)), q(Math.min(...ys))]
   const id = `m${idc++}`
-  const huecos = [...ms].sort((a, b) => b.s - a.s).slice(0, nh).map(m => { const p = fuera(m, v(0.6, 0.85)); const k = m.s * v(0.1, 0.17); return usa(3, p[0] + v(-0.2, 0.2) * m.s, p[1] + v(-0.15, 0.15) * m.s, k * (r2() < 0.5 ? -1 : 1), k * 0.95) }).join('')
-  return `<mask id="${id}"><rect x="${x0}" y="${y0}" width="${q(Math.max(...xs)) - x0}" height="${q(Math.max(...ys)) - y0}" fill="#fff"/>${huecos}</mask><path d="${ramas}" fill="none" stroke="${tronco}" stroke-width="${w}" stroke-linecap="round"/><g mask="url(#${id})">${capa}</g>`
+  const huecos = [...ms].sort((a, b) => b.s - a.s).slice(0, nh).map(m => { const p = fuera(m, v(0.6, 0.85)); const k = m.s * v(0.1, 0.17); return claro(p[0] + v(-0.2, 0.2) * m.s, p[1] + v(-0.15, 0.15) * m.s, k * (r2() < 0.5 ? -1 : 1), k * 0.95) }).join('')
+  // Clip evenodd en vez de mask: la máscara forzaba una capa fuera de pantalla por copa en cada fotograma
+  return `<clipPath id="${id}"><path clip-rule="evenodd" d="M${x0} ${y0}H${q(Math.max(...xs))}V${q(Math.max(...ys))}H${x0}Z${huecos}"/></clipPath><path d="${ramas}" fill="none" stroke="${tronco}" stroke-width="${w}" stroke-linecap="round"/><g clip-path="url(#${id})">${capa}</g>`
 }
 const MATAS = [34, 38, 30, 16].map(mata).join('')
 
