@@ -167,6 +167,17 @@ export function muestreada(desdeMs: number, ahoraMs: number) {
       : `.${nombre}{animation:${nombre} ${TRANS_MS}ms linear -${Math.round(t)}ms 1 both}@keyframes ${nombre}{${Array.from({ length: n + 1 }, (_, i) => `${+((i * 100) / n).toFixed(2)}%{${valor(ease(i / n))}}`).join('')}}`
 }
 
+// Inversa de `ease`: la fracción de TRANS_MS en que la transición llega a p.
+export const tiempoDe = (p: number) => {
+  let [lo, hi] = [0, 1]
+  for (let i = 0; i < 30; i++) {
+    const m = (lo + hi) / 2
+    if (ease(m) < p) lo = m
+    else hi = m
+  }
+  return (lo + hi) / 2
+}
+
 // Bucle de duración D (ciclo completo, `ciclos` = 2 si alterna) que trabajando va k veces más rápido, sin saltos de fase.
 export function relojFase(s: Estado, ahoraMs: number) {
   const ms = msTrabajados(s, ahoraMs)

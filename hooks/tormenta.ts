@@ -1,5 +1,5 @@
 import { CHISPAS_K, CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, DEFS_FIESTA, DEFS_SUENO, enFase, escala, faseAlParar, figura, GLOBO, paseo, recorrido, retrasoTarea, sombra, sprite, zetas } from './clawd.ts'
-import { azar, enCurso, enTarea, esquina, etiquetas, eventoVigente, mezcla, muestreada, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, transcurrido, unidad, type Estado } from './comun.ts'
+import { azar, enCurso, enTarea, esquina, etiquetas, eventoVigente, mezcla, muestreada, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, tiempoDe, TRANS_MS, transcurrido, unidad, type Estado } from './comun.ts'
 
 const { r, n } = azar(4021)
 const q = Math.round
@@ -519,6 +519,19 @@ function pluviometro(cx: number, etiqueta: string, v: number | null, txtAntes: n
 const nivel = (v: number | null) => unidad(v, 0)
 const yAgua = (v: number | null) => ((1 - nivel(v)) * 112).toFixed(2)
 const ESQUINA = esquina('ind', 206)
+// Animar la máscara del claro repinta la escena entera en cada cuadro: huecos fijos en fundido cruzado con plus-lighter.
+const fundidoHueco = (N: number, t: number) => {
+  const u = (q: number) => +(tiempoDe(q / N) * 100).toFixed(2)
+  let css = `.xj>*{mix-blend-mode:plus-lighter}.xj [filter]{animation:${TRANS_MS}ms linear -${Math.round(t)}ms 1 both}`
+  for (let k = 0; k <= N; k++) {
+    const pts = new Map([[0, +(k === 0)], [100, +(k === N)]])
+    if (k > 0) pts.set(u(k - 1), 0)
+    if (k < N) pts.set(u(k + 1), 0)
+    pts.set(u(k), 1)
+    css += `.xj .xj${k}{animation-name:xj${k}}@keyframes xj${k}{${[...pts].sort((a, b) => a[0] - b[0]).map(([p, v]) => `${p}%{opacity:${v}}`).join('')}}`
+  }
+  return css
+}
 const d4 = (v: number) => String(+v.toFixed(4))
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v))
 
@@ -557,7 +570,7 @@ const DEFS_FIJOS = `<linearGradient id="cielo" x1="0" y1="0" x2="0" y2="760" gra
 <filter id="sn" color-interpolation-filters="sRGB" x="-.05" y="-.1" width="1.1" height="1.2"><feGaussianBlur stdDeviation="6"/></filter>
 <filter id="mar" x="-.2" y="-.2" width="1.4" height="1.4"><feGaussianBlur stdDeviation="1.1"/></filter>
 <filter id="difuso" color-interpolation-filters="sRGB" x="-20%" y="-14%" width="140%" height="128%"><feGaussianBlur stdDeviation="12"/></filter><filter id="suave" color-interpolation-filters="sRGB" x="-50%" y="-10%" width="200%" height="120%"><feGaussianBlur stdDeviation="7"/></filter>
-${TODAS.map(c => `<path id="${c.id}" d="${c.d}"/><clipPath id="${c.id}c"><use href="#${c.id}"/></clipPath><clipPath id="${c.id}k"><use href="#${c.id}" transform="translate(${c.t1[0]} ${c.t1[1]})"/></clipPath>`).join('')}
+${TODAS.map(c => `<path id="${c.id}" d="${c.d}"/><clipPath id="${c.id}c"><use href="#${c.id}"/></clipPath><clipPath id="${c.id}k"><use href="#${c.id}" transform="translate(${c.t1[0]} ${c.t1[1]})"/></clipPath>`).join('')}${LEJANAS.map(k => `<g id="${k.id}a"><use href="#${k.id}" fill="${LEJOS_E.base}"/><use href="#${k.id}" clip-path="url(#${k.id}k)" fill="${LEJOS_E.borde}"/></g><g id="${k.id}b" clip-path="url(#${k.id}k)"><use href="#${k.id}" transform="translate(${k.t2[0]} ${k.t2[1]})" fill="${LEJOS_E.cuerpo}"/></g>`).join('')}
 <path id="cerros" d="${CERROS}V790H-60Z"/><path id="lomas" d="${LOMAS}V1000H-60Z"/><clipPath id="cl"><use href="#lomas"/></clipPath>
 <path id="madera1" d="${MADERA}"/><path id="hojas" d="${HOJAS}"/><path id="hojas0" d="${HOJAS_ATRAS}"/>
 <clipPath id="cm"><use href="#madera1"/></clipPath><clipPath id="ch"><use href="#hojas"/></clipPath><path id="hojasIn" d="${HOJAS_IN}"/><clipPath id="ci"><use href="#hojasIn"/></clipPath>
@@ -799,7 +812,9 @@ export function tormenta(s: Estado, ahoraMs: number): string {
   porL('xh', v => `opacity:${opHalo(v)}`)
   const posB = porL('xkB', v => `transform:translate(${(196 * v).toFixed(2)}px,${(-46 * v).toFixed(2)}px)`)
   const posC = porL('xkC', v => `transform:translate(${(-262 * v).toFixed(2)}px,${(14 * v).toFixed(2)}px)`)
-  const hueco = porL('xm', v => `transform:scale(${(1 - 0.9 * v).toFixed(4)})`)
+  const nHueco = mueveL ? Math.ceil(Math.abs(l - lA) * 4) : 0
+  if (nHueco) reglas.push(fundidoHueco(nHueco, transcurrido(s.limiteMs, ahoraMs)))
+  const mascaras = Array.from({ length: nHueco + 1 }, (_, k) => `<mask id="claro${k}" maskUnits="userSpaceOnUse" x="-100" y="20" width="1800" height="360">${k ? '<use href="#mr"/>' : '<rect id="mr" x="-100" y="20" width="1800" height="360" fill="#fff"/>'}<circle cx="1250" cy="250" r="${d4(280 * (1 - 0.9 * (nHueco ? mezcla(lA, l, k / nHueco) : l)))}" fill="url(#hg)"/></mask>`).join('')
   const opVentana = (v: number) => d4(0.12 + 0.88 * (1 - v))
   porL('xl', v => `opacity:${opVentana(v)}`)
   if (hayTrabajo) reglas.push(pasoT('xt', `opacity:${w0.toFixed(3)}`))
@@ -848,8 +863,9 @@ export function tormenta(s: Estado, ahoraMs: number): string {
   const puertas = `<g class="xG" style="${bajaG}"><g class="xkB" style="${posB}">${abre('cb', meneo(1, nube(NUBES.B)))}</g><g class="xkC" style="${posC}">${abre('cc', meneo(2, nube(NUBES.C), lejano(NUBES.C, 1590, 230, 17.3, 9)))}</g></g>`
   const frente = `<g class="xN" style="${bajaN}">${meneo(3, cerca(1, nube(NUBES.E3)) + nube(NUBES.D), cerca(1, velos(VELOS.E3)) + velos(VELOS.D) + lejano(NUBES.D, 1400, 450, 13.7, 2))}</g>`
 
-  const lejanas = LEJANAS.map(k => `<use href="#${k.id}" fill="${LEJOS_E.base}"/><g clip-path="url(#${k.id}k)"><use href="#${k.id}" fill="${LEJOS_E.borde}"/><use href="#${k.id}" class="xr" opacity="${opR}" fill="${LEJOS_E.luz}"/><use href="#${k.id}" transform="translate(${k.t2[0]} ${k.t2[1]})" fill="${LEJOS_E.cuerpo}"/></g><use href="#${k.id}" class="xdf" opacity="${opDF(c)}" fill="#04060b"/>`).join('')
-  const capaLejana = `<g mask="url(#claro)"><g class="xF" style="${bajaF}"><g filter="url(#nl)">${lejanas}</g></g></g>`
+  const lejanas = LEJANAS.map(k => `<use href="#${k.id}a"/><use href="#${k.id}" clip-path="url(#${k.id}k)" class="xr" opacity="${opR}" fill="${LEJOS_E.luz}"/><use href="#${k.id}b"/><use href="#${k.id}" class="xdf" opacity="${opDF(c)}" fill="#04060b"/>`).join('')
+  const lejos = (k: number) => `<g mask="url(#claro${k})"><g class="xF" style="${bajaF}"><g filter="url(#nl)"${nHueco ? ` class="xj${k}" opacity="${+(k === nHueco)}"` : ''}>${lejanas}</g></g></g>`
+  const capaLejana = nHueco ? `<g class="xj" style="isolation:isolate">${Array.from({ length: nHueco + 1 }, (_, k) => lejos(k)).join('')}</g>` : lejos(0)
 
   const estrellas = `<g fill="#dfe6ff" fill-opacity=".7">${ESTRELLAS.map(e => `<circle cx="${e.x}" cy="${e.y}" r="${e.r}"/>`).join('')}</g>`
 
@@ -935,7 +951,7 @@ export function tormenta(s: Estado, ahoraMs: number): string {
   if (s.clawd && ev === 'rayo') reglas.push(CSS_TROPIEZO)
 
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice"><defs>${DEFS_FIJOS}${s.clawd ? CLAWD_DEFS + DEFS_FAROL + (s.inactivo ? DEFS_SUENO : '') + (ev === 'cometa' || ev === 'envio' ? DEFS_FIESTA : '') : ''}
-<mask id="claro" maskUnits="userSpaceOnUse" x="-100" y="20" width="1800" height="360"><rect x="-100" y="20" width="1800" height="360" fill="#fff"/><g class="xm" style="transform-origin:1250px 250px;${hueco}"><circle cx="1250" cy="250" r="280" fill="url(#hg)"/></g></mask>
+${mascaras}
 </defs><style>
 ${CSS_FIJO}
 ${reglas.join('')}

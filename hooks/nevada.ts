@@ -1,5 +1,5 @@
 import { CHISPAS_K, CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, CSS_TROPIEZO, DEFS_FIESTA, DEFS_SUENO, enFase, escala, faseAlParar, figura, GLOBO, paseo, recorrido, retrasoTarea, sombra, sprite, zetas } from './clawd.ts'
-import { azar, ease, enCurso, enTarea, esquina, etiquetas, eventoVigente, mezcla, muestreada, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, TRANS_MS, transcurrido, unidad, unionItems, type Estado, discoLunar } from './comun.ts'
+import { azar, ease, enCurso, enTarea, esquina, etiquetas, eventoVigente, mezcla, muestreada, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, tiempoDe, TRANS_MS, transcurrido, unidad, unionItems, type Estado, discoLunar } from './comun.ts'
 
 const { r, n } = azar(97)
 
@@ -634,15 +634,6 @@ function carambanosMoviles(cA: number, c: number, paso: (nombre: string, desde: 
     return `<g class="xj" style="transform-origin:0 ${f1(ARRANQUE[i]!)}px"><path class="xa" fill="url(#xca${i})" d="${d}"/><path class="xb" d="${d}"/></g>`
   }).join('')
   return { css, html: `<g class="xc" style="isolation:isolate" fill="url(#xcb)"><defs>${defs}</defs>${html}</g>` }
-}
-const tiempoDe = (p: number) => {
-  let [lo, hi] = [0, 1]
-  for (let i = 0; i < 30; i++) {
-    const m = (lo + hi) / 2
-    if (ease(m) < p) lo = m
-    else hi = m
-  }
-  return (lo + hi) / 2
 }
 // Animar `d` repinta todo el SVG en cada cuadro: formas fijas intermedias en fundido cruzado con plus-lighter.
 function fundido(id: string, forma: (c: number) => string, fill: string, cA: number, c: number, t: number, porUnidad: number) {
