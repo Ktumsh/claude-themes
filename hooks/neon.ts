@@ -368,6 +368,12 @@ const RIEL =
     .join('') +
   `<path d="M1150 550H1640V566H1150Z" fill="#160c28"/><path d="M1150 566H1640V570H1150Z" fill="#0a0514"/><path d="M1150 549H1640" stroke="#3a2c58" stroke-width="1.6"/>` +
   `<g fill="none"><path d="M1196 553H1640" stroke="#35e4ff" stroke-opacity=".14" stroke-width="5"/><path d="M1196 553H1640" stroke="#8ff2ff" stroke-opacity=".4" stroke-width="1.1"/></g>`
+// Tests: la señal del viaducto enciende su foco verde si pasan, o el rojo parpadea si fallan.
+const SX = 1432
+const FOCO = { aprueba: { c: '#7dffb0', y: 513.5, kf: '0%{opacity:0}10%,62%{opacity:1}100%{opacity:0}' }, reprueba: { c: '#ff5a48', y: 521.5, kf: '0%{opacity:0}5%{opacity:1}15%{opacity:.12}25%{opacity:1}35%{opacity:.12}45%,66%{opacity:1}100%{opacity:0}' } } as const
+const SENAL =
+  `<path d="M${SX - 5} 546h10v3h-10zM${SX - 1} 527h2v19h-2z" fill="#2e2248"/><rect x="${SX - 4.5}" y="508" width="9" height="19" rx="2.5" fill="#1c132c"/>` +
+  `<g fill="#0d0817">${[513.5, 521.5].map(y => `<circle cx="${SX}" cy="${y}" r="2.6"/>`).join('')}</g><path d="M${SX - 3.4} 513.5a3.4 3.4 0 0 1 6.8 0M${SX - 3.4} 521.5a3.4 3.4 0 0 1 6.8 0" stroke="#2e2248" stroke-width="1.1" fill="none"/>`
 const ANDEN = `<path d="M1150 508h46v42h-46z" fill="url(#anden)"/><path d="M1163 509h2.5v41h-2.5zM1181 509h2.5v41h-2.5z" fill="#2a1a3a"/><path d="M1152 512h42" stroke="#fff0d0" stroke-opacity=".8" stroke-width="1.4"/><path d="M1146 504h54v5h-54z" fill="#1d1230"/><path d="M1150 550h46v3h-46z" fill="#2a1c40"/>`
 
 const TL = 168
@@ -767,6 +773,11 @@ ${tubo('lb', 34, 103, etq.limite, '#35e4ff', '#d6fbff')}${valor(109, s.limite, s
   const destellos = ev === 'cometa' ? FUEGOS.map(f => `<ellipse class="fg" style="animation-delay:${retraso(f.d + 0.5)}" cx="${f.x}" cy="${f.y}" rx="420" ry="260" fill="url(#${HALOS[f.c]})"/>`).join('') : ''
   const fuegos = ev === 'cometa' ? FUEGOS.map(fuego).join('') : ''
   const tren = ev === 'fugaz' ? `<g clip-path="url(#salida)"><g transform="translate(0 548)"><g class="tr" ${ret}>${TREN}</g></g></g>` : ''
+  const foco = ev === 'aprueba' || ev === 'reprueba' ? FOCO[ev] : null
+  if (foco) reglas.push(`.sg{opacity:0;animation:sg 2.5s ease-in-out 1 both}@keyframes sg{${foco.kf}}`)
+  const senal = foco
+    ? `${SENAL}<g class="sg" ${ret}><circle cx="${SX}" cy="${foco.y}" r="34" fill="url(#sgl)"/><ellipse cx="${SX}" cy="549" rx="22" ry="3" fill="url(#sgl)"/><circle cx="${SX}" cy="${foco.y}" r="2.6" fill="${foco.c}"/><circle cx="${SX - 0.5}" cy="${foco.y - 0.4}" r="1.1" fill="#fff" fill-opacity=".75"/></g>`
+    : SENAL
   const rayo = ev === 'rayo' ? `<g class="bo" ${ret}>${RAYO}</g>` : ''
   const nubeLuz = ev === 'rayo' ? `<ellipse class="cf" ${ret} cx="1236" cy="80" rx="320" ry="130" fill="url(#hrayo)"/>` : ''
   const capa2 = apaga(ventanas(2))
@@ -827,7 +838,7 @@ ${NUCLEO.map((col, i) => `<linearGradient id="rf${i}" gradientUnits="userSpaceOn
 <g id="fu"><path d="M24 -8L70 -13V-2Z" fill="url(#haz)"/><path d="M-24 0v-16q0-2 2-2h34q2 0 3.4 1.4l6 6.6q2.6.6 2.6 3V0z" fill="#150c24"/><path d="M13 -16h2l5.4 5.8H13z" fill="#4a3a6a" fill-opacity=".6"/><circle cx="23" cy="-7" r="9" fill="url(#hw)"/><circle cx="23.5" cy="-7" r="1.5" fill="#fff"/><circle cx="-23.5" cy="-8" r="6" fill="url(#hr)"/><circle cx="-23.5" cy="-8" r="1.2" fill="#ffc9cf"/></g>
 ${DEFS_LLUVIA}
 <path id="nbd" d="${NUBES_D.join('')}"/>${PATRONES}
-${DEFS_SEGS}${ev === 'envio' ? DEFS_DIRIGIBLE : ''}${defsClawd}
+${DEFS_SEGS}${ev === 'envio' ? DEFS_DIRIGIBLE : ''}${defsClawd}${foco ? `<radialGradient id="sgl"><stop offset="0" stop-color="${foco.c}" stop-opacity=".7"/><stop offset=".2" stop-color="${foco.c}" stop-opacity=".22"/><stop offset="1" stop-color="${foco.c}" stop-opacity="0"/></radialGradient>` : ''}
 </defs><style>
 .rn{animation-name:rn;animation-timing-function:linear;animation-iteration-count:infinite}@keyframes rn{to{transform:translate(-166.67px,1000px)}}
 .cu,.cd{animation-timing-function:linear;animation-iteration-count:infinite}.cu{animation-name:cu}.cd{animation-name:cd}
@@ -859,7 +870,7 @@ ${conVelo(0, capaLluvia(0))}
 ${CUERPOS[2]}${capa2}
 ${ROJAS.map((p, i) => `<g class="bl" style="${fase(2.2 + i * 0.3, 1, i * 0.7)}"><circle cx="${p[0]}" cy="${p[1]}" r="3"/></g>`).join('')}
 ${tenue(apaga(ambiente + CARTELES.map(cartel).join('')))}
-${RIEL}${apaga(ANDEN)}${tren}
+${RIEL}${senal}${apaga(ANDEN)}${tren}
 <path d="M-10 ${SUELO}H1610V${AGUA}H-10Z" fill="#0d0718"/><path d="M-10 ${SUELO}H1610v2.5H-10Z" fill="#251738"/><rect y="${AGUA}" width="1600" height="${1000 - AGUA}" fill="url(#agua)"/>
 <g class="sh" style="${fase(7, 1, 0, 2)}">${apaga(`${tenue(reflejoCarteles)}${REFLEJO_FAROLES}<g fill="none">${reflejosV}</g>`)}${HOYUELOS}${s.clawd ? REFLEJO_PASARELA : ''}</g>
 ${PILARES}${ESPUMA}${CALZADA}${trafico}${BARRERA}${POSTES}${apaga(LUCES_FAROL)}

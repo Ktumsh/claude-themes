@@ -555,6 +555,8 @@ ${valor(84, s.contexto, s.contextoTxt, 0, cr.c)}${valor(214, s.limite, s.limiteT
 </g>`
 }
 
+const CAM: P = [301, 652]
+const CAMARA = '<path d="M-18-5.2Q0-3.7 17.8-5.2v2.2Q0-1.5-18-3Z" fill="#141a12"/><path d="M6.7-4.3Q12.5-4.7 17.8-5.2v2.2Q12.5-2.5 6.7-2.2Z" fill="#33402c" fill-opacity=".6"/><rect x="-7.6" y="-7.4" width="12.6" height="18" rx="2.6" fill="#000" fill-opacity=".45"/><rect x="-6" y="-9" width="12" height="18" rx="2.6" fill="url(#tcg)"/><path d="M-6.6-9.6h13.2l-.6 2.2H-6Z" fill="#1b2117"/><rect x="-3.6" y="-6.6" width="7.2" height="2.2" rx=".6" fill="#0b0e0a"/><circle cy="-.8" r="2.7" fill="#070908"/><circle cx=".9" cy="-1.7" r=".8" fill="#a8c2b0" fill-opacity=".45"/><rect x="-4.2" y="4.8" width="8.4" height="2.4" rx="1.2" fill="#323c2e" fill-opacity=".8"/><circle cx="3.6" cy="2.2" r=".9" fill="#0d110c"/>'
 const MURCIELAGO = `<path d="M0 -4C9-22 28-28 50-22C62-18 66-10 66-8C60-8 58-4 56 2C50-6 44-2 40 8C34 0 28 4 24 14C18 6 12 8 8 16Z"/>`
 
 const CIERVO_DEFS = `<defs><path id="cv0" d="M-50-60C-60-64-66-78-64-92C-62-100-52-106-40-106C-20-104 10-100 30-102C44-104 56-102 60-94C64-84 62-70 54-62C40-56 10-55-10-56C-30-57-44-58-50-60Z"/><path id="cv1" d="M-30-100C-46-108-62-124-74-146C-76-150-78-153-80-154C-84-160-92-160-98-155C-104-150-112-142-117-137C-119-134-118-130-114-129C-108-128-100-130-94-132C-88-133-84-130-82-126C-76-116-68-96-64-82C-58-76-40-80-30-100ZM-79-150C-82-161-77-171-65-176C-61-168-65-155-73-146ZM-86-153C-91-163-89-173-82-179C-78-170-79-160-80-151Z"/><path id="cvf" d="M-9-4C-9 8-7 18-5 26C-4 34-3 38-3 42C-3 50-3 58-2 64C-2 67-4 70-6 73L-6 74L1 74C1 70 2 67 2 63C2 56 2 48 3 42C4 36 4 30 5 24C6 16 8 8 8-4Z"/><path id="cvt" d="M-12 0C-12 8-10 14-8 18C-4 26 2 34 5 42C6 46 5 52 4 58C3 63 2 67 1 70C0 72-2 74-5 75L-5 76L2 76C3 73 5 70 6 67C7 61 9 54 11 49C13 47 16 45 16 41C16 32 18 20 19 10C20 4 18-2 14-6Z"/></defs>`
@@ -807,6 +809,12 @@ export function bosque(s: Estado, ahoraMs: number): string {
           ? `<g class="ro" style="${ret}"><g transform="translate(70 26)"><circle cx="318" cy="704" r="24" fill="url(#rg2)"/><circle cx="346" cy="704" r="24" fill="url(#rg2)"/><path d="M308 706Q316 698 328 704Q318 711 308 706ZM336 704Q348 698 356 706Q346 711 336 704Z" fill="#ff3a28"/></g></g>`
           : ''
 
+  // Tests: el piloto de la cámara trampa del tronco destella verde si pasan o rojo si fallan.
+  const piloto = ev === 'aprueba' ? '#7dffb0' : ev === 'reprueba' ? '#ff5a48' : null
+  if (ev === 'aprueba') reglas.push('.tz{opacity:0;animation:tz 2.4s ease-in-out 1 both}@keyframes tz{0%{opacity:0}12%,22%{opacity:1}34%{opacity:0}46%,56%{opacity:1}76%,100%{opacity:0}}')
+  if (ev === 'reprueba') reglas.push('.tz{opacity:0;animation:tz 2.6s ease-in-out 1 both}@keyframes tz{0%{opacity:0}6%{opacity:1}13%{opacity:.15}20%{opacity:1}27%{opacity:.15}34%{opacity:1}41%{opacity:.15}48%,66%{opacity:1}100%{opacity:0}}')
+  const camara = `<g transform="translate(${CAM[0]} ${CAM[1]}) scale(1.2)">${CAMARA}${piloto ? `<g class="tz" style="${ret}"><circle cx="3.6" cy="2.2" r="26" fill="url(#tzg)"/><circle cx="3.6" cy="2.2" r="1.1" fill="${piloto}"/></g>` : ''}</g>`
+
   const opRay = opRayos(c).toFixed(3)
   if (ev === 'envio') reglas.push(CIERVO_CSS)
   if (ev === 'compacta') reglas.push(NIEBLA_CSS)
@@ -828,7 +836,7 @@ export function bosque(s: Estado, ahoraMs: number): string {
 <radialGradient id="gl"><stop offset="0" stop-color="#e6ff5e" stop-opacity=".9"/><stop offset=".3" stop-color="#bfe83a" stop-opacity=".3"/><stop offset="1" stop-color="#bfe83a" stop-opacity="0"/></radialGradient>
 <linearGradient id="pl"><stop offset=".2" stop-color="#36593f"/><stop offset=".46" stop-color="#2a4733"/><stop offset=".62" stop-color="#1c3024"/><stop offset="1" stop-color="#16271d"/></linearGradient><linearGradient id="pr" x1="1" x2="0"><stop offset=".2" stop-color="#36593f"/><stop offset=".46" stop-color="#2a4733"/><stop offset=".62" stop-color="#1c3024"/><stop offset="1" stop-color="#16271d"/></linearGradient>
 <radialGradient id="po"><stop offset="0" stop-color="#d8f0e0" stop-opacity=".42"/><stop offset=".55" stop-color="#d8f0e0" stop-opacity=".14"/><stop offset="1" stop-color="#d8f0e0" stop-opacity="0"/></radialGradient>
-<radialGradient id="rg2"><stop offset="0" stop-color="#ff2a1a" stop-opacity=".45"/><stop offset="1" stop-color="#ff2a1a" stop-opacity="0"/></radialGradient>
+<linearGradient id="tcg"><stop offset="0" stop-color="#192015"/><stop offset=".6" stop-color="#303b27"/><stop offset="1" stop-color="#55664a"/></linearGradient>${piloto ? `<radialGradient id="tzg"><stop offset="0" stop-color="${piloto}" stop-opacity=".9"/><stop offset=".14" stop-color="${piloto}" stop-opacity=".35"/><stop offset=".45" stop-color="${piloto}" stop-opacity=".1"/><stop offset="1" stop-color="${piloto}" stop-opacity="0"/></radialGradient>` : ""}<radialGradient id="rg2"><stop offset="0" stop-color="#ff2a1a" stop-opacity=".45"/><stop offset="1" stop-color="#ff2a1a" stop-opacity="0"/></radialGradient>
 <radialGradient id="bio"><stop offset="0" stop-color="#5fe58a" stop-opacity=".16"/><stop offset="1" stop-color="#5fe58a" stop-opacity="0"/></radialGradient>
 <radialGradient id="cs"><stop offset="0" stop-color="#000" stop-opacity=".6"/><stop offset=".55" stop-color="#000" stop-opacity=".3"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient><filter id="pb" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="5"/></filter><radialGradient id="cl"><stop offset="0" stop-color="#cfe8c4" stop-opacity=".16"/><stop offset="1" stop-color="#cfe8c4" stop-opacity="0"/></radialGradient>
 <linearGradient id="pa" x1="0" y1="752" x2="0" y2="900" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#253222" stop-opacity="0"/><stop offset=".35" stop-color="#253222" stop-opacity=".8"/><stop offset="1" stop-color="#253222"/></linearGradient><linearGradient id="pa2" x1="0" y1="752" x2="0" y2="920" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#38472f" stop-opacity="0"/><stop offset="1" stop-color="#38472f" stop-opacity=".6"/></linearGradient><linearGradient id="cara" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6c7e74"/><stop offset="1" stop-color="#4c5c54"/></linearGradient>
@@ -868,7 +876,7 @@ ${sube(cb(0))}
 ${MID_EXTRA}${medio}<g id="arb">${ARBUSTO}</g><use href="#arb" transform="${matriz(-0.85, 0.85, 330, ARB_B, 1460, G1.y(1460) + 4)}"/>
 <path d="${G1.d}" fill="#0f1d15"/>${ARB_PIE}
 ${sube(cb(2))}
-<use href="#nD" transform="${matriz(-0.55, 0.85, 1520, 940, 300, 792)}"/><use href="#nI" transform="${matriz(-0.55, 0.85, 110, 935, 1405, 796)}"/>
+<use href="#nD" transform="${matriz(-0.55, 0.85, 1520, 940, 300, 792)}"/><use href="#nI" transform="${matriz(-0.55, 0.85, 110, 935, 1405, 796)}"/>${camara}
 <path d="${G15.d}" fill="#0c1912"/>
 <path d="${G2.d}" fill="url(#gnd)"/>
 <g filter="url(#pb)"><path d="${SENDERO.d}" fill="url(#pa)"/><path d="${SENDERO.centro}" fill="url(#pa2)"/></g><ellipse cx="1305" cy="790" rx="150" ry="30" fill="url(#cl)"/>${BORDE}

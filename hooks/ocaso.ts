@@ -253,6 +253,7 @@ function contorno(alto: number, frente: number, seg: [number, number], hinchado:
   }
   return `${d}Z`
 }
+const FAROL = xy([1404, CAMPOS[2]!.H(1404) + 6])
 const HABOOB = {
   fondo: contorno(440, 70, [70, 180], [0.55, 0.75]),
   cuerpo: contorno(390, 0, [40, 150], [0.52, 0.72]),
@@ -602,6 +603,10 @@ export function ocaso(s: Estado, ahoraMs: number): string {
           return `<g transform="translate(${f1(k.x)} ${f1(k.y)}) rotate(${(k.giro * 0.55).toFixed(1)}) scale(${k.e})">${patas(4.1, -4.6, k.d - 1.8)}<use href="#ccuerpo" y="-1"/>${patas(5.4, -5.9, k.d - 1.2)}<g transform="translate(0 -1)"><use href="#cjinete"/>${k.carga ? '<use href="#ccarga"/>' : ''}${cuerda}</g></g>`
         }).join('')}</g>`
       : ''
+  // Tests: el farol del pozo se enciende en verde si pasan o parpadea en rojo si fallan.
+  const luzFarol = ev === 'aprueba' ? '#7dffb0' : ev === 'reprueba' ? '#ff5a48' : null
+  if (luzFarol) reglas.push(`.fz{opacity:0;animation:fz 2.6s ease-in-out 1 both}@keyframes fz{${ev === 'aprueba' ? '0%,100%{opacity:0}30%,58%{opacity:1}' : '0%,100%{opacity:0}8%,18%,38%,48%,68%,76%{opacity:1}28%,58%{opacity:.12}'}}`)
+  const farol = `<g transform="translate(${FAROL})">${luzFarol ? `<radialGradient id="fzg"><stop offset="0" stop-color="${luzFarol}" stop-opacity=".9"/><stop offset=".2" stop-color="${luzFarol}" stop-opacity=".22"/><stop offset="1" stop-color="${luzFarol}" stop-opacity="0"/></radialGradient><g class="fz" ${ret} fill="url(#fzg)"><ellipse cx="7" cy="1" rx="30" ry="4.5"/><circle cx="9.4" cy="-23.8" r="34"/></g>` : ''}<path d="M-1.5 2-1-31h2l.5 33ZM-1-30.6q6-2.2 10.6-.4v1.2q-4.6-1.4-10.6.6ZM9-30h.8v3H9ZM7.2-27h4.4l-.8-1.4H8ZM7.4-26.8h4v6h-4ZM7-21h4.8v1.3H7Z" fill="#211016"/><path d="M8.1-26h2.6v4.4H8.1Z" fill="#46262a"/>${luzFarol ? `<path class="fz" ${ret} d="M8.1-26h2.6v4.4H8.1Z" fill="${luzFarol}"/>` : ''}</g>`
   const evTinte = ev === 'rayo' ? `<rect class="ht" ${ret} x="640" width="960" height="1000" fill="url(#ht)"/>` : ''
 
   const fundeC = enCurso(s.contextoMs, ahoraMs, TEXTO_MS) && pct(s.contexto) !== pct(s.contextoTxt)
@@ -685,7 +690,7 @@ ${estrellas}
 <g class="nd" style="${fase(160, 1, 0, 2)}" filter="url(#fn)"><g class="xor" opacity="${(1 - rj).toFixed(3)}"><use href="#nu" fill="url(#na)"/></g><g class="xrj" opacity="${rj.toFixed(3)}"><use href="#nu" fill="url(#nb)"/></g></g>
 ${evCielo}
 ${evCaravana}${capas[0]}${capas[1]}${evPolvo}${capas[2]}
-${conVelo(0, rachas)}${oasis}${clawd?.atras ?? ''}${palmas}${clawd?.principal ?? ''}${clawd?.ayudantes ?? ''}${evTinte}
+${conVelo(0, rachas)}${oasis}${farol}${clawd?.atras ?? ''}${palmas}${clawd?.principal ?? ''}${clawd?.ayudantes ?? ''}${evTinte}
 ${indicador}
 </svg>`
 }

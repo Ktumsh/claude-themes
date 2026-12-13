@@ -6,22 +6,22 @@ type Cuerpo = Extract<Parameters<typeof test>[1], (...a: never[]) => unknown>
 type Motor = Parameters<Cuerpo>[0]
 type On = Parameters<Cuerpo>[1]
 
-async function fondo($: Motor) {
-  const ui = await $.ui.mount({ plugin: 'themes', component: 'Backdrop', requestId: 'f', surface: 'desktop', props: { scene: 'nevada', plugin: 'themes', glass: false } } as never)
+async function fondo($: Motor, scene = 'nevada') {
+  const ui = await $.ui.mount({ plugin: 'themes', component: 'Backdrop', requestId: 'f', surface: 'desktop', props: { scene, plugin: 'themes', glass: false } } as never)
   const svg = await ui.find({ type: 'Svg' })
   await ui.unmount()
   return String((svg as { props?: { source?: string } } | undefined)?.props?.source ?? '')
 }
 
-async function iniciar($: Motor, on: On, antes = () => {}) {
+async function iniciar($: Motor, on: On, antes = () => {}, tema = 'nevada', falla = (_: string) => true) {
   antes()
-  mock.store(on, { ajustes: { tema: 'nevada' } })
+  mock.store(on, { ajustes: { tema } })
   const reloj = mock.clock(on, { now: 1_000 })
   on('command.register', () => ({ value: { command: 'tema' } }))
   on('theme.set', () => ({ value: { isDrawn: true, requestId: 'r' } }))
   on('session.id', () => ({ value: 's1' }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
-  on('tool.call', () => ({ isError: true, result: 'falló' }))
+  on('tool.call', (_, e) => ({ isError: falla(String((e as { command?: string }).command)), result: '' }) as never)
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
   return reloj
 }
@@ -32,6 +32,20 @@ test('un error dentro de un subagente no lanza el rayo; uno del loop principal s
   expect(await fondo($)).not.toContain('@keyframes ab{')
   await $.tool.call({ tool: 'Bash', command: 'false' } as never)
   expect(await fondo($)).toContain('@keyframes ab{')
+})
+
+test('los tests que pasan o fallan destellan en verde o rojo, y un merge cuenta como envío', async ($, on) => {
+  await iniciar($, on, () => {}, 'oceano', c => c.includes('rojo'))
+  await $.tool.call({ tool: 'Bash', command: 'cat jest.config.js' } as never)
+  expect(await fondo($, 'oceano')).not.toContain('class="sc"')
+  await $.tool.call({ tool: 'Bash', command: 'npm test' } as never)
+  expect(await fondo($, 'oceano')).toContain('#7dffb0')
+  await $.tool.call({ tool: 'PowerShell', command: 'npx vitest run rojo' } as never)
+  const rojo = await fondo($, 'oceano')
+  expect(rojo).toContain('#ff5a48')
+  expect(rojo).not.toContain('class="ti"')
+  await $.tool.call({ tool: 'Bash', command: 'gh pr merge 12 --squash' } as never)
+  expect(await fondo($, 'oceano')).toContain('class="so"')
 })
 
 test('con el turno principal terminado, el subagente en segundo plano es el ayudante y Clawd descansa', async ($, on) => {

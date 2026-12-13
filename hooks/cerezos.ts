@@ -746,7 +746,11 @@ ${flores(a, true)}<use href="#t${a}" fill="#1a0d16"/><g clip-path="url(#ct${a})"
   }
 
   if (hayTrabajo) reglas.push(pasoT('xt', `opacity:${w0.toFixed(3)}`))
-  const toro = `<g transform="translate(${TORO[0]} ${TORO[1]}) scale(1.2)">
+  // Tests: la cámara de fuego del tōrō brilla verde si pasan o parpadea en rojo si fallan.
+  const cPrueba = ev === 'aprueba' ? '#7dffb0' : ev === 'reprueba' ? '#ff5a48' : ''
+  if (cPrueba) reglas.push(`.tz{opacity:0;animation:tz 2.4s ease-in-out 1 both}@keyframes tz{${ev === 'aprueba' ? '0%{opacity:0}14%,24%{opacity:1}38%{opacity:.25}50%,58%{opacity:.9}80%,100%{opacity:0}' : '0%{opacity:0}7%,13%{opacity:1}21%{opacity:.1}29%,35%{opacity:1}43%{opacity:.1}51%,60%{opacity:1}82%,100%{opacity:0}'}}`)
+  const prueba = cPrueba && `<defs><radialGradient id="tzg"><stop offset="0" stop-color="${cPrueba}" stop-opacity=".75"/><stop offset=".3" stop-color="${cPrueba}" stop-opacity=".26"/><stop offset="1" stop-color="${cPrueba}" stop-opacity="0"/></radialGradient></defs><g class="tz" style="animation-delay:${retraso()}"><circle cy="-124" r="70" fill="url(#tzg)"/><path d="M-9-134H5V-114H-9Z" fill="${cPrueba}"/><path d="M-4-117C-6-122-2-127-2-130C0-126 3-122 1-117Z" fill="#fff" opacity=".7"/></g>`
+  const toro =`<g transform="translate(${TORO[0]} ${TORO[1]}) scale(1.2)">
 <path d="M-40 2C-30-4 34-4 46 2C40 8-32 9-40 2Z" fill="#070407" opacity=".75"/>
 <path d="M-30 2L-26-16H22L26 2ZM-9-20L-8-88H6L7-20ZM-11-50h24v6h-24ZM-20-88L-26-102H20L16-88ZM-16-106V-142H12V-106Z" fill="#2c2532"/>
 <path d="M26 2L22-16H32L36 0ZM7-20L6-88H11L12-22ZM13-50h4v6h-4ZM16-88L20-102H30L24-90ZM12-106V-142H20V-108Z" fill="#17121b"/>
@@ -756,7 +760,7 @@ ${flores(a, true)}<use href="#t${a}" fill="#1a0d16"/><g clip-path="url(#ct${a})"
 <path d="M-44-138C-30-142-14-152-2-170C-8-156-16-146-26-138Z" fill="#4c4456"/><path d="M-30-142C-22-146-14-152-8-160C-12-150-18-144-22-140Z" fill="#33402c" opacity=".7"/>
 <path d="M-7-170h14v3h-14ZM-6-170C-10-176-4-186 0-190C4-186 10-176 6-170Z" fill="#3a3342"/>
 <path d="M-9-134H5V-114H-9Z" fill="#0b080d"/>
-<g class="xt" opacity="${w1}"><circle cy="-124" r="56" fill="url(#tibia)"/><path d="M-9-134H5V-114H-9Z" fill="#ffc678"/><path d="M-4-117C-6-122-2-127-2-130C0-126 3-122 1-117Z" fill="#fff2cf"/></g></g>`
+<g class="xt" opacity="${w1}"><circle cy="-124" r="56" fill="url(#tibia)"/><path d="M-9-134H5V-114H-9Z" fill="#ffc678"/><path d="M-4-117C-6-122-2-127-2-130C0-126 3-122 1-117Z" fill="#fff2cf"/></g>${prueba}</g>`
 
   const ret = `style="animation-delay:${retraso()}"`
   const remolino = (x: number, y: number) =>

@@ -675,6 +675,17 @@ export function acuarela(s: Estado, ahoraMs: number): string {
       `<g class="v1" style="${ret()}"><use href="#pv"/><path class="fq" style="${ret()}" d="M386 578H274L386 484Z" fill="url(#qp)"/>${grano}${sombraHueco}${sombraRizo}${rizo}</g>` +
       `<g class="v2" style="${ret()}"><g class="lv" style="${ret()}"><g clip-path="url(#kq)"><use href="#pv"/>${grano}${sombraRizo}</g>${rizo}</g></g>`
     : ''
+  // Tests: el farol del muelle se tiñe de verde o destella en rojo, como una luz de puerto.
+  const colorPuerto = ev === 'aprueba' ? '#7dffb0' : ev === 'reprueba' ? '#ff5a48' : null
+  if (colorPuerto)
+    reglas.push(
+      ev === 'aprueba'
+        ? '.tz{opacity:0;animation:tz 2.4s ease-in-out 1 both}@keyframes tz{0%{opacity:0}28%,52%{opacity:1}100%{opacity:0}}'
+        : '.tz{opacity:0;animation:tz 2.4s ease-in-out 1 both}@keyframes tz{0%{opacity:0}8%,18%{opacity:1}28%{opacity:.08}38%,50%{opacity:1}74%,100%{opacity:0}}',
+    )
+  const puerto = colorPuerto
+    ? `<defs><radialGradient id="tzg"><stop offset="0" stop-color="${colorPuerto}" stop-opacity=".7"/><stop offset=".3" stop-color="${colorPuerto}" stop-opacity=".2"/><stop offset="1" stop-color="${colorPuerto}" stop-opacity="0"/></radialGradient></defs><g class="tz" style="${ret()}"><circle cx="1284.6" cy="559.6" r="26" fill="url(#tzg)"/><ellipse cx="1286" cy="662" rx="8" ry="26" fill="url(#tzg)" opacity=".7"/>${estela(1285, 646, 30, 0.9, 1284).replace(/#ffc878|#ffb870/g, colorPuerto)}<path d="M1283.4 558h2.4v3.2h-2.4Z" fill="${colorPuerto}"/></g>`
+    : ''
   const velero = ev === 'envio' ? `<g class="vb" style="${ret()}"><g class="vo" style="${ret()}">${VELERO}${estela(3, 13, 16, 0.7, 7)}</g></g>` : ''
   const pinzas = [240, 352].map(x => `<path d="M${x - 9} 301H${x + 9}L${x + 7} 314H${x - 7}Z" fill="#17181d"/><path d="M${x - 6} 301L${x - 4} 290H${x + 4}L${x + 6} 301" fill="none" stroke="#9ca1ae" stroke-width="1.4"/><path d="M${x - 7} 303H${x + 7}" stroke="#3a3c46" stroke-width="1"/>`).join('')
   const bandeja = `<path d="M186 600H406L416 612H176Z" fill="#5a4231"/><path d="M176 612H416V621H176Z" fill="#3a2a1d"/><path d="M176 612H416" stroke="#7a5c43" stroke-opacity=".5" stroke-width="1"/>`
@@ -796,7 +807,7 @@ ${calma(0, `<g class="xb" opacity="${brillo(n)}">${BRILLOS_CALIDOS.map(b => `<pa
 <path d="${PIEDRAS.brillo}" fill="#b8a6c4" fill-opacity=".28"/><path d="${PIEDRAS.d}" fill="url(#pd)"/>
 <path d="${FLORES.tallos}" fill="none" stroke="#18212b" stroke-width=".9"/><path d="${FLORES.cabezas[0]}" fill="#cfc8e2" fill-opacity=".8"/><path d="${FLORES.cabezas[1]}" fill="#e2a2b6" fill-opacity=".75"/><path d="${FLORES.cabezas[2]}" fill="#e0cc84" fill-opacity=".7"/><path d="${MATAS}" fill="#111821"/><path d="${GRAMA}" fill="#0c1118"/>
 <rect class="xv" width="1600" height="1000" fill="#04060f" fill-opacity=".5" clip-path="url(#kv)" opacity="${n.toFixed(4)}"/>
-${ventanas}${estela(1285, 646, 30, 0.9, 1284)}${MUELLE}<path d="${BOTES_D}" fill="#16142a"/><path d="${BOTES_INT}" fill="#3e3350"/><path class="xv" d="${MUELLE_SIL}${BOTES_D}" fill="#04060f" fill-opacity=".5" opacity="${n.toFixed(4)}"/><use href="#vg" transform="translate(1283.4 558) scale(.8)"/>${cielo}${reflejoFuegos}${velero}
+${ventanas}${estela(1285, 646, 30, 0.9, 1284)}${MUELLE}<path d="${BOTES_D}" fill="#16142a"/><path d="${BOTES_INT}" fill="#3e3350"/><path class="xv" d="${MUELLE_SIL}${BOTES_D}" fill="#04060f" fill-opacity=".5" opacity="${n.toFixed(4)}"/><use href="#vg" transform="translate(1283.4 558) scale(.8)"/>${puerto}${cielo}${reflejoFuegos}${velero}
 <g${cls('fy')}><g class="jn" style="${fase(9, 1, 0, 2)}"><path d="${JUNCOS.atras}" fill="#191b33"/><path d="${JUNCOS.tallos}" fill="#100f1c"/><path d="${JUNCOS.cabezas}" fill="#2a1d22"/><path d="${JUNCOS.frente}" fill="#0a0b16"/></g></g>
 <g class="xt" opacity="${w1}"><ellipse cx="310" cy="845" rx="230" ry="70" fill="url(#lg)"/></g>
 ${patas}${mastil}${tablero}<path d="M210 312H390V582H210Z" fill="#000" fill-opacity=".22" filter="url(#fpa)"/>${hoja}${arranque}${pinzas}${bandeja}${paleta}${frasco}${clawd}${goteo}${salpicon}${farol}${polillas}

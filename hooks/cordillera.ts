@@ -383,8 +383,14 @@ export function cordillera(s: Estado, ahoraMs: number): string {
   if (hayTrabajo) reglas.push(pasoT('xt', `opacity:${w0.toFixed(3)}`))
   const ventana = (x: number) => `<circle cx="${x}" cy="-9" r="13" fill="url(#tibia)"/><rect x="${x - 3}" y="-12" width="6" height="6" fill="#ffd58a"/>`
   const luces = `<g class="xl" opacity="${opVentana(luz)}"><ellipse cy="5" rx="50" ry="8" fill="url(#tibia)" opacity=".55"/>${ventana(-14)}</g><g class="xt" opacity="${w1}">${ventana(14)}</g>`
-  const refugio = `<g transform="translate(${HX} ${HY}) scale(1.1)"><rect x="12" y="-38" width="6" height="16" fill="#08070f"/><path d="M-24 6V-17H24V6Z" fill="#191725"/><path d="M-24-5H24M-24-11H24" stroke="#08070f" stroke-opacity=".55"/><rect x="-17" y="-12" width="6" height="6" fill="#08070f"/><rect x="11" y="-12" width="6" height="6" fill="#08070f"/><rect x="-4" y="-13" width="8" height="13" fill="#08070f"/><path d="M-30-15L0-37L30-15Z" fill="#0c0b15"/><path d="M-31-14.5L0-38.5L31-14.5L27.5-13.6L0-34.2L-27.5-13.6Z" fill="#d6daea" fill-opacity=".85"/>${luces}</g>`
+  const refugio = `<g transform="translate(${HX} ${HY}) scale(1.1)"><rect x="12" y="-38" width="6" height="16" fill="#08070f"/><path d="M-24 6V-17H24V6Z" fill="#191725"/><path d="M-24-5H24M-24-11H24" stroke="#08070f" stroke-opacity=".55"/><rect x="-17" y="-12" width="6" height="6" fill="#08070f"/><rect x="11" y="-12" width="6" height="6" fill="#08070f"/><rect x="-4" y="-13" width="8" height="13" fill="#08070f"/><path d="M-2-17.6h4v4.4h-4Z" fill="#08070f"/><path d="M-30-15L0-37L30-15Z" fill="#0c0b15"/><path d="M-31-14.5L0-38.5L31-14.5L27.5-13.6L0-34.2L-27.5-13.6Z" fill="#d6daea" fill-opacity=".85"/>${luces}</g>`
 
+  // Tests: el farol del refugio destella dos veces en verde si pasan o en rojo si fallan.
+  const colorBaliza = ev === 'aprueba' ? '#7dffb0' : ev === 'reprueba' ? '#ff5a48' : null
+  if (colorBaliza) reglas.push('.rz{opacity:0;animation:rz 2.4s ease-in-out 1 both}@keyframes rz{0%{opacity:0}9%,17%{opacity:1}29%{opacity:0}40%,50%{opacity:1}70%,100%{opacity:0}}')
+  const baliza = colorBaliza
+    ? `<g transform="translate(${HX} ${HY}) scale(1.1)"><g class="rz" style="animation-delay:${retraso()}"><ellipse cy="5" rx="60" ry="9" fill="url(#rzg)" opacity=".7"/><circle cy="-15.4" r="42" fill="url(#rzg)"/><path d="M-1.2-16.8h2.4v2.8h-2.4Z" fill="${colorBaliza}"/></g></g>`
+    : ''
   const andinistas =
     s.trabajando || hayTrabajo
       ? `<g class="xt" opacity="${w1}">${ANDINISTAS.map(({ d, en }) => `<g class="an" transform="translate(${en[0]} ${en[1]})" style="${fase(90, 1, d * 90)}"><circle r="4.5" fill="url(#frontal)"/><circle r="2.1" fill="#1a1830" fill-opacity=".55"/><circle r="1.1" fill="#ffe2a8"/></g>`).join('')}</g>`
@@ -439,7 +445,7 @@ ${nieveLetrero}
 <linearGradient id="bm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c2a50" stop-opacity="0"/><stop offset=".45" stop-color="#2c2a50" stop-opacity=".5"/><stop offset=".75" stop-color="#2c2a50" stop-opacity=".85"/><stop offset="1" stop-color="#2c2a50" stop-opacity=".92"/></linearGradient>
 <radialGradient id="jiron" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#4a4878" stop-opacity=".4"/><stop offset="1" stop-color="#4a4878" stop-opacity="0"/></radialGradient>
 <radialGradient id="halo"><stop offset="0" stop-color="#f6ecd2" stop-opacity=".62"/><stop offset=".15" stop-color="#f1e4c6" stop-opacity=".4"/><stop offset=".3" stop-color="#d9cdb8" stop-opacity=".17"/><stop offset=".5" stop-color="#b8b2b0" stop-opacity=".065"/><stop offset=".75" stop-color="#9a9aae" stop-opacity=".018"/><stop offset="1" stop-color="#9a9aae" stop-opacity="0"/></radialGradient>
-<radialGradient id="tibia" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffc870" stop-opacity=".6"/><stop offset="1" stop-color="#ffc870" stop-opacity="0"/></radialGradient>
+${colorBaliza ? `<radialGradient id="rzg"><stop offset="0" stop-color="${colorBaliza}" stop-opacity=".75"/><stop offset=".25" stop-color="${colorBaliza}" stop-opacity=".22"/><stop offset="1" stop-color="${colorBaliza}" stop-opacity="0"/></radialGradient>` : ''}<radialGradient id="tibia" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffc870" stop-opacity=".6"/><stop offset="1" stop-color="#ffc870" stop-opacity="0"/></radialGradient>
 <radialGradient id="frontal" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffd59a" stop-opacity=".75"/><stop offset="1" stop-color="#ffd59a" stop-opacity="0"/></radialGradient>
 ${Array.from({ length: nF + 1 }, (_, k) => `<mask id="fase${k}"><rect width="1600" height="1000" fill="#000"/><circle cx="1330" cy="170" r="44" fill="#fff"/><circle cx="${(1330 - 88 * (nF ? mezcla(luzA, luz, k / nF) : luz)).toFixed(1)}" cy="170" r="46" fill="#000" filter="url(#terminador)"/></mask>`).join('')}
 <radialGradient id="lunag" cx=".44" cy=".42" r=".6"><stop offset="0" stop-color="#fbf4e2"/><stop offset=".7" stop-color="#efe5ca"/><stop offset="1" stop-color="#d6c9a6"/></radialGradient>
@@ -481,6 +487,6 @@ ${estrellas}${estela}
 ${lejana}<rect y="540" width="1600" height="180" fill="url(#bl)"/>
 ${macizo}${andinistas}${alud}${penachos}${bengala}<rect y="600" width="1600" height="300" fill="url(#bm)"/>
 <g class="jr" style="${fase(120, 1, 0, 2)}" opacity=".7"><ellipse cx="520" cy="752" rx="230" ry="16" fill="url(#jiron)"/><ellipse cx="830" cy="728" rx="170" ry="11" fill="url(#jiron)"/><ellipse cx="1150" cy="744" rx="210" ry="14" fill="url(#jiron)"/></g>
-${cercana}${LOMO}${clawd}<g fill="#05050a">${ARAUCARIAS}</g>${refugio}${conVelo(1, coposHtml)}${letrero}
+${cercana}${LOMO}${clawd}<g fill="#05050a">${ARAUCARIAS}</g>${refugio}${baliza}${conVelo(1, coposHtml)}${letrero}
 </svg>`
 }

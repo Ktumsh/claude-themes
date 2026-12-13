@@ -240,7 +240,7 @@ const cupula = (x: number, w: number, h: number) => {
   return `<path d="M${x - rd} ${yb}V${yt}H${x + rd}V${yb}Z" fill="url(#cil)"/><path d="M${x - rd} ${yt}A${rd} ${rd} 0 0 1 ${x + rd} ${yt}Z" fill="url(#cup)"/><path d="M${x - rd} ${yt}H${x + rd}V${yt + 1.4}H${x - rd}Z" fill="#26223a" fill-opacity=".8"/>`
 }
 const OBSERVATORIO =
-  `<path d="M1298 ${PY + 1.5}V542H1322V${PY + 1.5}Z" fill="#4a455c"/><path d="M1297 542.6H1323V541H1297Z" fill="#8a85a0" fill-opacity=".7"/><path d="M1302.5 546.5h2.6v2h-2.6ZM1309.5 546.5h2.6v2h-2.6Z" fill="#e0583e" fill-opacity=".75"/>` +
+  `<path d="M1298 ${PY + 1.5}V542H1322V${PY + 1.5}Z" fill="#4a455c"/><path d="M1297 542.6H1323V541H1297Z" fill="#8a85a0" fill-opacity=".7"/><path d="M1302.5 546.5h2.6v2h-2.6ZM1309.5 546.5h2.6v2h-2.6Z" fill="#e0583e" fill-opacity=".75"/><path d="M1317.6 541V538.6h.8V541ZM1316.8 538.8V536.8h2.4V538.8Z" fill="#2a2636"/>` +
   cupula(1280, 20, 9) +
   cupula(1394, 17, 8) +
   `<path d="M1412.6 ${PY + 1}V530h.9V${PY + 1}Z" fill="#5a5570"/><circle cx="1413" cy="529.6" r="1.1" fill="#e0583e" fill-opacity=".8"/>` +
@@ -593,6 +593,13 @@ export function atacama(s: Estado, ahoraMs: number): string {
       ? `<g transform="translate(1500 150) rotate(${((Math.atan2(270, -285) * 180) / Math.PI).toFixed(1)})"><path class="bt" ${ret} d="M0 0C120-1.2 260-2.4 ${L_BOLIDO}-2.6V2.6C260 2.4 120 1.2 0 0Z" fill="url(#tren)"/><g class="bx" ${ret}><g class="bs" ${ret}><path d="M0-3.4C-40-3-90-1.6-150 0C-90 1.6-40 3 0 3.4Z" fill="url(#cola)" transform="scale(-1 1)"/><circle r="26" fill="url(#cab)"/><circle r="3.2" fill="#fbfff6"/></g></g>${[[60, -14], [84, 10], [46, 22]].map(([dx, dy], i) => `<g transform="translate(${L_BOLIDO} 0)"><circle class="bf" r="${1.6 - i * 0.3}" fill="#e6ffd8" style="--dx:${dx}px;--dy:${dy}px;animation-delay:${retraso()}"/></g>`).join('')}</g>`
       : ''
   const destello = ev === 'cometa' ? `<rect class="bg" ${ret} width="1600" height="1000" fill="#cfeedd" fill-opacity=".07"/>` : ''
+  // Tests: la baliza de la sala de control destella en verde si pasan o parpadea en rojo si fallan.
+  const colorBaliza = ev === 'aprueba' ? '#7dffb0' : ev === 'reprueba' ? '#ff5a48' : null
+  const baliza = colorBaliza
+    ? `<g class="${ev === 'aprueba' ? 'bza' : 'bzr'}" ${ret}><circle cx="1318" cy="537.8" r="34" fill="url(#bzg)"/><circle cx="1318" cy="537.8" r="7" fill="url(#bzg)"/><path d="M1317 537h2v1.6h-2Z" fill="${colorBaliza}"/><circle cx="1318" cy="537.8" r=".7" fill="#fffbe8"/></g>`
+    : ''
+  if (ev === 'aprueba') reglas.push('.bza{opacity:0;animation:bza 2.4s ease-in-out 1 both}@keyframes bza{0%{opacity:0}9%,17%{opacity:1}29%{opacity:0}40%,50%{opacity:1}70%,100%{opacity:0}}')
+  if (ev === 'reprueba') reglas.push('.bzr{opacity:0;animation:bzr 2.6s linear 1 both}@keyframes bzr{0%,100%{opacity:0}4%,14%{opacity:1}18%{opacity:.1}26%,36%{opacity:1}40%{opacity:.1}48%,58%{opacity:1}62%{opacity:.1}70%,78%{opacity:.75}96%{opacity:0}}')
   const temblor = ev === 'rayo'
   const sismo = temblor
     ? `<g class="pv" style="animation-delay:${retraso(0.15)}">${POLVO_SAL.map(p => `<path transform="translate(${p.x} ${p.y + 14})" d="${p.m}" fill="url(#pol)"/>`).join('')}</g>` +
@@ -690,7 +697,7 @@ export function atacama(s: Estado, ahoraMs: number): string {
 <filter id="fpv" x="-.5" y="-.5" width="2" height="2"><feGaussianBlur stdDeviation="3"/></filter><filter id="fpl" x="-.1" y="-.5" width="1.2" height="2"><feGaussianBlur stdDeviation="2.2 1.2"/></filter>
 <g id="refl"><rect x="-20" y="690" width="1640" height="140" fill="url(#agua)"/><g transform="matrix(1 0 0 -1 0 1414)" opacity=".8"><use href="#vol" fill="#24121a"/><use href="#sal" fill="#4a2420"/><use href="#lom" fill="#2c1618"/></g><path class="pt" d="${ESTRELLAS_L}" stroke="#f6e8ec" stroke-opacity=".65" stroke-width="1.2"/><path d="${ONDAS_L}" fill="#ffd8c8" fill-opacity=".22"/></g>
 <filter id="fz" x="-2" y="-.05" width="5" height="1.1"><feGaussianBlur stdDeviation="3"/></filter>
-<path id="vol" d="${VOLCAN}"/><clipPath id="cvol"><use href="#vol"/></clipPath><path id="sal" d="${CRESTAS}"/><clipPath id="csal"><use href="#sal"/></clipPath><path id="lom" d="${LOMA_D}"/><clipPath id="clom"><use href="#lom"/></clipPath>${recortesL}${TERRONES.map((d, i) => `<path id="tr${i}" d="${d}"/>`).join('')}${defsEv}
+<path id="vol" d="${VOLCAN}"/><clipPath id="cvol"><use href="#vol"/></clipPath><path id="sal" d="${CRESTAS}"/><clipPath id="csal"><use href="#sal"/></clipPath><path id="lom" d="${LOMA_D}"/><clipPath id="clom"><use href="#lom"/></clipPath>${recortesL}${TERRONES.map((d, i) => `<path id="tr${i}" d="${d}"/>`).join('')}${defsEv}${colorBaliza ? `<radialGradient id="bzg"><stop offset="0" stop-color="${colorBaliza}" stop-opacity=".8"/><stop offset=".2" stop-color="${colorBaliza}" stop-opacity=".26"/><stop offset=".5" stop-color="${colorBaliza}" stop-opacity=".06"/><stop offset="1" stop-color="${colorBaliza}" stop-opacity="0"/></radialGradient>` : ''}
 </defs><style>
 .tw{fill:none;stroke:#fff;stroke-linecap:round;animation-name:tw;animation-timing-function:ease-in-out;animation-iteration-count:infinite}@keyframes tw{0%,100%{opacity:.3}50%{opacity:1}}
 .pt{fill:none;stroke-linecap:round}
@@ -722,7 +729,7 @@ ${conVelo(1, titilan)}${satelites}${satelite}${bolido}
 <rect y="560" width="1600" height="160" fill="url(#bru)"/>
 <use href="#sal" fill="url(#gs0)"/><g clip-path="url(#csal)"><path d="${ESCARPES}" fill="#0e0608" fill-opacity=".45"/><path d="${VETAS}" fill="#e2d8d4" fill-opacity=".38"/></g>
 <use href="#lom" fill="url(#gl)"/><g clip-path="url(#clom)">${CARAS_LOMA.map(f => `<path d="${f.d}" fill="${f.fill}" fill-opacity="${f.op}"/>`).join('')}</g>
-${conVelo(0, laser)}${haz}${OBSERVATORIO}${cupula}
+${conVelo(0, laser)}${haz}${OBSERVATORIO}${cupula}${baliza}
 <rect y="650" width="1600" height="70" fill="url(#bru)" opacity=".45"/>
 <rect x="-20" y="${HZ - 2}" width="1640" height="310" fill="url(#sue)"/>
 <g mask="url(#msal)"><g opacity=".6">${[0, 1, 2].map(i => `<use href="#tr${i}" fill="url(#t${i})"/>`).join('')}</g></g>

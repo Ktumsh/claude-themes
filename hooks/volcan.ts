@@ -750,12 +750,17 @@ export function volcan(s: Estado, ahoraMs: number): string {
     `<text x="74" y="${y - 2}" class="et">${etiqueta}</text>${numero(y, pct(v), cruce ? ` class="xi${i}"` : '')}${cruce ? numero(y, pct(previo), ` class="xo${i}" opacity="0"`) : ''}`
   const nv = nivelDe(c)
   const nvA = nivelDe(cA)
+  // Tests: el semáforo de alerta destella su lámpara verde si pasan o parpadea la roja si fallan.
+  const kTest = ev === 'aprueba' ? 3 : ev === 'reprueba' ? 0 : -1
+  if (kTest >= 0) reglas.push(kTest ? '.tq{opacity:0;animation:tq 2.6s ease-in-out 1 both}@keyframes tq{0%{opacity:0}14%,24%{opacity:1}40%{opacity:.15}52%,60%{opacity:.9}90%,100%{opacity:0}}' : '.tq{opacity:0;animation:tq 2.6s linear 1 both}@keyframes tq{0%,24%,46%,68%{opacity:0}4%,16%,28%,40%,50%,62%{opacity:1}88%,100%{opacity:0}}')
   const lampara = (k: number) => {
     const y = 26 + k * 30
     const on = (n: number) => (n === 3 - k ? 1 : 0)
     if (on(nv) !== on(nvA)) reglas.push(pasoC(`xa${k}`, `opacity:${on(nvA)}`))
+    const luz = `<circle cx="34" cy="${y}" r="9" fill="${NIVELES[3 - k]}"/><circle cx="31.5" cy="${y - 3}" r="3.4" fill="#fff" fill-opacity=".55"/>`
     return `<circle cx="34" cy="${y}" r="11" fill="#07090b"/><circle cx="34" cy="${y}" r="9" fill="${NIVELES[3 - k]}" fill-opacity=".16"/>` +
-      `<g class="xa${k}" opacity="${on(nv)}"><circle cx="34" cy="${y}" r="20" fill="url(#lz${3 - k})"/><circle cx="34" cy="${y}" r="9" fill="${NIVELES[3 - k]}"/><circle cx="31.5" cy="${y - 3}" r="3.4" fill="#fff" fill-opacity=".55"/></g>` +
+      `<g class="xa${k}" opacity="${on(nv)}"><circle cx="34" cy="${y}" r="20" fill="url(#lz${3 - k})"/>${luz}</g>` +
+      (k === kTest ? `<g class="tq" style="animation-delay:${retraso()}"><circle cx="34" cy="${y}" r="30" fill="url(#lz${3 - k})"/>${luz}</g>` : '') +
       `<path d="M21 ${y - 6}C23 ${y - 15} 45 ${y - 15} 47 ${y - 6}L47 ${y - 9}C44 ${y - 18} 24 ${y - 18} 21 ${y - 9}Z" fill="#1d2126"/>`
   }
   const perno = (x: number, y: number) => `<circle cx="${x}" cy="${y}" r="2.2" fill="#2a2e33"/><circle cx="${x - 0.5}" cy="${y - 0.6}" r="1" fill="#8e949b" fill-opacity=".6"/>`

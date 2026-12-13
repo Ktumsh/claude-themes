@@ -327,6 +327,11 @@ const CARRO =
   `<path d="M1334 608h28v4h-28zM1345 592h6v16h-6z" fill="#141d21"/><rect x="1308" y="528" width="80" height="66" rx="3" fill="#141e22"/>`
 const PANTALLA = `<rect x="1313" y="533" width="70" height="54" rx="1.5" fill="url(#fos)"/><circle cx="1323" cy="730" r="22" fill="url(#calido)"/><path d="M1317 727h12v6h-12z" fill="#ffb347"/><path d="M1359 729h2.4v2.2h-2.4z" fill="#66ffa3"/>`
 
+// Tests: la terminal del carro termina la corrida con una franja verde y un visto, o roja con una equis que parpadea.
+const PRUEBA = {
+  aprueba: { c: '#5dff9b', marca: 'M1344.5 578.5l2.6 2.6 5.4-5.4', kf: '0%{opacity:0}7%,74%{opacity:1}100%{opacity:0}' },
+  reprueba: { c: '#ff5a4a', marca: 'M1345 575l6 6m0-6l-6 6', kf: '0%{opacity:0}6%{opacity:1}13%{opacity:.3}20%{opacity:1}27%{opacity:.3}34%,74%{opacity:1}100%{opacity:0}' },
+} as const
 const IND_ALTO = 136
 const ESQUINA = esquina('ind', IND_ALTO)
 
@@ -606,6 +611,11 @@ export function servidores(s: Estado, ahoraMs: number): string {
       .filter(e => e.k === ki)
       .flatMap(e => e.leds.filter(l => !l.extra))
 
+  const prueba = ev === 'aprueba' || ev === 'reprueba' ? PRUEBA[ev] : null
+  if (prueba) reglas.push(`.ts{opacity:0;animation:ts 2.6s ease-out 1 both}@keyframes ts{${prueba.kf}}`)
+  const terminal = prueba
+    ? `<g class="ts" style="animation-delay:${retraso(0.15)}"><ellipse cx="1348" cy="566" rx="86" ry="66" fill="url(#tsg)"/><rect x="1313" y="533" width="70" height="54" rx="1.5" fill="${prueba.c}" fill-opacity=".14"/><rect x="1315" y="572" width="66" height="13" rx="1" fill="${prueba.c}"/><path d="${prueba.marca}" fill="none" stroke="#06120c" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></g>`
+    : ''
   let evento = ''
   if (ev === 'fugaz') evento = `<g class="fz" style="animation-delay:${retraso(0.1)}"><circle r="30" fill="url(#pulso)"/><circle r="3.6" fill="#fffbe8"/></g>`
   else if (ev === 'cometa')
@@ -727,7 +737,7 @@ ${s.clawd ? CLAWD_DEFS + (s.inactivo ? DEFS_SUENO : '') + (ev === 'cometa' || ev
 <linearGradient id="poste" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0b1316"/><stop offset=".45" stop-color="#1f2c31"/><stop offset="1" stop-color="#091013"/></linearGradient>
 <radialGradient id="fos" cx=".5" cy=".45" r=".7"><stop offset="0" stop-color="#0d3320"/><stop offset="1" stop-color="#03110a"/></radialGradient>
 <radialGradient id="pant" cx=".5" cy=".4" r=".75"><stop offset="0" stop-color="#0b2a1a"/><stop offset="1" stop-color="#030f09"/></radialGradient>
-<radialGradient id="verde"><stop offset="0" stop-color="#5dff9b" stop-opacity=".2"/><stop offset="1" stop-color="#5dff9b" stop-opacity="0"/></radialGradient>
+${prueba ? `<radialGradient id="tsg"><stop offset="0" stop-color="${prueba.c}" stop-opacity=".32"/><stop offset=".5" stop-color="${prueba.c}" stop-opacity=".08"/><stop offset="1" stop-color="${prueba.c}" stop-opacity="0"/></radialGradient>` : ''}<radialGradient id="verde"><stop offset="0" stop-color="#5dff9b" stop-opacity=".2"/><stop offset="1" stop-color="#5dff9b" stop-opacity="0"/></radialGradient>
 <radialGradient id="pulso"><stop offset="0" stop-color="#fff6c4" stop-opacity=".9"/><stop offset=".35" stop-color="#ffd84f" stop-opacity=".35"/><stop offset="1" stop-color="#ffd84f" stop-opacity="0"/></radialGradient>
 <radialGradient id="verdeP"><stop offset="0" stop-color="#3dff8a" stop-opacity=".35"/><stop offset="1" stop-color="#3dff8a" stop-opacity="0"/></radialGradient>
 <radialGradient id="rojoV"><stop offset="0" stop-color="#ff2b2b" stop-opacity=".22"/><stop offset=".6" stop-color="#ff2b2b" stop-opacity=".1"/><stop offset="1" stop-color="#ff2b2b" stop-opacity="0"/></radialGradient>
@@ -780,7 +790,7 @@ ${velo('M0 0h1600v1000H0z')}
 ${LUZ_FIJA}${lamparas}
 <g transform="${RS}">${leds}${tapa}${PUERTA_SVG}${velo(PUERTA_D)}</g>
 <g transform="${CARRO_M}">${PANTALLA}<g class="xm" opacity="${opMon(w1)}"><ellipse cx="1348" cy="562" rx="76" ry="60" fill="url(#verde)"/><ellipse cx="1340" cy="610" rx="56" ry="12" fill="url(#verde)"/></g>
-${calma(0, `<g clip-path="url(#txt)"><g transform="translate(1317 536)"><g class="tx" style="${fase(72, 6)}">${TEXTO}</g></g></g>`)}<path d="M1317 582h2v2.2h-2z" fill="#86ffb5"/><path class="cu" style="animation-delay:${enFase(ahoraMs, 1.1)}" d="M1321 581.6h3.2v3h-3.2z" fill="#86ffb5"/></g>
+${calma(0, `<g clip-path="url(#txt)"><g transform="translate(1317 536)"><g class="tx" style="${fase(72, 6)}">${TEXTO}</g></g></g>`)}<path d="M1317 582h2v2.2h-2z" fill="#86ffb5"/><path class="cu" style="animation-delay:${enFase(ahoraMs, 1.1)}" d="M1321 581.6h3.2v3h-3.2z" fill="#86ffb5"/>${terminal}</g>
 ${clawd}${evento}
 ${indicador}
 </svg>`

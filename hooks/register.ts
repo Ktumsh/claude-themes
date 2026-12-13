@@ -84,6 +84,8 @@ function programarApagado($: EngineInterface) {
   apagarEvento = $.clock.after(EVENTO_MS, () => void cambiar($, { evento: null }))
 }
 
+const PRUEBAS = /\b(?:(?:npm|pnpm|yarn|bun)\s+(?:run\s+)?test\b|(?:go|cargo|dotnet|mvn|mvnw|gradle|gradlew)\s+test\b|claude\s+plugin\s+test\b)|(?<![\w./-])(?:vitest|jest|pytest)(?![\w.-])/
+
 async function lanzar($: EngineInterface, evento: Evento, extra: Cambios = {}) {
   await cambiar($, { ...extra, evento })
   programarApagado($)
@@ -315,9 +317,11 @@ export const register: Register = (on, options) => {
       if (r?.status === 'completed' && r.agentId !== undefined && activos.delete(r.agentId)) await contar($)
     }
     if (e.agentId !== undefined) return res
-    const shell = !res.isError && (e.tool === 'Bash' || e.tool === 'PowerShell') ? e.command : ''
-    if (res.isError) await lanzar($, 'rayo')
-    else if (/\bgit\s+push\b|\bgh\s+pr\s+create\b/.test(shell)) await lanzar($, 'envio')
+    const comando = e.tool === 'Bash' || e.tool === 'PowerShell' ? e.command : ''
+    const shell = res.isError ? '' : comando
+    if (PRUEBAS.test(comando)) await lanzar($, res.isError ? 'reprueba' : 'aprueba')
+    else if (res.isError) await lanzar($, 'rayo')
+    else if (/\bgit\s+push\b|\bgh\s+pr\s+(?:create|merge)\b/.test(shell)) await lanzar($, 'envio')
     else if (/\bgit\s+commit\b/.test(shell)) await lanzar($, 'cometa')
     return res
   })

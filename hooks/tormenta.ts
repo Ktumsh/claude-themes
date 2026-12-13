@@ -350,6 +350,22 @@ function macolla(h: number, k: number) {
 }
 const MACOLLAS = Array.from({ length: 5 }, () => macolla(60, 5))
 const mover = (d: string, tx: number, ty: number, sx: number, sy: number) => d.replace(/(-?[\d.]+) (-?[\d.]+)/g, (_, a, b) => `${f1(tx + sx * +a)} ${f1(ty + sy * +b)}`)
+// Misma forma en comandos relativos (m, q, z): el pasto pesa la mitad.
+function relativo(d: string) {
+  let [cx, cy, sx, sy] = [0, 0, 0, 0]
+  const k = (v: number) => String(+v.toFixed(1)).replace(/^(-?)0\./, '$1.')
+  return d.replace(/([MQZ])([^MQZ]*)/g, (_, c: string, a: string) => {
+    if (c === 'Z') {
+      ;[cx, cy] = [sx, sy]
+      return 'z'
+    }
+    const v = a.trim().split(/\s+/).map(Number)
+    const out = v.map((x, i) => k(x - (i % 2 ? cy : cx))).join(' ').replace(/ -/g, '-')
+    ;[cx, cy] = [v[v.length - 2]!, v[v.length - 1]!]
+    if (c === 'M') [sx, sy] = [cx, cy]
+    return c.toLowerCase() + out
+  })
+}
 function pasto(x0: number, x1: number, paso: [number, number], y0: number, y1: number, h0: number, h1: number) {
   const out: { x: number; y: number; usos: string; dur: number; ex: number }[] = []
   for (let x = x0; x < x1; x += n(paso[0], paso[1])) {
@@ -366,13 +382,13 @@ function pasto(x0: number, x1: number, paso: [number, number], y0: number, y1: n
 }
 const PASTO_MEDIO = [...pasto(-10, 380, [110, 170], 800, 840, 24, 70), ...pasto(1180, 1640, [95, 150], 806, 846, 24, 74)]
 const PASTO_FRENTE = [...pasto(-20, 360, [140, 190], 960, 1010, 70, 130), ...pasto(1260, 1650, [130, 180], 955, 1010, 70, 140)]
-const PASTO_PIE = Array.from({ length: 12 }, (_, i) => {
+const PASTO_PIE = relativo(Array.from({ length: 12 }, (_, i) => {
   const x = i < 6 ? n(1240, 1380) : n(1100, 1580)
   const y = i < 6 ? n(798, 808) : 792 + (x - 1112) * 0.035 + n(0, 6)
   const g = Math.floor(r() * 5)
   const e = f1(n(0.3, 0.55))
   return mover(MACOLLAS[g]!, q(x), q(y), e, e)
-}).join('')
+}).join(''))
 
 const CHARCO = suave([[-150, 2], [-128, -6], [-92, -8], [-62, -4], [-34, -10], [8, -13], [48, -9], [78, -3], [104, -8], [140, -7], [160, 0], [148, 7], [112, 9], [74, 6], [42, 13], [2, 13], [-38, 9], [-78, 11], [-122, 7]].map(([x, y]): P => [1330 + x!, 893 + y!]))
 const CHARCO_IZQ = suave([[-104, 1], [-80, -3], [-44, -4], [-20, -2], [10, -5], [52, -4], [96, -1], [108, 2], [70, 3], [34, 6], [-6, 4], [-46, 5], [-86, 4]].map(([x, y]): P => [520 + x!, 778 + y!]))
@@ -649,6 +665,11 @@ const GOTAS_K = [[-48, -14, 1.6, 0], [-40, -22, 2, 1], [-31, -17, 1.4, 0], [-24,
 const DEFS_FAROL = `<radialGradient id="kfv"><stop offset="0" stop-color="#fff4cf"/><stop offset=".6" stop-color="#ffbe5c"/><stop offset="1" stop-color="#c8742c"/></radialGradient><g id="kf"><path d="M-3 3.4C-3-.9 3-.9 3 3.4h-.8C2.2.1-2.2.1-2.2 3.4Z" fill="#2b2f38"/><path d="M-2.4 3h4.8l1.2 1.8h-7.2Z" fill="#4a3d2a"/><path d="M-2.8 4.8h5.6c1 1.3 1 3.6 0 4.9h-5.6c-1-1.3-1-3.6 0-4.9Z" fill="url(#kfv)"/><path d="M0 5.8c.8 1 .8 2.2 0 2.8c-.8-.6-.8-1.8 0-2.8Z" fill="#fffbea"/><path d="M-1.9 4.8h.5v4.9h-.5ZM1.4 4.8h.5v4.9h-.5Z" fill="#2b2418" fill-opacity=".7"/><path d="M-3.4 9.7h6.8l-.6 1.7h-5.6Z" fill="#4a3d2a"/></g><g id="kfh" fill="url(#tibia)"><circle cy="7" r="70" opacity=".5"/><circle cy="7" r="14"/></g>`
 const HALO = (op: number) => `<use href="#kfh" opacity="${op}"/>`
 // Tranquera abierta: hoja colgada del poste del portón, plegada hacia el árbol.
+// Tests: el foco del granero destella dos veces en verde si pasan o parpadea en rojo si fallan.
+const PRUEBA = {
+  aprueba: { c: '#7dffb0', kf: '0%{opacity:0}9%,17%{opacity:1}29%{opacity:0}40%,50%{opacity:1}70%,100%{opacity:0}' },
+  reprueba: { c: '#ff5a48', kf: '0%{opacity:0}5%{opacity:1}11%{opacity:.15}17%{opacity:1}23%{opacity:.15}29%{opacity:1}55%{opacity:.85}80%,100%{opacity:0}' },
+} as const
 const PORTON = `<g transform="translate(1246 797) skewX(-5.6)"><path d="M1-36h3v33H1ZM40-36h3v33h-3ZM4-8h36v2.6H4ZM4-17h36v2.6H4ZM4-26h36v2.6H4ZM4-35h36v2.6H4ZM4-8L40-35v3L4-5Z" fill="#18202f"/><path d="M1-36h3v.8H1ZM40-36h3v.8h-3ZM4-35h36v.8H4ZM4-26h36v.8H4ZM4-17h36v.8H4ZM4-8h36v.8H4Z" fill="#2e3c58"/><path d="M-2-33h7v2h-7ZM-2-7h7v2h-7ZM0-19h6v1.4H0Z" fill="#0b1019"/></g>`
 
 
@@ -884,7 +905,7 @@ export function tormenta(s: Estado, ahoraMs: number): string {
 
   const hierba = (lista: typeof PASTO_MEDIO, relleno: string, origen: string, dur: number) => {
     const yRef = q(lista.reduce((a, p) => a + p.y, 0) / lista.length)
-    return `<g class="xg" style="transform-origin:${origen};transform:rotate(${(-3 * w1).toFixed(2)}deg)" fill="${relleno}"><path class="pa" style="transform-origin:0 ${yRef}px;${fase(dur, K_VIENTO, 0, 2)}" d="${lista.map(p => p.usos).join('')}"/></g>`
+    return `<g class="xg" style="transform-origin:${origen};transform:rotate(${(-3 * w1).toFixed(2)}deg)" fill="${relleno}"><path class="pa" style="transform-origin:0 ${yRef}px;${fase(dur, K_VIENTO, 0, 2)}" d="${relativo(lista.map(p => p.usos).join(''))}"/></g>`
   }
 
   const cometa =
@@ -904,6 +925,12 @@ export function tormenta(s: Estado, ahoraMs: number): string {
       : ''
   const destello = ev === 'rayo' ?`<rect class="ro" ${ret} width="1600" height="1000" fill="#b9caf4"/>` : ''
   const impacto = ev === 'rayo' ? `<circle class="ri" ${ret} cx="${BUJE[0]}" cy="${BUJE[1]}" r="80" fill="url(#fl)"/>` : ''
+  const prueba = ev === 'aprueba' || ev === 'reprueba' ? PRUEBA[ev] : null
+  if (prueba) reglas.push(`.tz{opacity:0;animation:tz 2.6s ease-in-out 1 both}@keyframes tz{${prueba.kf}}`)
+  const foco = prueba
+    ? `<g ${en(GRANERO)}><g class="tz" ${ret}><g clip-path="url(#tzc)"><ellipse cy="-9" rx="17" ry="13" fill="url(#tzw)"/></g><circle cy="-21" r="26" fill="url(#tzg)" opacity=".55"/><path d="M-3-21.2c.4-1.8 1.6-2.6 3-2.6s2.6.8 3 2.6ZM-.4-23.6v-3.6h.8v3.6Z" fill="#0b1019"/><path d="M-1.8-21.2h3.6c-.3 1-1 1.5-1.8 1.5s-1.5-.5-1.8-1.5Z" fill="${prueba.c}"/><path d="M-.8-21.2h1.6c-.2.5-.4.7-.8.7s-.6-.2-.8-.7Z" fill="#fff"/></g></g>`
+    : ''
+  const charcoFoco = prueba ? `<g ${en(GRANERO)}><g class="tz" ${ret}><ellipse cy="3" rx="22" ry="5" fill="url(#tzg)" opacity=".45"/></g></g>` : ''
 
   const fundeC = enCurso(s.contextoMs, ahoraMs, TEXTO_MS) && pct(s.contexto) !== pct(s.contextoTxt)
   const fundeL = enCurso(s.limiteMs, ahoraMs, TEXTO_MS) && pct(s.limite) !== pct(s.limiteTxt)
@@ -937,7 +964,7 @@ export function tormenta(s: Estado, ahoraMs: number): string {
   if (s.clawd && (ev === 'cometa' || ev === 'envio')) reglas.push(CSS_FIESTA)
   if (s.clawd && ev === 'rayo') reglas.push(CSS_TROPIEZO)
 
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice"><defs>${DEFS_FIJOS}${s.clawd ? CLAWD_DEFS + DEFS_FAROL + (s.inactivo ? DEFS_SUENO : '') + (ev === 'cometa' || ev === 'envio' ? DEFS_FIESTA : '') : ''}
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice"><defs>${DEFS_FIJOS}${s.clawd ? CLAWD_DEFS + DEFS_FAROL + (s.inactivo ? DEFS_SUENO : '') + (ev === 'cometa' || ev === 'envio' ? DEFS_FIESTA : '') : ''}${prueba ? `<radialGradient id="tzg"><stop offset="0" stop-color="${prueba.c}" stop-opacity=".8"/><stop offset=".3" stop-color="${prueba.c}" stop-opacity=".25"/><stop offset="1" stop-color="${prueba.c}" stop-opacity="0"/></radialGradient><radialGradient id="tzw" fy=".08"><stop offset="0" stop-color="${prueba.c}" stop-opacity=".45"/><stop offset="1" stop-color="${prueba.c}" stop-opacity="0"/></radialGradient><clipPath id="tzc"><path d="M-26 10V-22L-20-34L0-44L20-34L26-22V10Z"/></clipPath>` : ''}
 ${mascaras}
 </defs><style>
 ${CSS_FIJO}
@@ -953,9 +980,9 @@ ${ESQUINA}
 ${capaLejana}
 <ellipse cx="950" cy="705" rx="1050" ry="80" fill="url(#horiz)"/>${frenteSeAleja}${arcoLunar}
 ${atras}${puertas}${frente}
-${granja}
+${granja}${foco}
 <use href="#cerros" fill="url(#cerro)"/><path d="${CERROS}V760H-60Z" fill="url(#bruma)"/>
-${impacto}
+${impacto}${charcoFoco}
 <use href="#lomas" fill="url(#suelo)"/>
 <g fill="#121a27" fill-opacity=".55" filter="url(#suave)">${LOMAS_SUELO.map(d => `<path d="${d}"/>`).join('')}</g>
 ${claroSuelo}

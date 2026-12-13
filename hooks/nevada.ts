@@ -637,7 +637,7 @@ function carambanosMoviles(cA: number, c: number, paso: (nombre: string, desde: 
 }
 // Animar `d` repinta todo el SVG en cada cuadro: formas fijas intermedias en fundido cruzado con plus-lighter.
 function fundido(id: string, forma: (c: number) => string, fill: string, cA: number, c: number, t: number, porUnidad: number) {
-  const N = Math.max(1, Math.ceil(Math.abs(c - cA) * porUnidad))
+  const N = Math.min(12, Math.max(1, Math.ceil(Math.abs(c - cA) * porUnidad)))
   const [lo, hi] = [Math.min(cA, c), Math.max(cA, c)]
   const qDe = (u: number) => N * (c > cA ? ease(u) : 1 - ease(u))
   const uDe = (q: number) => tiempoDe(c > cA ? q / N : 1 - q / N)
@@ -853,9 +853,9 @@ export function nevada(s: Estado, ahoraMs: number): string {
   const nube = (gs_: typeof NUBE_LEJ, op: number, filtro = false) =>
     gs_
       .map(g => {
-        const copo = (f: Copo0, i: number) => `<circle class="cp" cx="${R(g.cx + Math.max(-g.h, Math.min(g.h, (f.x - g.cx) * g.k)))}" cy="${R(((i * 0.618 + 0.1) % 1) * ALTO_NUBE - ALTO_NUBE - 40)}" r="${f.r}"/>`
+        const copo = (f: Copo0, i: number) => `<circle cx="${R(g.cx + Math.max(-g.h, Math.min(g.h, (f.x - g.cx) * g.k)))}" cy="${R(((i * 0.618 + 0.1) % 1) * ALTO_NUBE - ALTO_NUBE - 40)}" r="${f.r}"/>`
         const dentro = g.base.map(copo).join('') + conFundido(g.extra.map(copo).join(''))
-        return `<g class="co" fill-opacity="${op}" style="--dx:${R(g.dx)}px;transform:translate(0px,${g.quieto}px);${fase(g.dur, K_VIENTO, g.d)}">${filtro ? `<g filter="url(#bq)">${dentro}</g>` : dentro}</g>`
+        return `<g class="co" fill="#fff" fill-opacity="${op}" style="--dx:${R(g.dx)}px;transform:translate(0px,${g.quieto}px);${fase(g.dur, K_VIENTO, g.d)}">${filtro ? `<g filter="url(#bq)">${dentro}</g>` : dentro}</g>`
       })
       .join('')
   const coposAtras = viento(nube(NUBE_LEJ, 0.6))
@@ -963,7 +963,14 @@ export function nevada(s: Estado, ahoraMs: number): string {
   const hielo = mueveC ? carambanosMoviles(cA, c, pasoC) : null
   const nieveT = mueveC ? fundido('xd', nieveTecho, 'url(#nieveT)', cA, c, tC, K_NIEVE) : null
   if (hielo && nieveT) reglas.push(hielo.css, nieveT.css)
-  const fila = (y: number, etiqueta: string, v: number | null, previo: number | null, i: number, cruce: boolean) =>
+  // Tests: el farol del letrero se enciende en verde si pasan o parpadea en rojo si fallan.
+  const colorFarol = ev === 'aprueba' ? '#7dffb0' : ev === 'reprueba' ? '#ff5a48' : null
+  if (ev === 'aprueba') reglas.push('.lz{opacity:0;animation:lz 2.4s ease-in-out 1 both}@keyframes lz{0%{opacity:0}28%,52%{opacity:1}100%{opacity:0}}')
+  if (ev === 'reprueba') reglas.push('.lz{opacity:0;animation:lz 2.4s ease-in-out 1 both}@keyframes lz{0%{opacity:0}8%,18%{opacity:1}28%{opacity:.08}40%,52%{opacity:1}74%,100%{opacity:0}}')
+  const farol = `<path d="M244 57h20v1.8h-20ZM244 71l15-12.4 1.2 1.2-15 12.5ZM262 58.8h1v2.6h-1ZM257 67c.6-3 10.4-3 11 0Z" fill="#17110c"/><path d="M258.6 66Q262.5 57.6 266.4 66" stroke="#17110c" stroke-width=".8" fill="none"/><path d="M258.4 65c1.4-2.2 6.8-2.2 8.2 0c-1.6.7-6.6.7-8.2 0Z" fill="#e2eaf8"/><rect x="258" y="67" width="9" height="11.6" rx="2" fill="#1b2232"/><path d="M259.2 68.4h1.2v8.8h-1.2Z" fill="#8fa3c8" fill-opacity=".3"/>` +
+    (colorFarol ? `<g class="lz" style="animation-delay:${retraso()}"><circle cx="262.5" cy="73" r="50" fill="url(#lzg)"/><rect x="258" y="67" width="9" height="11.6" rx="2" fill="url(#lzn)"/></g><defs><radialGradient id="lzg"><stop offset="0" stop-color="${colorFarol}" stop-opacity=".7"/><stop offset=".25" stop-color="${colorFarol}" stop-opacity=".24"/><stop offset="1" stop-color="${colorFarol}" stop-opacity="0"/></radialGradient><radialGradient id="lzn" cy=".55"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="${colorFarol}"/><stop offset="1" stop-color="${colorFarol}" stop-opacity=".8"/></radialGradient></defs>` : '') +
+    `<path d="M260.2 67v11.6M264.8 67v11.6M258 72.8h9" stroke="#17110c" stroke-width=".7"/><path d="M256.8 78.4h11.4v2.2h-11.4Z" fill="#17110c"/>`
+  const fila =(y: number, etiqueta: string, v: number | null, previo: number | null, i: number, cruce: boolean) =>
     `<text x="26" y="${y + 31}" class="et">${etiqueta}</text><text x="226" y="${y + 36}" class="va${cruce ? ` xi${i}` : ''}">${pct(v)}</text>${cruce ? `<text x="226" y="${y + 36}" class="va xo${i}" opacity="0">${pct(previo)}</text>` : ''}`
   const rotulo = `<g class="ind">
 <path d="M30 40H42V320H30ZM208 40H220V320H208Z" fill="url(#poste)"/><path d="M39 40H42V320H39ZM217 40H220V320H217Z" fill="#6b4c32" fill-opacity=".6"/>
@@ -973,7 +980,7 @@ export function nevada(s: Estado, ahoraMs: number): string {
 <path d="M16 106.5C80 105.6 170 107.4 234 106.5V108.6C170 109.5 80 107.7 16 108.6Z" fill="#1c1209" fill-opacity=".55"/><path d="M16 108.6C80 107.7 170 109.5 234 108.6V109.6C170 110.5 80 108.7 16 109.6Z" fill="#a07a50" fill-opacity=".25"/>
 <path d="M237 48h3v116h-3Z" fill="#a8845a" fill-opacity=".25"/>
 <g fill="#1a110a"><circle cx="18" cy="56" r="2.2"/><circle cx="232" cy="56" r="2.2"/><circle cx="18" cy="156" r="2.2"/><circle cx="232" cy="156" r="2.2"/></g>
-${fila(56, etq.contexto, s.contexto, s.contextoTxt, 0, fundeC)}${fila(108, etq.limite, s.limite, s.limiteTxt, 1, fundeL)}
+${fila(56, etq.contexto, s.contexto, s.contextoTxt, 0, fundeC)}${fila(108, etq.limite, s.limite, s.limiteTxt, 1, fundeL)}${farol}
 <path d="M-16 37L125 -1L266 37V44L125 6L-16 44Z" fill="url(#techo)"/>
 ${hielo ? hielo.html : `<path d="${carambanos(c)}" fill="url(#hielo)"/>`}
 ${nieveT ? nieveT.html : `<path d="${nieveTecho(c)}" fill="url(#nieveT)"/>`}
@@ -1035,7 +1042,7 @@ ${nieveT ? nieveT.html : `<path d="${nieveTecho(c)}" fill="url(#nieveT)"/>`}
 <clipPath id="cpCer"><path d="${PINO_FOGATA}"/></clipPath><clipPath id="cpG2"><use href="#g2"/></clipPath>
 </defs><style>
 .e{fill:#fff;animation-name:tw;animation-timing-function:ease-in-out;animation-iteration-count:infinite}@keyframes tw{0%,100%{opacity:.15}50%{opacity:.9}}
-.cp{fill:#fff}.co{animation-name:co;animation-timing-function:linear;animation-iteration-count:infinite}@keyframes co{0%{opacity:0;transform:translate(0,0)}6%{opacity:1}94%{opacity:1}100%{opacity:0;transform:translate(var(--dx),${CICLO}px)}}
+.co{animation-name:co;animation-timing-function:linear;animation-iteration-count:infinite}@keyframes co{0%{opacity:0;transform:translate(0,0)}6%{opacity:1}94%{opacity:1}100%{opacity:0;transform:translate(var(--dx),${CICLO}px)}}
 .s1,.s2{animation-timing-function:ease-in-out;animation-iteration-count:infinite;animation-direction:alternate}.s1{animation-name:s1}.s2{animation-name:s2}
 @keyframes s1{from{transform:skewX(-${SWAY[1]}deg)}to{transform:skewX(${SWAY[1]}deg)}}@keyframes s2{from{transform:skewX(-${SWAY[2]}deg)}to{transform:skewX(${SWAY[2]}deg)}}
 .fk{animation-name:fk;animation-timing-function:ease-in-out;animation-iteration-count:infinite;animation-direction:alternate}@keyframes fk{from{transform:scale(1,.93) skewX(-3deg)}to{transform:scale(1,1.07) skewX(3deg)}}

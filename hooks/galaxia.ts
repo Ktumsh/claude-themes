@@ -585,6 +585,18 @@ export function galaxia(s: Estado, ahoraMs: number): string {
 <path d="${HALO_ION}" fill="url(#ki)" fill-opacity=".35" filter="url(#bk6)"/><path d="${ESTELAS}" fill="url(#ki)" fill-opacity=".5" filter="url(#bk1)"/><path d="${COLA_ION}" fill="url(#ki)" filter="url(#bk2)"/></g>
 <circle r="26" fill="url(#kc)"/><circle r="1.6" fill="#fff"/></g></g></g>`
 
+  // Tests: la baliza de la antena del módulo destella dos veces en verde si pasan o tres en rojo si fallan.
+  const colorBaliza = ev === 'aprueba' ? '#7dffb0' : ev === 'reprueba' ? '#ff5a48' : null
+  if (colorBaliza)
+    reglas.push(
+      ev === 'aprueba'
+        ? '.bz{opacity:0;animation:bz 2.4s ease-in-out 1 both}@keyframes bz{0%{opacity:0}10%,18%{opacity:1}30%{opacity:0}42%,50%{opacity:1}72%,100%{opacity:0}}'
+        : '.bz{opacity:0;animation:bz 2.4s ease-in-out 1 both}@keyframes bz{0%{opacity:0}5%,12%{opacity:1}18%{opacity:0}25%,32%{opacity:1}38%{opacity:0}45%,52%{opacity:1}74%,100%{opacity:0}}',
+    )
+  const baliza = colorBaliza
+    ? `<g transform="translate(${NAVE[0] - 79} ${NAVE[1] - 36})"><g class="bz" ${ret}><circle r="26" fill="url(#bzg)"/><circle r="2.7" fill="${colorBaliza}"/><circle cx="-.6" cy="-.6" r=".8" fill="#fff" fill-opacity=".8"/></g></g>`
+    : ''
+
   const titilan = TITILAN.map(t => `<g class="tw" style="${fase(t.dur, K_ESTRELLAS, t.d0, 2)}">${t.d}</g>`).join('')
 
   const panel = `<g class="ind"><path d="${MARCO}" fill="url(#vidrio)"/>
@@ -636,7 +648,7 @@ ${blur('bA', 16, -460, -460, 920, 920)}${blur('bB', 6, -440, -440, 880, 880)}${b
 ${blur('b36', 36, -200, -100, 1000, 900)}${blur('b26', 26, -200, -100, 1000, 900)}${blur('b20', 20, -100, 0, 800, 800)}${blur('b16', 16, -100, 0, 800, 800)}${blur('b6', 6, -120, 100, 800, 800)}${blur('bj16', 16, -150, -420, 300, 840)}${blur('bj9', 9, -150, -420, 300, 840)}
 ${textura('tx1', '0.008 0.01', 7, '0 0 0 0 1  0 0 0 0 .62  0 0 0 0 .86')}${textura('tx2', '0.009 0.011', 9, '0 0 0 0 .55  0 0 0 0 .86  0 0 0 0 1')}
 ${mascara('memi', GAS)}${mascara('mref', REFLEJO)}
-${ev === 'compacta' ? MASCARAS_TW : ''}${ev === 'envio' ? `${radial('kd', [[0, '#fffaf0', 0.95], [0.2, '#fff0d6', 0.6], [0.55, '#ffdcb0', 0.2], [1, '#ffd0a0', 0]], ' cx="0" cy="0" r="222" gradientUnits="userSpaceOnUse"')}${radial('kc', [[0, '#fff', 1], [0.1, '#f2fcff', 0.85], [0.38, '#b4f0dc', 0.3], [1, '#80dcd0', 0]])}
+${colorBaliza ? radial('bzg', [[0, colorBaliza, 0.85], [0.18, colorBaliza, 0.3], [1, colorBaliza, 0]]) : ''}${ev === 'compacta' ? MASCARAS_TW : ''}${ev === 'envio' ? `${radial('kd', [[0, '#fffaf0', 0.95], [0.2, '#fff0d6', 0.6], [0.55, '#ffdcb0', 0.2], [1, '#ffd0a0', 0]], ' cx="0" cy="0" r="222" gradientUnits="userSpaceOnUse"')}${radial('kc', [[0, '#fff', 1], [0.1, '#f2fcff', 0.85], [0.38, '#b4f0dc', 0.3], [1, '#80dcd0', 0]])}
 <linearGradient id="ki" x1="0" y1="0" x2="300" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#eaf6ff" stop-opacity=".9"/><stop offset=".15" stop-color="#a8d0ff" stop-opacity=".55"/><stop offset=".55" stop-color="#6a94ff" stop-opacity=".18"/><stop offset="1" stop-color="#5a78ff" stop-opacity="0"/></linearGradient>
 ${blur('bk1', 1, -30, -80, 360, 220)}${blur('bk2', 2, -30, -80, 360, 220)}${blur('bk3', 3, -30, -80, 360, 220)}${blur('bk6', 6, -30, -80, 360, 260)}` : ''}${mascaraBr}<clipPath id="pc"><path d="${MARCO}"/></clipPath>
 </defs><style>
@@ -668,7 +680,7 @@ ${LEJANAS}
 ${conVelo(1, nebulosa)}
 ${galaxiaSvg}
 ${conVelo(0, `<g fill="none" stroke-linecap="round">${titilan}</g>`)}${BRILLANTES}
-${evento}${MODULO}${clawd}
+${evento}${MODULO}${baliza}${clawd}
 ${panel}
 </svg>`
 }

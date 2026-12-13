@@ -89,7 +89,7 @@ Every signal needs its own metaphor inside the scene. Generic layers shared betw
 - **Context (0 to 100 %)**: the main metaphor, always visible, with a clear difference between 5 %, 45 % and 90 %.
 - **5-hour limit (0 to 100 %)**: a resource that is spent.
 - **Working**: the scene speeds up (`relojFase` with a factor `k`) and a still screenshot also changes (more elements, more light).
-- **Events**, one pass of 2.8 s or less: `fugaz` (end of turn) is frequent, so keep it subtle; `cometa` (commit) is a celebration; `rayo` (tool error) is an alert.
+- **Events**, one pass of 2.8 s or less: `fugaz` (end of turn) is frequent, so keep it subtle; `cometa` (commit) and `envio` (push, new PR or merge) are celebrations; `compacta` (compaction) is a release; `rayo` (tool error) is an alert; `aprueba` and `reprueba` (a test command that passes or fails) are a small signal light, green or red, on something that exists in the scene, and must not look like `rayo`.
 - **Indicator**: CONTEXT and 5H LIMIT in the style of the theme, drawn in one group with `class="ind"` (the Readout setting hides it) and pinned with `esquina('ind', <height>)`, using `pct()`, showing `—` for null and cross-fading the numbers when they change.
 
 ### Hard technical rules
@@ -178,7 +178,7 @@ Every version is an annotated tag `vX.Y.Z` on `main` with a GitHub Release of th
 
 ## Resumen en español
 
-Este repositorio es un mod de Claude Code con diecisiete fondos SVG animados que reaccionan al contexto, al límite de 5 horas, a cuando Claude trabaja y a tres eventos (fin de turno, commit y error).
+Este repositorio es un mod de Claude Code con diecisiete fondos SVG animados que reaccionan al contexto, al límite de 5 horas, a cuando Claude trabaja y a seis eventos (fin de turno, commit, push o PR, compactación, error, y tests que pasan o fallan).
 
 - **Desarrollo:** `npm install` y luego `claude --plugin-dir <repo>`, o un junction/enlace en `~/.claude/skills/themes`. Usa `/tema <id>` para probar y `/reload-plugins` tras editar.
 - **Un tema nuevo:** `hooks/<id>.ts` con `(s: Estado, ahoraMs) => string`, registro en `hooks/temas.ts` (paleta de 4 superficies, 3 textos, acento y tinte), textos en `hooks/textos.ts` (español e inglés) y su miniatura con `npm run miniaturas -- <id>`. Parte de `oceano.ts`.

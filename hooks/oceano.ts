@@ -147,6 +147,9 @@ const FARO =
   `<path d="M${FX - 18} ${TT - 1}H${FX + 18}V${TT + 2.4}H${FX - 18}Z" fill="#191b27"/>` +
   `<path d="M${FX - 17} ${TT - 1}V${TT - 8}M${FX - 11} ${TT - 1}V${TT - 8}M${FX + 11} ${TT - 1}V${TT - 8}M${FX + 17} ${TT - 1}V${TT - 8}M${FX - 17.5} ${TT - 8}H${FX + 17.5}" stroke="#191b27" stroke-width="1.2"/>` +
   `<path d="M${FX - 8} ${TT - 1}V${TT - 21}H${FX + 8}V${TT - 1}Z" fill="#30281c"/>`
+// Tests: la linterna destella dos veces en verde si pasan o en rojo si fallan, como los sectores de color de un faro.
+const SECTOR = { aprueba: '#7dffb0', reprueba: '#ff5a48' } as const
+const CSS_SECTOR = '.sc{opacity:0;animation:sc 2.4s ease-in-out 1 both}@keyframes sc{0%{opacity:0}9%,17%{opacity:1}29%{opacity:0}40%,50%{opacity:1}70%,100%{opacity:0}}'
 const LINTERNA = `<path d="M${FX - 7} ${TT - 2}V${TT - 20}H${FX + 7}V${TT - 2}Z" fill="#ffe3a0"/><path d="M${FX - 3} ${TT - 2}V${TT - 20}M${FX + 3} ${TT - 2}V${TT - 20}" stroke="#7a5a2a" stroke-width=".8"/>`
 const CUPULA =
   `<path d="M${FX - 10.5} ${TT - 21}Q${FX - 10} ${TT - 33} ${FX} ${TT - 34}Q${FX + 10} ${TT - 33} ${FX + 10.5} ${TT - 21}Z" fill="#4a1d26"/><path d="M${FX - 10.5} ${TT - 21}Q${FX - 10} ${TT - 33} ${FX} ${TT - 34}V${TT - 21}Z" fill="#7a3440"/>` +
@@ -571,6 +574,9 @@ export function oceano(s: Estado, ahoraMs: number): string {
       : ''
 
   const posAgua = `style="transform:translateY(${W.toFixed(2)}px)"`
+  const sector = ev === 'aprueba' || ev === 'reprueba' ? SECTOR[ev] : null
+  if (sector) reglas.push(CSS_SECTOR)
+  const destello = sector ? `<g class="sc" ${ret}><circle cx="${FX}" cy="${LY}" r="74" fill="url(#sector)"/><path d="M${FX - 7} ${TT - 2}V${TT - 20}H${FX + 7}V${TT - 2}Z" fill="${sector}"/></g>` : ''
   const lucesFaro = `<circle cx="${FX}" cy="${LY}" r="60" fill="url(#halo)"/>${LINTERNA}<path d="M1372 ${FY - 11}h7v6h-7Z" fill="#ffd27a"/><circle cx="1375.5" cy="${FY - 8}" r="14" fill="url(#ventana)"/>`
   const haz = extras
     ? `<g class="xt" opacity="${w1}"><g class="hz" style="transform-origin:${FX}px ${LYR}px;${fase(14, K_TRABAJO, 0, 2)}"><g filter="url(#haz)"><path d="${HAZ(1, 1150)}" fill="url(#hazg)" fill-opacity=".55"/><path d="${HAZ(0.4, 1150)}" fill="url(#hazg)" fill-opacity=".7"/></g></g><circle class="de" cx="${FX}" cy="${LYR}" r="120" fill="url(#halo)" style="${fase(14, K_TRABAJO)}"/></g>`
@@ -593,7 +599,7 @@ export function oceano(s: Estado, ahoraMs: number): string {
       .map(b => `<path d="${b.d}" fill-opacity="${b.op}"/>`)
       .join('')}</g>`
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice"><defs>${defsOla}${s.clawd ? CLAWD_DEFS + DEFS_BOTE + (s.inactivo ? DEFS_SUENO : '') + (ev === 'cometa' || ev === 'envio' ? DEFS_FIESTA : '') : ''}
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice"><defs>${defsOla}${s.clawd ? CLAWD_DEFS + DEFS_BOTE + (s.inactivo ? DEFS_SUENO : '') + (ev === 'cometa' || ev === 'envio' ? DEFS_FIESTA : '') : ''}${sector ? `<radialGradient id="sector"><stop offset="0" stop-color="${sector}" stop-opacity=".85"/><stop offset=".22" stop-color="${sector}" stop-opacity=".3"/><stop offset="1" stop-color="${sector}" stop-opacity="0"/></radialGradient>` : ''}
 <linearGradient id="cielo" x1="0" y1="0" x2="0" y2="700" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#02040b"/><stop offset=".55" stop-color="#071328"/><stop offset=".85" stop-color="#0e2240"/><stop offset="1" stop-color="#163250"/></linearGradient>
 <linearGradient id="bruma" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d3a5a" stop-opacity="0"/><stop offset="1" stop-color="#1d3a5a" stop-opacity=".6"/></linearGradient>
 <linearGradient id="plano" x1="0" y1="${-HZ}" x2="0" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#20405e"/><stop offset=".3" stop-color="#173452"/><stop offset="1" stop-color="#0f2a44"/></linearGradient>
@@ -667,7 +673,7 @@ ${ESQUINA}
 ${lejanos}${conVelo(plancton)}
 <use href="#roca1" fill="url(#roca)"/>${mojado}<g clip-path="url(#croca)"><path d="${LUZ_ROCA}" fill="#a9bde0" fill-opacity=".1"/><path d="${BRILLO_ROCA}" fill="#c4d2ee" fill-opacity=".12"/><path d="${CIMA}" fill="#b6c6e6" fill-opacity=".16"/>${CARAS_ROCA.map(c => `<path d="${c.d}" fill="${c.fill}" fill-opacity="${c.op}"/>`).join('')}<rect x="1180" y="300" width="500" height="720" fill="url(#sombraRoca)"/>
 <g class="xw" ${posAgua}><g class="ol" style="${fase(11, K_TRABAJO)}">${olaFija(700, 'fill="url(#velo)"')}${olaFija(undefined, 'fill="#8fd2f0" fill-opacity=".3"')}</g></g></g>
-${haz}<g transform="matrix(${ESC} 0 0 ${ESC} ${f1(FX * (1 - ESC))} ${f1(FY * (1 - ESC))})">${FARO}${CUPULA}${CASA}${lucesFaro}</g>
+${haz}<g transform="matrix(${ESC} 0 0 ${ESC} ${f1(FX * (1 - ESC))} ${f1(FY * (1 - ESC))})">${FARO}${CUPULA}${CASA}${lucesFaro}${destello}</g>
 <g class="xw" ${posAgua}>${boya}</g>
 ${cercanos}
 <path d="${ARENA}" fill="url(#arena)"/><path d="${ONDULAS}" fill="#3f7690" fill-opacity=".1"/>

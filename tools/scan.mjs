@@ -14,7 +14,7 @@ const estados = [
   ['high 90/95', f(90, 95), 0],
   ['working', trabajando, 0],
   ['working starts', siguiente(medio, T0, { trabajando: true }), 1000],
-  ...['fugaz', 'cometa', 'rayo', 'compacta', 'envio'].map(e => [`event ${e}`, evento(e), 500]),
+  ...['fugaz', 'cometa', 'rayo', 'compacta', 'envio', 'aprueba', 'reprueba'].map(e => [`event ${e}`, evento(e), 500]),
   ...[0, 1000, 3000].map(d => [`rise 10>80 20>90 +${d}`, siguiente(f(10, 20), T0, { contexto: 80, limite: 90 }), d]),
   ...[0, 1000, 3000].map(d => [`fall 80>10 90>20 +${d}`, siguiente(f(80, 90), T0, { contexto: 10, limite: 20 }), d]),
   ...[[100, 5, 3, 100, 'compacta'], [95, 5, 20, 90, 'compacta'], [0, 100, 100, 0, 'envio'], [0, 0, 100, 100, 'rayo']].map(([c0, l0, c1, l1, e]) => [

@@ -644,6 +644,18 @@ export function lavanda(s: Estado, ahoraMs: number): string {
 <path d="M120 22C150 12 178 6 206 2" stroke="#3b4b38" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M200 4c3-3 9-6 13-6c-2 4-7 7-12 8zM190 7c2-4 7-7 11-8c-1 4-5 8-10 10zM181 10c2-4 6-7 10-8c-1 4-5 7-9 9z" fill="#8a5fcf"/><path d="M186 2c-2-3-1-6 2-8c1 3 1 6-1 8z" fill="#8a5fcf"/>
 </g>`
 
+  // Tests: la lámpara de señal del poste del secadero destella verde si pasan o parpadea en rojo si fallan.
+  const colorSenal = ev === 'aprueba' ? '#7dffb0' : ev === 'reprueba' ? '#ff5a48' : null
+  if (colorSenal)
+    reglas.push(
+      `.sn{opacity:0;animation:sn 2.4s ease-in-out 1 both}@keyframes sn{${ev === 'aprueba' ? '0%{opacity:0}12%,24%{opacity:1}38%{opacity:.12}52%,62%{opacity:1}84%,100%{opacity:0}' : '0%{opacity:0}6%,14%{opacity:1}22%{opacity:.08}30%,38%{opacity:1}46%{opacity:.08}54%,68%{opacity:1}88%,100%{opacity:0}'}}`,
+    )
+  const senal = `<path d="M244 570h-8.6v1.4h8.6ZM236.1 571.4v2.6h-1.2v-2.6Z" fill="#1a0f17"/><path d="M232.6 574h6.8l-.6 2h-5.6ZM232.6 582.4h6.8v1.6h-6.8Z" fill="#241520"/><path d="M233.4 576h5.2v6.4h-5.2Z" fill="#2e2638"/>${
+    colorSenal
+      ? `<g class="sn" style="animation-delay:${retraso()}"><ellipse cx="242" cy="654" rx="46" ry="6" fill="url(#sng)" opacity=".55"/><circle cx="236" cy="579" r="34" fill="url(#sng)"/><path d="M233.4 576h5.2v6.4h-5.2Z" fill="${colorSenal}"/></g>`
+      : ''
+  }`
+
   const clawd = s.clawd ? (enTarea(s) ? RAMO_K : '') + CANASTO_SVG + escenaClawd(s, ahoraMs, ev, reglas, CLAWD_GALPON) : ''
   if (s.clawd && (ev === 'cometa' || ev === 'envio')) reglas.push(CSS_FIESTA)
   if (s.clawd && ev === 'rayo') reglas.push(CSS_TROPIEZO)
@@ -678,7 +690,7 @@ export function lavanda(s: Estado, ahoraMs: number): string {
 <linearGradient id="globoS" x1="0" y1="1" x2=".9" y2="0"><stop offset="0" stop-color="#0c0715" stop-opacity="0"/><stop offset=".45" stop-color="#0c0715" stop-opacity=".2"/><stop offset="1" stop-color="#0c0715" stop-opacity=".72"/></linearGradient>
 <radialGradient id="globoL" cx="-12" cy="-12" r="22" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffb08a" stop-opacity=".32"/><stop offset="1" stop-color="#ffb08a" stop-opacity="0"/></radialGradient>
 <radialGradient id="quema" cx="0" cy="2" r="44" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffe2a0" stop-opacity=".95"/><stop offset=".4" stop-color="#ffa24e" stop-opacity=".75"/><stop offset="1" stop-color="#e2603a" stop-opacity=".15"/></radialGradient>
-<path id="es" d="${ESPIGA}"/>${RAMO}${MATAS_DEFS}
+${colorSenal ? `<radialGradient id="sng"><stop offset="0" stop-color="${colorSenal}" stop-opacity=".7"/><stop offset=".25" stop-color="${colorSenal}" stop-opacity=".2"/><stop offset="1" stop-color="${colorSenal}" stop-opacity="0"/></radialGradient>` : ''}<path id="es" d="${ESPIGA}"/>${RAMO}${MATAS_DEFS}
 <clipPath id="tierra"><path d="${SUELO}"/></clipPath>
 </defs><style>
 .e{fill:#f4eeff;animation-name:tw;animation-timing-function:ease-in-out;animation-iteration-count:infinite}@keyframes tw{0%,100%{opacity:.25}50%{opacity:1}}
@@ -731,7 +743,7 @@ ${ARBOL}
 ${GRANERO}
 ${ramos}
 <path d="M403.3 564h1.4v18h-1.4Z" fill="#1d1119"/>${calma(1, `<circle class="ll" style="${fase(3.2, 1, 0, 2)}" cx="404" cy="590" r="44" fill="url(#farol)"/>`)}<path d="M400 584h8l2 3v10h-12v-10Z" fill="#ffe0a0"/><path d="M399 581h10v3h-10ZM398 596h12v2.5h-12Z" fill="#2a1720"/>
-${GRANERO_FRENTE}
+${GRANERO_FRENTE}${senal}
 ${clawd}
 ${matas}
 ${evento}

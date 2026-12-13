@@ -406,6 +406,8 @@ const HAZ = (relleno: string) =>
   `<path d="M1301 311L-220 196L-220 452L1301 323Z" fill="${relleno}" fill-opacity=".45"/><path d="M1301 313L-220 252L-220 398L1301 321Z" fill="${relleno}" fill-opacity=".6"/><path d="M1301 315L-220 298L-220 354L1301 319Z" fill="${relleno}" fill-opacity=".8"/>`
 
 const ESQUINA = esquina('ind', 130)
+const CSS_APRUEBA = '.ta{opacity:0;animation:ta 2.4s ease-in-out 1 both}@keyframes ta{0%{opacity:0}20%{opacity:1}38%{opacity:.2}58%{opacity:1}100%{opacity:0}}'
+const CSS_REPRUEBA = '.tr{opacity:0;animation:tr 2.4s linear 1 both}@keyframes tr{0%{opacity:0}5%,15%{opacity:1}20%,30%{opacity:.08}35%,45%{opacity:1}50%,60%{opacity:.08}65%,75%{opacity:1}100%{opacity:0}}'
 
 const UC = 2.5
 const UA = 1.8
@@ -672,6 +674,10 @@ ${filaInd(60, '<path d="M20 64C25 70 26 74 20 79C14 74 15 70 20 64ZM20 72C22 75 
         : ev === 'compacta'
           ? `<g class="cg" ${ret}><rect x="880" y="696" width="720" height="304" fill="url(#calmaR)" mask="url(#calmaM)"/><g mask="url(#reflejoM)"><g transform="matrix(1 0 0 -1 0 1412)">${ROCA_ESPEJO}</g></g><path d="${COLUMNA_CALMA}" fill="url(#calmaC)"/><path d="${BRILLOS_CALMA}" fill="#b8d8ec" fill-opacity=".2"/></g><g class="cs" ${ret} fill="#e4f0f7"><path d="${RESACA[0]}" fill-opacity=".75"/><path d="${RESACA[1]}" fill-opacity=".4"/></g>`
           : ''
+  // Tests: el farol del mástil de la lancha respira en verde dos veces o parpadea en rojo.
+  const senal = ev === 'aprueba' ? '#7dffb0' : ev === 'reprueba' ? '#ff5a48' : null
+  if (senal) reglas.push(ev === 'aprueba' ? CSS_APRUEBA : CSS_REPRUEBA)
+  const mastil = senal ? `<g class="${ev === 'aprueba' ? 'ta' : 'tr'}" ${ret}><circle cx="350" cy="559" r="46" fill="url(#mastil)"/><circle cx="350" cy="559" r="2.3" fill="${senal}"/></g>` : ''
   const barco = ev === 'envio' ? `<g transform="translate(1196 722)"><g class="bv" ${ret}><g class="bk" ${ret}>${BARCO.replace('RET', retraso())}</g></g></g>` : ''
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice"><defs>${s.clawd ? CLAWD_DEFS + DEF_LATA + (s.inactivo ? DEFS_SUENO : '') + (ev === 'cometa' || ev === 'envio' ? DEFS_FIESTA : '') : ''}
@@ -703,7 +709,7 @@ ${
 }
 <linearGradient id="cresta" x2="0" y2="1"><stop offset="0" stop-color="#e2eef6" stop-opacity=".9"/><stop offset=".45" stop-color="#d8e8f2" stop-opacity=".62"/><stop offset="1" stop-color="#d8e8f2" stop-opacity=".04"/></linearGradient>
 ${ev === 'cometa' ? `<linearGradient id="humoB" x1="${LANZA[0]}" y1="${LANZA[1]}" x2="${CIMA[0]}" y2="${CIMA[1]}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#e8d8c0" stop-opacity=".25"/><stop offset=".6" stop-color="#f0dcc0" stop-opacity=".45"/><stop offset="1" stop-color="#fff0d0" stop-opacity=".9"/></linearGradient><linearGradient id="reflejoB" x2="0" y2="1"><stop offset="0" stop-color="#ffd27a" stop-opacity=".22"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></linearGradient>` : ''}
-${gradientes}${PLUMAS}
+${senal ? `<radialGradient id="mastil"><stop offset="0" stop-color="${senal}" stop-opacity=".8"/><stop offset=".12" stop-color="${senal}" stop-opacity=".35"/><stop offset="1" stop-color="${senal}" stop-opacity="0"/></radialGradient>` : ''}${gradientes}${PLUMAS}
 </defs><style>
 .e{fill:#fff;animation-name:tw;animation-timing-function:ease-in-out;animation-iteration-count:infinite}@keyframes tw{0%,100%{opacity:.15}50%{opacity:.9}}
 .nb{animation-name:nb;animation-timing-function:ease-in-out;animation-iteration-count:infinite;animation-direction:alternate}@keyframes nb{from{transform:translateX(-36px)}to{transform:translateX(36px)}}
@@ -747,7 +753,7 @@ ${ESQUINA}
 <path d="M30 568C60 557 92 552 122 554C150 548 172 542 198 546C224 548 244 558 266 568Z" fill="#0d1c2b"/>
 ${conVelo(0, `<g class="xbo" opacity="${brilloHaz(fuel).toFixed(4)}"><g class="xbr" style="transform-origin:${L[0]}px ${L[1]}px;transform:${alcance(fuel)}"><g class="hz" style="${haz}"><g filter="url(#suave)">${HAZ('url(#luz)')}</g>${ev === 'rayo' ? `<g class="rl" ${ret}>${HAZ('url(#roja)')}</g>` : ''}</g></g></g>`)}
 ${fila(0)}${fila(1)}${fila(2)}${fila(3)}
-<g class="bt" style="${fase(7, K_MAR, 0, 2)}"><path d="M302 608L372 606C368 612 364 618 356 621H312C306 617 304 612 302 608Z" fill="#0a121a"/><path d="M322 608V594H344V608Z" fill="#1a2530"/><path d="M326 598H332V603H326Z" fill="#ffd27e"/><path d="M350 606V560M350 568L372 604" stroke="#141d26" stroke-width="1.6"/><circle${ev === 'cometa' ? ` class="bl" ${ret}` : ''} cx="350" cy="559" r="9" fill="url(#halo)" opacity=".35"/><circle cx="350" cy="559" r="1.8" fill="#ffe8b0"/></g>
+<g class="bt" style="${fase(7, K_MAR, 0, 2)}"><path d="M302 608L372 606C368 612 364 618 356 621H312C306 617 304 612 302 608Z" fill="#0a121a"/><path d="M322 608V594H344V608Z" fill="#1a2530"/><path d="M326 598H332V603H326Z" fill="#ffd27e"/><path d="M350 606V560M350 568L372 604" stroke="#141d26" stroke-width="1.6"/><circle${ev === 'cometa' ? ` class="bl" ${ret}` : ''} cx="350" cy="559" r="9" fill="url(#halo)" opacity=".35"/><circle cx="350" cy="559" r="1.8" fill="#ffe8b0"/>${mastil}</g>
 ${ev === 'cometa' ? bengala : ''}${fila(4)}${fila(5)}${fila(6)}${ev === 'cometa' ? reflejoB : ''}
 ${conVelo(0, `<g class="xbo" opacity="${brilloHaz(fuel).toFixed(4)}"><g class="hz" style="${haz}"><path d="${ESTELA.mancha}" fill="url(#estela)" filter="url(#suave)"/><path d="${ESTELA.vetas[0]}" fill="#ffe2a8" fill-opacity=".12"/><path d="${ESTELA.vetas[1]}" fill="#ffe8b8" fill-opacity=".26"/></g></g>`)}
 ${ROCA}${ESCALERA}${TORRE}

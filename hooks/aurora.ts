@@ -421,6 +421,10 @@ const TESTAS = Array.from({ length: N_TRONCOS }, (_, i) => i)
 const ALERO = 15
 const TECHO_Y = -ALTO - 2
 const CUMBRE_Y = TECHO_Y - 30
+// Tests: el farol junto a la puerta se enciende en verde si pasan o parpadea en rojo si fallan.
+const FAROL = '<path d="M24.4 -36.5h1.6v4.5h-1.6ZM21.4 -35h3.6v1.1h-3.6ZM21.6 -34h.8v1.6h-.8ZM19.4 -30.4L22 -32.6L24.6 -30.4ZM19.2 -24h5.6v1.2h-5.6Z" fill="#140d09"/><path d="M20 -30.4h4v6.4h-4Z" fill="#0c1820"/><path d="M19.6 -30.4h.5v6.4h-.5ZM23.9 -30.4h.5v6.4h-.5Z" fill="#140d09"/><path d="M19.6 -30.6Q22 -33.4 24.4 -30.6Q22 -31.4 19.6 -30.6Z" fill="#dff1f2"/>'
+const FAROL_TONO = { aprueba: '#7dffb0', reprueba: '#ff5a48' } as const
+const CSS_FAROL = ['.ft{opacity:0;animation:ft 2.4s ease-in-out 1 both}@keyframes ft{0%{opacity:0}30%,55%{opacity:1}100%{opacity:0}}', '.ft{opacity:0;animation:ft 2.4s ease-in-out 1 both}@keyframes ft{0%{opacity:0}9%,17%{opacity:1}29%{opacity:0}40%,50%{opacity:1}70%,100%{opacity:0}}']
 const NIEVE_TECHO = (() => {
   const pts: P[] = []
   const xi = -ANCHO / 2 - ALERO - 3
@@ -874,7 +878,7 @@ export function aurora(s: Estado, ahoraMs: number): string {
 <g${lz} opacity="${E.toFixed(3)}"><path d="M${-ANCHO / 2} ${TECHO_Y}H${ANCHO / 2}V0H${-ANCHO / 2}Z" fill="url(#calW)"/></g>
 <path d="M-52 -38H-12V-11H-52Z" fill="#24150d"/><path d="M-49 -35H-15V-14H-49Z" fill="#0c1820"/><g${lz} opacity="${E.toFixed(3)}"><g class="vl" style="${fase(2.8, 1, 0.4, 2)}"><path d="M-49 -35H-15V-14H-49Z" fill="url(#luz)"/></g></g><path d="M-33 -35H-31V-14H-33ZM-49 -25.5H-15V-23.5H-49Z" fill="#24150d"/>
 <path d="M-54 -12C-44 -15 -22 -15 -10 -12C-12 -9 -52 -9 -54 -12Z" fill="#dff1f2"/>
-<path d="M26 -40H52V0H26Z" fill="#1d110a"/><path d="M28.5 -37.5H49.5V0H28.5Z" fill="#3a2417"/><path d="M33.6 -37.5h1.2V0h-1.2ZM39.6 -37.5h1.2V0h-1.2ZM45 -37.5h1.2V0h-1.2Z" fill="#24160d"/><circle cx="46" cy="-18" r="1.3" fill="#a88452"/>
+${FAROL}<path d="M26 -40H52V0H26Z" fill="#1d110a"/><path d="M28.5 -37.5H49.5V0H28.5Z" fill="#3a2417"/><path d="M33.6 -37.5h1.2V0h-1.2ZM39.6 -37.5h1.2V0h-1.2ZM45 -37.5h1.2V0h-1.2Z" fill="#24160d"/><circle cx="46" cy="-18" r="1.3" fill="#a88452"/>
 <path d="M${-ANCHO / 2} ${TECHO_Y}H${ANCHO / 2}V${TECHO_Y + 7}H${-ANCHO / 2}Z" fill="#000" fill-opacity=".45" filter="url(#bs)"/>
 <path d="M${-ANCHO / 2 - ALERO} ${TECHO_Y}L${-ANCHO / 2 - ALERO + 4} ${TECHO_Y + 3}H${ANCHO / 2 + ALERO - 4}L${ANCHO / 2 + ALERO} ${TECHO_Y}Z" fill="#1c120c"/>
 <path d="M${-ANCHO / 2 - ALERO + 2} ${TECHO_Y}L${-ANCHO / 2 + 2} ${CUMBRE_Y}H${ANCHO / 2 - 2}L${ANCHO / 2 + ALERO - 2} ${TECHO_Y}Z" fill="#2a1d18"/>
@@ -886,6 +890,10 @@ ${LENA}
 <path d="${DERIVA_CAB}" fill="url(#dc)"/>`)
   const luzSuelo = enCab(`<g${lz} opacity="${E.toFixed(3)}"><g filter="url(#bw)"><path d="M-50 -2H-14L4 26C-14 34-62 34-76 26Z" fill="url(#par)"/><path d="M-90 4C-60 -6 10 -6 40 4C20 14-70 14-90 4Z" fill="#ffb862" fill-opacity=".16"/></g></g>`)
   const humo = enCab(`<g transform="translate(51 ${CUMBRE_Y - 30})"><g class="hm0" opacity="${humoOpaco(E).toFixed(3)}" filter="url(#bh)"><g class="pn" style="${fase(7, 1, 0, 2)}"><path d="${compactar(PENACHO)}" fill="url(#humP)"/></g>${HUMOS.map((d, i) => `<g class="hm" style="transform:translate(-2px,-8px);${fase([5.2, 6.4, 5.8][i]!, 1, i * 1.9)}"><path d="${d}" fill="none" stroke="url(#hum)" stroke-width="${[9, 7, 6][i]}" stroke-linecap="round" stroke-dasharray="${TRAZO_HUMO[i]}"/></g>`).join('')}</g></g>`)
+
+  const tono = ev === 'aprueba' || ev === 'reprueba' ? FAROL_TONO[ev] : null
+  if (tono) reglas.push(CSS_FAROL[ev === 'aprueba' ? 0 : 1]!)
+  const destello = tono ? enCab(`<g class="ft" ${ret}><ellipse cx="20" cy="3" rx="34" ry="6" fill="url(#ftl)" opacity=".7"/><circle cx="22" cy="-27.2" r="30" fill="url(#ftl)"/><path d="M20 -30.4h4v6.4h-4Z" fill="${tono}"/></g>`) : ''
 
   const fundeC = enCurso(s.contextoMs, ahoraMs, TEXTO_MS) && pct(s.contexto) !== pct(s.contextoTxt)
   const fundeL = enCurso(s.limiteMs, ahoraMs, TEXTO_MS) && pct(s.limite) !== pct(s.limiteTxt)
@@ -922,7 +930,7 @@ ${binGrad(2, [[0, '#d052e0', 0], [0.16, '#a05ae6', 0.28], [0.36, '#5a9ee0', 0.26
 ${binGrad(3, [[0, '#c890ff', 0], [0.25, '#9df5d8', 0.3], [0.7, '#aaffd6', 0.55], [1, '#eafff4', 0.75]]).replace('id="b3"', 'id="bx"')}
 ${binGrad(4, [[0, '#ff2a40', 0], [0.2, '#ff3a50', 0.55], [0.5, '#ff3048', 0.32], [0.72, '#ff3048', 0]]).replace('id="b4"', 'id="brj"')}
 ${gradCortinas}
-<linearGradient id="hem" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6dffb4" stop-opacity="0"/><stop offset=".75" stop-color="#b4ffd6" stop-opacity=".55"/><stop offset="1" stop-color="#eafff4" stop-opacity=".85"/></linearGradient>
+${tono ? `<radialGradient id="ftl"><stop offset="0" stop-color="${tono}" stop-opacity=".8"/><stop offset=".22" stop-color="${tono}" stop-opacity=".25"/><stop offset="1" stop-color="${tono}" stop-opacity="0"/></radialGradient>` : ''}<linearGradient id="hem" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6dffb4" stop-opacity="0"/><stop offset=".75" stop-color="#b4ffd6" stop-opacity=".55"/><stop offset="1" stop-color="#eafff4" stop-opacity=".85"/></linearGradient>
 <linearGradient id="rsu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff3a50" stop-opacity="0"/><stop offset=".35" stop-color="#ff3a50" stop-opacity=".1"/><stop offset="1" stop-color="#ff3a50" stop-opacity=".06"/></linearGradient>
 <linearGradient id="su0" x1="0" y1="540" x2="0" y2="650" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#43707e"/><stop offset="1" stop-color="#21434f"/></linearGradient>
 <linearGradient id="su1" x1="0" y1="680" x2="0" y2="790" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#4f8193"/><stop offset="1" stop-color="#2a5263"/></linearGradient>
@@ -988,7 +996,7 @@ ${cielo}${eventoCielo}
 <g fill="#04121a">${ARBOLES[1]}</g>
 <path d="${SUELOS[2]}" fill="url(#su2)"/>${luzCresta(2, 0.2)}<g filter="url(#bg)"><path d="${RELIEVES[1]}" fill="url(#rs)"/><path d="${SOMBRAS_CER}" fill="url(#st)"/></g>
 <g filter="url(#bg)"><path d="${HUELLAS.surco}" fill="#173447" fill-opacity=".22"/></g><path d="${HUELLAS.huellas}" fill="#1a3a4d" fill-opacity=".55"/><path d="${HUELLAS.brillos}" fill="#e2f6f6" fill-opacity=".35"/>
-${ayudantes}${luzSuelo}${cabana}${humo}${clawd}
+${ayudantes}${luzSuelo}${cabana}${destello}${humo}${clawd}
 <g fill="#04121a">${ARBOLES[2]}</g>
 <path d="${SUELOS[3]}" fill="url(#su3)"/><g filter="url(#bg)"><path d="${RELIEVES[2]}" fill="url(#rs)"/><path d="${SOMBRAS_DEL}" fill="url(#st)"/></g><g fill="#04121a">${ARBOLES[3]}</g>
 ${ev === 'rayo' ? `<rect class="rs" ${ret} y="520" width="1600" height="480" fill="url(#rsu)"/>` : ''}

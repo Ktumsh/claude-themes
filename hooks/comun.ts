@@ -206,7 +206,7 @@ export function relojFase(s: Estado, ahoraMs: number) {
     const v = ahoraMs / 1000 + extra + ((k - 1) * ms) / 1000
     const fr = (((v / D) % 1) + 1) % 1
     const ciclo = D / (s.trabajando ? k : 1)
-    return `animation-duration:${(ciclo / ciclos).toFixed(4)}s;animation-delay:-${(fr * ciclo).toFixed(4)}s`
+    return `animation-duration:${+(ciclo / ciclos).toFixed(4)}s;animation-delay:-${+(fr * ciclo).toFixed(4)}s`
   }
 }
 

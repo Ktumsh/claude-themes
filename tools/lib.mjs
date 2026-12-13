@@ -58,6 +58,8 @@ export async function estados() {
     rayo: k.evento('rayo'),
     compacta: k.evento('compacta'),
     envio: k.evento('envio'),
+    aprueba: k.evento('aprueba'),
+    reprueba: k.evento('reprueba'),
     transicion: k.siguiente(k.f(10, 20), T0, { contexto: 80, limite: 90 }),
     espera: k.espera,
     inactivo: k.inactivo,
