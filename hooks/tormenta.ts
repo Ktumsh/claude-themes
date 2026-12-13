@@ -1,5 +1,5 @@
 import { CHISPAS_K, CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, DEFS_FIESTA, DEFS_SUENO, enFase, escala, faseAlParar, figura, GLOBO, paseo, recorrido, retrasoTarea, sombra, sprite, zetas } from './clawd.ts'
-import { azar, enCurso, enTarea, esquina, etiquetas, eventoVigente, mezcla, muestreada, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, tiempoDe, TRANS_MS, transcurrido, unidad, type Estado } from './comun.ts'
+import { azar, enCurso, enTarea, esquina, etiquetas, eventoVigente, mezcla, muestreada, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, fundidoFijo, transcurrido, unidad, type Estado } from './comun.ts'
 
 const { r, n } = azar(4021)
 const q = Math.round
@@ -519,19 +519,6 @@ function pluviometro(cx: number, etiqueta: string, v: number | null, txtAntes: n
 const nivel = (v: number | null) => unidad(v, 0)
 const yAgua = (v: number | null) => ((1 - nivel(v)) * 112).toFixed(2)
 const ESQUINA = esquina('ind', 206)
-// Animar la máscara del claro repinta la escena entera en cada cuadro: huecos fijos en fundido cruzado con plus-lighter.
-const fundidoHueco = (N: number, t: number) => {
-  const u = (q: number) => +(tiempoDe(q / N) * 100).toFixed(2)
-  let css = `.xj>*{mix-blend-mode:plus-lighter}.xj [filter]{animation:${TRANS_MS}ms linear -${Math.round(t)}ms 1 both}`
-  for (let k = 0; k <= N; k++) {
-    const pts = new Map([[0, +(k === 0)], [100, +(k === N)]])
-    if (k > 0) pts.set(u(k - 1), 0)
-    if (k < N) pts.set(u(k + 1), 0)
-    pts.set(u(k), 1)
-    css += `.xj .xj${k}{animation-name:xj${k}}@keyframes xj${k}{${[...pts].sort((a, b) => a[0] - b[0]).map(([p, v]) => `${p}%{opacity:${v}}`).join('')}}`
-  }
-  return css
-}
 const d4 = (v: number) => String(+v.toFixed(4))
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v))
 
@@ -813,7 +800,7 @@ export function tormenta(s: Estado, ahoraMs: number): string {
   const posB = porL('xkB', v => `transform:translate(${(196 * v).toFixed(2)}px,${(-46 * v).toFixed(2)}px)`)
   const posC = porL('xkC', v => `transform:translate(${(-262 * v).toFixed(2)}px,${(14 * v).toFixed(2)}px)`)
   const nHueco = mueveL ? Math.ceil(Math.abs(l - lA) * 4) : 0
-  if (nHueco) reglas.push(fundidoHueco(nHueco, transcurrido(s.limiteMs, ahoraMs)))
+  if (nHueco) reglas.push(fundidoFijo('xj', nHueco, transcurrido(s.limiteMs, ahoraMs)))
   const mascaras = Array.from({ length: nHueco + 1 }, (_, k) => `<mask id="claro${k}" maskUnits="userSpaceOnUse" x="-100" y="20" width="1800" height="360">${k ? '<use href="#mr"/>' : '<rect id="mr" x="-100" y="20" width="1800" height="360" fill="#fff"/>'}<circle cx="1250" cy="250" r="${d4(280 * (1 - 0.9 * (nHueco ? mezcla(lA, l, k / nHueco) : l)))}" fill="url(#hg)"/></mask>`).join('')
   const opVentana = (v: number) => d4(0.12 + 0.88 * (1 - v))
   porL('xl', v => `opacity:${opVentana(v)}`)

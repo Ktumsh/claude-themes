@@ -1,5 +1,5 @@
 import { CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, CSS_TROPIEZO, DEFS_FIESTA, DEFS_SUENO, enFase, escala, faseAlParar, figura, paseo, recorrido, retrasoTarea, sombra, sprite, zetas } from './clawd.ts'
-import { azar, enCurso, enTarea, transcurrido, esquina, etiquetas, eventoVigente, mezcla, muestreada, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, unionItems, type Estado, discoLunar } from './comun.ts'
+import { azar, enCurso, enTarea, transcurrido, esquina, etiquetas, eventoVigente, mezcla, muestreada, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, unionItems, type Estado, discoLunar, fundidoFijo } from './comun.ts'
 
 const { n, r } = azar(19)
 
@@ -414,15 +414,19 @@ export function cordillera(s: Estado, ahoraMs: number): string {
     `<circle cx="9" cy="${y + 24}" r="2.2" fill="#2a190d"/><circle cx="237" cy="${y + 24}" r="2.2" fill="#2a190d"/>` +
     `<text x="22" y="${y + 30}" class="et">${etiqueta}</text>${valor}`
   const opNieve = (v: number) => Math.min(1, Math.max(0, (v - 0.08) * 400)).toFixed(3)
-  if (cA !== c) reglas.push(pasoC('xd', `d:path("${nieveDe(cA)}")`), muestra('xn', p => `opacity:${opNieve(mezcla(cA, c, p))}`, 20))
-  const nieveLetrero = Math.max(c, cA) > 0.07 ? `<g class="xn" opacity="${opNieve(c)}"><path class="xd" d="${nieveDe(c)}" fill="#e3e6f1" fill-opacity=".92"/></g>` : ''
+  const nN = cA === c ? 0 : Math.ceil(Math.abs(c - cA) * 8)
+  if (nN) reglas.push(fundidoFijo('xd', nN, transcurrido(s.contextoMs, ahoraMs)))
+  const capa = (v: number, k: number) => +opNieve(v) ? `<path${nN ? ` class="xd${k}" opacity="${+(k === nN)}"` : ''} d="${nieveDe(v)}" fill-opacity="${(0.92 * +opNieve(v)).toFixed(3)}"/>` : ''
+  const nieveLetrero = `<g${nN ? ' class="xd" style="isolation:isolate"' : ''} fill="#e3e6f1">${Array.from({ length: nN + 1 }, (_, k) => capa(nN ? mezcla(cA, c, k / nN) : c, k)).join('')}</g>`
   const letrero = `<g class="ind">
 <rect x="58" y="96" width="11" height="400" fill="#3a2414"/><rect x="177" y="96" width="11" height="400" fill="#3a2414"/>
 ${fila(0, etq.contexto, valorTexto(0, s.contexto, s.contextoTxt, 0, fundeC))}${fila(52, etq.limite, valorTexto(52, s.limite, s.limiteTxt, 1, fundeL))}
 ${nieveLetrero}
 </g>`
 
-  if (luzA !== luz) reglas.push(pasoL('xm', `transform:translateX(${(88 * (luz - luzA)).toFixed(2)}px)`), pasoL('xh', `opacity:${(0.25 + 0.75 * luzA).toFixed(4)}`))
+  const nF = luzA === luz ? 0 : Math.ceil(Math.abs(luz - luzA) * 22)
+  if (nF) reglas.push(fundidoFijo('xm', nF, transcurrido(s.limiteMs, ahoraMs)))
+  if (luzA !== luz) reglas.push(pasoL('xh', `opacity:${(0.25 + 0.75 * luzA).toFixed(4)}`))
   const opAurora = (w: number) => (0.16 + 0.14 * w) / 0.3
   if (hayTrabajo) reglas.push(pasoT('xa', `opacity:${opAurora(w0).toFixed(4)}`))
 
@@ -434,10 +438,10 @@ ${nieveLetrero}
 <linearGradient id="bl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3d3b6a" stop-opacity="0"/><stop offset="1" stop-color="#3d3b6a" stop-opacity=".75"/></linearGradient>
 <linearGradient id="bm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c2a50" stop-opacity="0"/><stop offset=".45" stop-color="#2c2a50" stop-opacity=".5"/><stop offset=".75" stop-color="#2c2a50" stop-opacity=".85"/><stop offset="1" stop-color="#2c2a50" stop-opacity=".92"/></linearGradient>
 <radialGradient id="jiron" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#4a4878" stop-opacity=".4"/><stop offset="1" stop-color="#4a4878" stop-opacity="0"/></radialGradient>
-<radialGradient id="halo" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#f6ecd2"/><stop offset="1" stop-color="#f6ecd2" stop-opacity="0"/></radialGradient>
+<radialGradient id="halo"><stop offset="0" stop-color="#f6ecd2" stop-opacity=".62"/><stop offset=".15" stop-color="#f1e4c6" stop-opacity=".4"/><stop offset=".3" stop-color="#d9cdb8" stop-opacity=".17"/><stop offset=".5" stop-color="#b8b2b0" stop-opacity=".065"/><stop offset=".75" stop-color="#9a9aae" stop-opacity=".018"/><stop offset="1" stop-color="#9a9aae" stop-opacity="0"/></radialGradient>
 <radialGradient id="tibia" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffc870" stop-opacity=".6"/><stop offset="1" stop-color="#ffc870" stop-opacity="0"/></radialGradient>
 <radialGradient id="frontal" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffd59a" stop-opacity=".75"/><stop offset="1" stop-color="#ffd59a" stop-opacity="0"/></radialGradient>
-<mask id="fase"><rect width="1600" height="1000" fill="#000"/><circle cx="1330" cy="170" r="44" fill="#fff"/><circle class="xm" cx="${(1330 - 88 * luz).toFixed(1)}" cy="170" r="46" fill="#000" filter="url(#terminador)"/></mask>
+${Array.from({ length: nF + 1 }, (_, k) => `<mask id="fase${k}"><rect width="1600" height="1000" fill="#000"/><circle cx="1330" cy="170" r="44" fill="#fff"/><circle cx="${(1330 - 88 * (nF ? mezcla(luzA, luz, k / nF) : luz)).toFixed(1)}" cy="170" r="46" fill="#000" filter="url(#terminador)"/></mask>`).join('')}
 <radialGradient id="lunag" cx=".44" cy=".42" r=".6"><stop offset="0" stop-color="#fbf4e2"/><stop offset=".7" stop-color="#efe5ca"/><stop offset="1" stop-color="#d6c9a6"/></radialGradient>
 <filter id="suave" x="-.2" y="-.2" width="1.4" height="1.4"><feGaussianBlur stdDeviation="1.1"/></filter><filter id="terminador" x="-.2" y="-.2" width="1.4" height="1.4"><feGaussianBlur stdDeviation="1.6"/></filter>
 <linearGradient id="au" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5fd3b0" stop-opacity="0"/><stop offset=".5" stop-color="#5fd3b0" stop-opacity=".3"/><stop offset="1" stop-color="#8b7ae6" stop-opacity="0"/></linearGradient>
@@ -473,7 +477,7 @@ ${ESQUINA}
 <rect width="1600" height="1000" fill="url(#cielo)"/>
 ${conVelo(0, `<g class="xa" opacity="${opAurora(w1).toFixed(4)}"><g class="au" style="${fase(80, K_AURORA, 0, 2)}"><path d="M-200 300C200 200 600 360 1000 250S1600 220 1800 300L1800 380C1400 320 1000 420 600 360S0 330-200 380Z" fill="url(#au)"/></g></g>`)}
 ${estrellas}${estela}
-<circle class="xh" cx="1330" cy="170" r="120" fill="url(#halo)" opacity="${(0.25 + 0.75 * luz).toFixed(4)}"/><g transform="translate(1330 170)"><circle r="44" fill="#22263b"/><g opacity=".08">${LUNA}</g></g><g mask="url(#fase)"><g transform="translate(1330 170)">${LUNA}</g></g>
+<circle class="xh" cx="1330" cy="170" r="300" fill="url(#halo)" opacity="${(0.25 + 0.75 * luz).toFixed(4)}"/><g transform="translate(1330 170)"><circle r="44" fill="#22263b"/><g opacity=".08">${LUNA}</g></g>${nF ? `<g class="xm" style="isolation:isolate">` : ''}${Array.from({ length: nF + 1 }, (_, k) => `<g mask="url(#fase${k})"><g${nF ? ` class="xm${k}" opacity="${+(k === nF)}"` : ''} transform="translate(1330 170)">${LUNA}</g></g>`).join('')}${nF ? '</g>' : ''}
 ${lejana}<rect y="540" width="1600" height="180" fill="url(#bl)"/>
 ${macizo}${andinistas}${alud}${penachos}${bengala}<rect y="600" width="1600" height="300" fill="url(#bm)"/>
 <g class="jr" style="${fase(120, 1, 0, 2)}" opacity=".7"><ellipse cx="520" cy="752" rx="230" ry="16" fill="url(#jiron)"/><ellipse cx="830" cy="728" rx="170" ry="11" fill="url(#jiron)"/><ellipse cx="1150" cy="744" rx="210" ry="14" fill="url(#jiron)"/></g>

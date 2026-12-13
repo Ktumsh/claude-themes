@@ -178,6 +178,21 @@ export const tiempoDe = (p: number) => {
   return (lo + hi) / 2
 }
 
+// Animar una máscara o un `d` repinta la escena en cada cuadro: n+1 copias fijas en fundido cruzado con plus-lighter.
+// El grupo `.clase` lleva isolation:isolate y la copia k, `.claseK`, pesa 1 cuando la curva va en k/n.
+export function fundidoFijo(clase: string, n: number, t: number) {
+  const u = (q: number) => +(tiempoDe(q / n) * 100).toFixed(2)
+  let css = `.${clase}>*{mix-blend-mode:plus-lighter}`
+  for (let k = 0; k <= n; k++) {
+    const pts = new Map([[0, +(k === 0)], [100, +(k === n)]])
+    if (k > 0) pts.set(u(k - 1), 0)
+    if (k < n) pts.set(u(k + 1), 0)
+    pts.set(u(k), 1)
+    css += `.${clase} .${clase}${k}{animation:${clase}${k} ${TRANS_MS}ms linear -${Math.round(t)}ms 1 both}@keyframes ${clase}${k}{${[...pts].sort((a, b) => a[0] - b[0]).map(([p, v]) => `${p}%{opacity:${v}}`).join('')}}`
+  }
+  return css
+}
+
 // Bucle de duración D (ciclo completo, `ciclos` = 2 si alterna) que trabajando va k veces más rápido, sin saltos de fase.
 export function relojFase(s: Estado, ahoraMs: number) {
   const ms = msTrabajados(s, ahoraMs)
