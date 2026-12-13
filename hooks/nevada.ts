@@ -1,5 +1,5 @@
 import { CHISPAS_K, CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, CSS_TROPIEZO, DEFS_FIESTA, DEFS_SUENO, enFase, escala, faseAlParar, figura, GLOBO, paseo, recorrido, retrasoTarea, sombra, sprite, zetas } from './clawd.ts'
-import { azar, ease, enCurso, enTarea, esquina, etiquetas, eventoVigente, mezcla, muestreada, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, TRANS_MS, transcurrido, unidad, unionItems, type Estado } from './comun.ts'
+import { azar, ease, enCurso, enTarea, esquina, etiquetas, eventoVigente, mezcla, muestreada, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, TRANS_MS, transcurrido, unidad, unionItems, type Estado, discoLunar } from './comun.ts'
 
 const { r, n } = azar(97)
 
@@ -351,12 +351,7 @@ const VENTISCAS = [...CUMBRES].sort((a, b) => a[1] - b[1]).slice(0, 3).map(([x, 
 
 const ESTRELLAS = Array.from({ length: 36 }, (_, i) => ({ x: n(0, 1600), y: n(6, 450), r: n(0.5, 1.5), c: i % 3, d: n(0, 9) })).filter(e => Math.hypot(e.x - MX, e.y - MY) > 140)
 
-const MARES = [
-  'M-39-4C-40-16-34-26-24-28C-14-31-4-27-4-18C-4-11-12-8-14-2C-16 4-8 8-4 13C0 19-6 24-14 22C-20 21-24 26-30 22C-37 16-38 6-39-4Z',
-  'M0-18C1-24 10-24 13-19C15-15 13-11 16-9C21-11 26-7 25-1C29 2 32 8 30 14C28 19 22 18 21 13C19 10 16 13 13 13C10 12 11 7 13 4C8 4 3 0 4-6C5-10 0-13 0-18Z',
-  'M26-14C27-19 34-19 35-14C36-9 32-7 29-8C27-9 26-11 26-14Z',
-]
-const LUNA = `<circle r="${MR}" fill="url(#lunag)"/><g transform="rotate(180) scale(${+(MR / 44).toFixed(3)})"><g fill="#878d9e" fill-opacity=".45" filter="url(#suave)">${MARES.map(d => `<path d="${d}"/>`).join('')}</g><g fill="none" stroke="#f6f8ff" stroke-opacity=".35" stroke-width=".9"><path d="M-2 30L-6 14M-2 30L8 16M-2 30L-16 26M-2 30L12 34"/></g><circle cx="-2" cy="30" r="2.2" fill="#fbfcff"/><circle cx="-14" cy="-2" r="2" fill="none" stroke="#f2f5fc" stroke-opacity=".7"/><circle cx="-3" cy="-33" r="1.6" fill="#8d93a3" fill-opacity=".5"/><circle cx="24" cy="24" r="2.4" fill="#8d93a3" fill-opacity=".4"/><circle cx="-26" cy="30" r="1.8" fill="#8d93a3" fill-opacity=".4"/></g>`
+const LUNA = discoLunar(MR, { mar: '#878d9e', opMar: '.45', raya: '#f6f8ff', ancho: '.9', brillo: '#fbfcff', aro: '#f2f5fc', crater: '#8d93a3' })
 const SOMBRA_LUNA = `M0 ${-MR - 8}A${MR + 8} ${MR + 8} 0 0 0 0 ${MR + 8}V${MR}A${R(MR * 0.52)} ${MR} 0 0 1 0 ${-MR}Z`
 
 const copos = (k: number, rr: [number, number], dur: [number, number]) =>

@@ -1,5 +1,5 @@
 import { CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, CSS_TROPIEZO, DEFS_FIESTA, DEFS_SUENO, enFase, escala, faseAlParar, figura, paseo, recorrido, retrasoTarea, sombra, sprite, zetas } from './clawd.ts'
-import { azar, enCurso, enTarea, transcurrido, esquina, etiquetas, eventoVigente, mezcla, muestreada, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, unionItems, type Estado } from './comun.ts'
+import { azar, enCurso, enTarea, transcurrido, esquina, etiquetas, eventoVigente, mezcla, muestreada, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, unionItems, type Estado, discoLunar } from './comun.ts'
 
 const { n, r } = azar(19)
 
@@ -187,12 +187,7 @@ const ARAUCARIAS = [[1214, 72], [1384, 62], [1456, 92]].map(([x, h]) => {
 }).join('')
 
 // Cara visible de la luna vista desde el hemisferio sur (girada 180°): mares, Copérnico y Tycho con sus rayos.
-const MARES = [
-  'M-39-4C-40-16-34-26-24-28C-14-31-4-27-4-18C-4-11-12-8-14-2C-16 4-8 8-4 13C0 19-6 24-14 22C-20 21-24 26-30 22C-37 16-38 6-39-4Z',
-  'M0-18C1-24 10-24 13-19C15-15 13-11 16-9C21-11 26-7 25-1C29 2 32 8 30 14C28 19 22 18 21 13C19 10 16 13 13 13C10 12 11 7 13 4C8 4 3 0 4-6C5-10 0-13 0-18Z',
-  'M26-14C27-19 34-19 35-14C36-9 32-7 29-8C27-9 26-11 26-14Z',
-]
-const LUNA = `<circle r="44" fill="url(#lunag)"/><g transform="rotate(180)"><g fill="#9a937f" fill-opacity=".42" filter="url(#suave)">${MARES.map(d => `<path d="${d}"/>`).join('')}</g><g fill="none" stroke="#fff8e6" stroke-opacity=".35" stroke-width=".8"><path d="M-2 30L-6 14M-2 30L8 16M-2 30L-16 26M-2 30L12 34"/></g><circle cx="-2" cy="30" r="2.2" fill="#fffaf0"/><circle cx="-14" cy="-2" r="2" fill="none" stroke="#fff6e0" stroke-opacity=".7"/><circle cx="-3" cy="-33" r="1.6" fill="#9a907a" fill-opacity=".5"/><circle cx="24" cy="24" r="2.4" fill="#9a907a" fill-opacity=".4"/><circle cx="-26" cy="30" r="1.8" fill="#9a907a" fill-opacity=".4"/></g>`
+const LUNA = discoLunar(44, { mar: '#9a937f', opMar: '.42', raya: '#fff8e6', ancho: '.8', brillo: '#fffaf0', aro: '#fff6e0', crater: '#9a907a' })
 
 const ESQUINA = esquina('ind', 190)
 

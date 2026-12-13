@@ -206,3 +206,15 @@ export function esquina(clase: string, alto: number) {
   const cortes = [0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.8, 2, 2.2, 2.4, 2.7, 3, 3.5]
   return `.${clase}{${pos(0.7)}}` + cortes.map((a, i) => `@media (min-aspect-ratio:${Math.round(a * 100)}/100){.${clase}{${pos(a > 1.6 ? (cortes[i + 1] ?? 4) : a)}}}`).join('')
 }
+
+const MARES = [
+  'M-39-4C-40-16-34-26-24-28C-14-31-4-27-4-18C-4-11-12-8-14-2C-16 4-8 8-4 13C0 19-6 24-14 22C-20 21-24 26-30 22C-37 16-38 6-39-4Z',
+  'M0-18C1-24 10-24 13-19C15-15 13-11 16-9C21-11 26-7 25-1C29 2 32 8 30 14C28 19 22 18 21 13C19 10 16 13 13 13C10 12 11 7 13 4C8 4 3 0 4-6C5-10 0-13 0-18Z',
+  'M26-14C27-19 34-19 35-14C36-9 32-7 29-8C27-9 26-11 26-14Z',
+]
+
+// Disco lunar de radio r con sus mares; usa los defs #lunag y #suave de cada escena.
+export function discoLunar(r: number, t: { mar: string; opMar: string; raya: string; ancho: string; brillo: string; aro: string; crater: string }) {
+  const escala = r === 44 ? '' : ` scale(${+(r / 44).toFixed(3)})`
+  return `<circle r="${r}" fill="url(#lunag)"/><g transform="rotate(180)${escala}"><g fill="${t.mar}" fill-opacity="${t.opMar}" filter="url(#suave)">${MARES.map(d => `<path d="${d}"/>`).join('')}</g><g fill="none" stroke="${t.raya}" stroke-opacity=".35" stroke-width="${t.ancho}"><path d="M-2 30L-6 14M-2 30L8 16M-2 30L-16 26M-2 30L12 34"/></g><circle cx="-2" cy="30" r="2.2" fill="${t.brillo}"/><circle cx="-14" cy="-2" r="2" fill="none" stroke="${t.aro}" stroke-opacity=".7"/><circle cx="-3" cy="-33" r="1.6" fill="${t.crater}" fill-opacity=".5"/><circle cx="24" cy="24" r="2.4" fill="${t.crater}" fill-opacity=".4"/><circle cx="-26" cy="30" r="1.8" fill="${t.crater}" fill-opacity=".4"/></g>`
+}
