@@ -400,7 +400,6 @@ const PASTILLAS = PIGMENTOS.map((c, i) => {
   const k = 0.012
   return `<path d="${quad(u0, u1, t0, t1)}" fill="#cfc8b8" fill-opacity=".55"/><path d="${quad(u0 + k, u1 - k, t0 + 0.07, t1 - 0.06)}" fill="${c}"/>`
 }).join('')
-const PASTO_CAJA = mata(30, 158, 9, 26, 40) + mata(118, 160, 10, 22, 70) + mata(210, 158, 9, 26, 40)
 
 const ESQUINA = esquina('ind', 150)
 const K_BRILLO = 3
@@ -693,7 +692,7 @@ export function acuarela(s: Estado, ahoraMs: number): string {
     `<text x="214" y="${y}" class="va${cruce ? ` xi${i}` : ''}">${pct(v)}</text>${cruce ? `<text x="214" y="${y}" class="va xo${i}" opacity="0">${pct(previo)}</text>` : ''}`
   const indicador = `<g class="ind"><path d="M4 6Q4 0 10 0H226Q232 0 232 6V94H4Z" fill="url(#ma)"/><path d="M13 13Q13 9 17 9H219Q223 9 223 13V84H13Z" fill="#24170e" fill-opacity=".62"/><path d="M13 9H223V20Q118 14 13 20Z" fill="#000" fill-opacity=".18"/><path d="M24 50C80 48 150 52 212 50" stroke="#c9a676" stroke-opacity=".3" stroke-width="1" fill="none"/>
 <text x="24" y="38" class="et">${etq.contexto}</text>${valor(40, s.contexto, s.contextoTxt, 0, fundeC)}<text x="24" y="72" class="et">${etq.limite}</text>${valor(74, s.limite, s.limiteTxt, 1, fundeL)}
-<path d="M12 94H224L234 124H2Z" fill="#2a1c12"/>${PASTILLAS}<path d="M30 89h16v8H30ZM190 89h16v8h-16Z" fill="#a88a52"/><path d="M2 124H234V190H2Z" fill="url(#mf)"/><path d="M2 124H234V127H2Z" fill="#8a6440" fill-opacity=".6"/><path d="M111 125h14v9h-14Z" fill="#b39258"/><path d="${PASTO_CAJA}" fill="#141b25"/></g>`
+<path d="M12 94H224L234 124H2Z" fill="#2a1c12"/>${PASTILLAS}<path d="M30 89h16v8H30ZM190 89h16v8h-16Z" fill="#a88a52"/><path d="M2 124H234V190H2Z" fill="url(#mf)"/><path d="M2 124H234V127H2Z" fill="#8a6440" fill-opacity=".6"/><path d="M111 125h14v9h-14Z" fill="#b39258"/></g>`
 
   const clawd = s.clawd ? escenaClawd(s, ahoraMs, ev, reglas, CLAWD_ATRIL) : ''
   if (s.clawd && (ev === 'cometa' || ev === 'envio')) reglas.push(CSS_FIESTA)
