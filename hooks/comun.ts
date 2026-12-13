@@ -228,6 +228,32 @@ export function banda(color: string, opacidad: number) {
   return `<defs><linearGradient id="banda-chat">${pasos.map(([o, k]) => paso(o, k)).join('')}</linearGradient></defs><rect x="240" y="-20" width="1120" height="1040" fill="url(#banda-chat)"/>`
 }
 
+const VENTANAS = [
+  { desde: 330, pico: 405, hasta: 480, color: '#ff9878' },
+  { desde: 1080, pico: 1155, hasta: 1230, color: '#e8643c' },
+] as const
+
+export function luzDelDia(minuto: number): { color: string; k: number } | null {
+  for (const v of VENTANAS) {
+    if (minuto <= v.desde || minuto >= v.hasta) continue
+    const x = minuto < v.pico ? (minuto - v.desde) / (v.pico - v.desde) : (v.hasta - minuto) / (v.hasta - v.pico)
+    return { color: v.color, k: x * x * (3 - 2 * x) }
+  }
+  return null
+}
+
+// Va justo después del rectángulo del cielo: montes, agua y tierra lo tapan.
+export function conTinte(svg: string, minuto: number, horizonte: number, maximo = 0.3) {
+  const luz = luzDelDia(minuto)
+  if (luz === null || luz.k <= 0) return svg
+  const o = maximo * luz.k
+  const y = horizonte * 1000
+  const paso = (pos: number, k: number) => `<stop offset="${(pos / 1000).toFixed(3)}" stop-color="${luz.color}" stop-opacity="${(o * k).toFixed(3)}"/>`
+  const pasos = [[0, 0], [y * 0.4, 0.15], [y * 0.7, 0.6], [y * 0.9, 0.95], [y, 1], [1000, 1]] as const
+  const capa = `<defs><linearGradient id="tinte-hora" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="1000">${pasos.map(([p, k]) => paso(p, k)).join('')}</linearGradient></defs><rect x="-400" y="-50" width="2400" height="1100" fill="url(#tinte-hora)"/>`
+  return svg.replace(/(<\/style>\s*<rect\b[^>]*\/>)/, `$1${capa}`)
+}
+
 // La app recorta la escena (xMidYMid slice): estas reglas dejan `clase` en la esquina inferior izquierda visible.
 export function esquina(clase: string, alto: number) {
   const pos = (a: number) => {

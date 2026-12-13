@@ -20,6 +20,8 @@ Each scene answers the same signals in its own way. Events last under three seco
 
 Two more states change the whole scene: while Claude waits for your permission or your answer the scene pauses, and after a few minutes without turns it calms down. Clawd, Claude Code's pixel crab, lives in every scene: it does the scene's own task while Claude works, celebrates commits, pushes and PRs, stumbles on a tool error, stops and looks at the chat while it waits for you, and falls asleep when idle. Each running subagent brings a small helper Clawd (up to three) that walks in from the edge of the scene and leaves the same way.
 
+The sky also follows your computer's clock: from 05:30 to 08:00 a pink glow rises behind the horizon, strongest at 06:45, and from 18:00 to 20:30 an orange one, strongest at 19:15. It stays night; only the sky near the horizon warms up. Galaxy, Servers and Dusk dunes keep their own light.
+
 | Theme | Context | 5-hour limit | Claude is working | End of turn | Commit | Push or PR | Compaction | Tool error | Tests |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | **Mountains** (`cordillera`) | The snow creeps down the peaks | The moon wanes and the hut window dims | Climbers' headlamps head up the ridge and a second window lights | A shooting star | Three shooting stars | The climbers reach the summit and light a flare | The wind tears plumes of snow off the summits | A serac breaks off the summit and an avalanche runs down the couloir | The lantern over the hut door flashes green (red if they fail) |
@@ -80,6 +82,7 @@ At the bottom of the 🎨 panel. They apply right away and are kept across sessi
 | Events | On, Off: the end-of-turn, commit, push or PR, compaction, tool-error and test effects | On |
 | Readout | On, Off: the CONTEXT and 5H LIMIT readout | On |
 | Clawd | On, Off: Clawd and one helper per running subagent in the scene | On |
+| Time of day | On, Off: the dawn and dusk glow on the sky | On |
 | Idle after | 5, 10, 20 min without turns before the scene calms down and Clawd falls asleep | 10 min |
 
 The plugin also has a `language` option: `auto` (follows Claude Code's language, then your system), `en` or `es`. It changes the interface texts and the labels of the readout.
@@ -109,6 +112,8 @@ La galería, con una captura por tema, está arriba, en la versión en inglés.
 Cada escena responde a las mismas señales a su manera. Los eventos duran menos de tres segundos: el fin de turno es sutil, el commit y el push o PR son celebraciones, la compactación es un alivio el error de una herramienta es una alerta y una corrida de tests termina con una pequeña luz de señal: verde si pasan, roja si fallan.
 
 Hay dos estados más que cambian toda la escena: mientras Claude espera tu permiso o tu respuesta, la escena hace una pausa, y tras unos minutos sin turnos se calma. Clawd, el cangrejo en píxeles de Claude Code, vive en cada escena: hace la tarea propia de la escena mientras Claude trabaja, celebra los commits, push y PR, tropieza con un error de herramienta, se detiene y mira el chat cuando te espera y se duerme cuando no hay actividad. Cada subagente en marcha trae un Clawd chico que ayuda (hasta tres), que entra por el borde de la escena y sale por el mismo lugar.
+
+El cielo también sigue el reloj del equipo: de 05:30 a 08:00 sube un resplandor rosado detrás del horizonte, más intenso a las 06:45, y de 18:00 a 20:30 uno naranja, más intenso a las 19:15. Sigue siendo de noche: solo se entibia el cielo junto al horizonte. Galaxia, Servidores y Dunas al ocaso mantienen su propia luz.
 
 | Tema | Contexto | Límite de 5 h | Claude trabaja | Fin de turno | Commit | Push o PR | Compactación | Error | Tests |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -170,6 +175,7 @@ Al final del panel 🎨. Se aplican al instante y se mantienen entre sesiones.
 | Eventos | Sí, No: los efectos de fin de turno, commit, push o PR, compactación, error de herramienta y tests | Sí |
 | Indicador | Sí, No: el indicador de CONTEXTO y LÍMITE 5 H | Sí |
 | Clawd | Sí, No: Clawd y un ayudante por cada subagente en marcha | Sí |
+| Hora del día | Sí, No: el resplandor del amanecer y del atardecer en el cielo | Sí |
 | Inactivo tras | 5, 10, 20 min sin turnos antes de que la escena se calme y Clawd se duerma | 10 min |
 
 El plugin también tiene la opción `language`: `auto` (sigue el idioma de Claude Code y luego el del sistema), `en` o `es`. Cambia los textos de la interfaz y las etiquetas del indicador.

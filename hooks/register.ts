@@ -3,7 +3,7 @@ import type { EngineInterface, Register, ThemeResult, Timer } from 'claude-code'
 
 import type { Ajustes, Banda, Vidrio } from '../types/index.d.ts'
 import { fasesClawd } from './clawd.ts'
-import { banda, ESTADO_INICIAL, EVENTO_MS, normalizar, siguiente, type Cambios, type Evento, type Idioma } from './comun.ts'
+import { banda, conTinte, ESTADO_INICIAL, luzDelDia, EVENTO_MS, normalizar, siguiente, type Cambios, type Evento, type Idioma } from './comun.ts'
 import { MINIATURAS, TARJETAS } from './miniaturas.ts'
 import { TEMAS } from './temas.ts'
 import { ALIAS, TEXTOS, textoTema } from './textos.ts'
@@ -13,6 +13,19 @@ const PANEL = 'themes'
 
 const actual = atom({ plugin: 'themes', key: 'actual' } as const, ORIGINAL)
 const sesion = atom({ plugin: 'themes', key: 'sesion' } as const, ESTADO_INICIAL)
+const hora = atom({ plugin: 'themes', key: 'hora' } as const, -1)
+
+const minutoLocal = (ms: number) => {
+  const d = new Date(ms)
+  return d.getHours() * 60 + d.getMinutes()
+}
+
+// Fuera del amanecer y el atardecer el valor no cambia, así que no hay redibujo.
+async function marcarHora($: EngineInterface) {
+  const m = minutoLocal(await $.clock.now())
+  const franja = luzDelDia(m) === null ? -1 : Math.floor(m / 5)
+  await update($, hora, h => (h === franja ? h : franja))
+}
 
 const eligiendo = atom({ plugin: 'themes', key: 'eligiendo' } as const, false)
 const pagina = atom({ plugin: 'themes', key: 'pagina' } as const, 0)
@@ -34,7 +47,7 @@ const BANDAS: Record<Banda, number> = { off: 0, light: 0.4, strong: 0.6 }
 
 const MINUTOS = [5, 10, 20] as const
 
-const AJUSTES: Ajustes = { tema: 'random', vidrio: 'off', banda: 'light', animaciones: true, eventos: true, indicador: true, clawd: true, inactivo: 10, excluidos: [] }
+const AJUSTES: Ajustes = { tema: 'random', vidrio: 'off', banda: 'light', animaciones: true, eventos: true, indicador: true, clawd: true, hora: true, inactivo: 10, excluidos: [] }
 const ajustes = atom({ plugin: 'themes', key: 'ajustes' } as const, AJUSTES)
 let config = AJUSTES
 type Campo = Exclude<keyof Ajustes, 'excluidos'>
@@ -49,6 +62,7 @@ function normalizarAjustes(v: unknown): Ajustes {
     eventos: o.eventos !== false,
     indicador: o.indicador !== false,
     clawd: o.clawd !== false,
+    hora: o.hora !== false,
     inactivo: (MINUTOS as readonly number[]).includes(Number(o.inactivo)) ? Number(o.inactivo) : AJUSTES.inactivo,
     excluidos: Array.isArray(o.excluidos) ? o.excluidos.filter(n => TEMAS[n] !== undefined) : [],
   }
@@ -238,7 +252,9 @@ export const register: Register = (on, options) => {
     // El estado guardado no dice si el turno principal sigue: su próxima actividad lo vuelve a marcar.
     enTurno = false
     await reconciliar($)
+    await marcarHora($)
     $.clock.every(60_000, async () => {
+      await marcarHora($)
       await cambiar($, await medida($))
       await reconciliar($)
     })
@@ -432,7 +448,7 @@ export const register: Register = (on, options) => {
           Box({ flexDirection: 'row', flexShrink: 0, gap: 'xs', children: botones }),
         ],
       })
-    const siNo = (campo: 'animaciones' | 'eventos' | 'indicador' | 'clawd') => fila(campo, [opcion(campo, true, t.valores.si), opcion(campo, false, t.valores.no)])
+    const siNo = (campo: 'animaciones' | 'eventos' | 'indicador' | 'clawd' | 'hora') => fila(campo, [opcion(campo, true, t.valores.si), opcion(campo, false, t.valores.no)])
     const fijo = TEMAS[aj.tema] !== undefined || aj.tema === ORIGINAL
     const temaFijo = fijo && aj.tema !== id ? `${t.valores.fijo}: ${textoTema(i, aj.tema)?.nombre ?? t.original.nombre}` : t.valores.este
     const panelAjustes = Box({
@@ -457,6 +473,7 @@ export const register: Register = (on, options) => {
             siNo('eventos'),
             siNo('indicador'),
             siNo('clawd'),
+            siNo('hora'),
             fila('inactivo', MINUTOS.map(m => opcion('inactivo', m, `${m} min`))),
           ],
         }),
@@ -469,7 +486,7 @@ export const register: Register = (on, options) => {
 
   on('ui.press', async ($, e, next) => {
     if (e.plugin !== $.plugin.name) return next(e)
-    const a = /^aj-(tema|vidrio|banda|animaciones|eventos|indicador|clawd|inactivo)-(.+)$/.exec(e.element)
+    const a = /^aj-(tema|vidrio|banda|animaciones|eventos|indicador|clawd|hora|inactivo)-(.+)$/.exec(e.element)
     if (a?.[1] !== undefined && a[2] !== undefined) {
       const campo = a[1] as Campo
       const valor = campo === 'tema' || campo === 'vidrio' || campo === 'banda' ? a[2] : campo === 'inactivo' ? Number(a[2]) : a[2] === 'true'
@@ -588,9 +605,11 @@ export const register: Register = (on, options) => {
     const i = await idioma($, options.language)
     const aj = normalizarAjustes(await read($, ajustes))
     const ahora = await $.clock.now()
+    await read($, hora)
     const reglas = (aj.animaciones ? '' : '*{animation:none!important}') + (aj.indicador ? '' : '.ind{display:none}') + (aj.clawd ? fasesClawd(ahora) : '')
     const capa = e.surface === 'desktop' ? banda(tema.muestra[0], BANDAS[aj.banda]) : ''
-    const svg = tema.escena({ ...(await leer($)), idioma: i, clawd: aj.clawd }, ahora).replace('</style>', `${reglas}</style>`)
+    const dibujo = tema.escena({ ...(await leer($)), idioma: i, clawd: aj.clawd }, ahora).replace('</style>', `${reglas}</style>`)
+    const svg = aj.hora && tema.horizonte !== undefined ? conTinte(dibujo, minutoLocal(ahora), tema.horizonte) : dibujo
     const source = capa === '' ? svg : svg.replace(/<\/svg>\s*$/, `${capa}</svg>`)
     return Svg({ source, alt: textoTema(i, e.props.scene)?.descripcion ?? '', isInteractive: true })
   })

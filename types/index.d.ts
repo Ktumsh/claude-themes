@@ -42,12 +42,13 @@ export type Ajustes = {
   eventos: boolean
   indicador: boolean
   clawd: boolean
+  hora: boolean
   inactivo: number
   excluidos: string[]
 }
 
 declare module 'claude-code' {
   interface PluginState {
-    themes: { actual: string; sesion: Estado; ajustes: Ajustes; eligiendo: boolean; pagina: number }
+    themes: { actual: string; sesion: Estado; ajustes: Ajustes; eligiendo: boolean; pagina: number; hora: number }
   }
 }

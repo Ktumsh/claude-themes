@@ -27,6 +27,7 @@ type Paleta = {
   acento: string
   tinte: string
   letra?: 'serif' | 'mono'
+  horizonte?: number
   sonido?: { escala: [string, string, string, string]; ambiente: NonNullable<ThemeSound['ambience']>; volumen?: number }
 }
 
@@ -82,6 +83,7 @@ export type Tema = {
   escena: Escena
   look: ThemeSetArgs
   problems: string[]
+  horizonte?: number
 }
 
 const tema = (id: keyof typeof TEXTOS.en.temas, escena: Tema['escena'], p: Paleta): [string, Tema] => {
@@ -114,12 +116,14 @@ const tema = (id: keyof typeof TEXTOS.en.temas, escena: Tema['escena'], p: Palet
         ...(p.sonido === undefined ? {} : { sound: { ambience: suave(p.sonido.ambiente, p.sonido.volumen), cues: avisos(p.sonido.escala) } }),
       },
       problems,
+      ...(p.horizonte === undefined ? {} : { horizonte: p.horizonte }),
     },
   ]
 }
 
 export const TEMAS: Record<string, Tema> = Object.fromEntries([
   tema('cordillera', cordillera, {
+    horizonte: 0.5,
     superficies: ['#0f1424', '#151b2e', '#1b2238', '#212942'], textos: ['#eef1f8', '#c3cadb', '#9aa3ba'], acento: '#7aa7e8', tinte: '#0f1424',
     sonido: {
       escala: ['E5', 'G#5', 'B5', 'E6'],
@@ -134,6 +138,7 @@ export const TEMAS: Record<string, Tema> = Object.fromEntries([
     },
   }),
   tema('atacama', atacama, {
+    horizonte: 0.62,
     superficies: ['#150e12', '#1d1418', '#251a1e', '#2e2024'], textos: ['#f6ece8', '#dbc8c2', '#b19b95'], acento: '#e0a77a', tinte: '#150e12',
     sonido: {
       escala: ['D5', 'E5', 'A5', 'D6'],
@@ -147,6 +152,7 @@ export const TEMAS: Record<string, Tema> = Object.fromEntries([
     },
   }),
   tema('aurora', aurora, {
+    horizonte: 0.58,
     superficies: ['#07141c', '#0c1c26', '#112430', '#162c3a'], textos: ['#eaf7f4', '#bfdcd6', '#8fb3ac'], acento: '#5fe0b0', tinte: '#07141c',
     sonido: {
       escala: ['A5', 'C#6', 'E6', 'B6'],
@@ -173,6 +179,7 @@ export const TEMAS: Record<string, Tema> = Object.fromEntries([
     },
   }),
   tema('oceano', oceano, {
+    horizonte: 0.54,
     superficies: ['#061624', '#0a1e30', '#0f263b', '#142e46'], textos: ['#e8f4fb', '#bcd5e4', '#8aa9bd'], acento: '#4fb8f0', tinte: '#061624',
     letra: 'serif',
     sonido: {
@@ -188,6 +195,7 @@ export const TEMAS: Record<string, Tema> = Object.fromEntries([
     },
   }),
   tema('neon', neon, {
+    horizonte: 0.65,
     superficies: ['#110a1c', '#180f26', '#1f1530', '#271b3b'], textos: ['#f7eefb', '#d8c6e2', '#ab97b8'], acento: '#ff4fb4', tinte: '#110a1c',
     letra: 'mono',
     sonido: {
@@ -205,6 +213,7 @@ export const TEMAS: Record<string, Tema> = Object.fromEntries([
     },
   }),
   tema('volcan', volcan, {
+    horizonte: 0.62,
     superficies: ['#160c0b', '#1f1210', '#281815', '#311e1a'], textos: ['#fbeee9', '#e2c8c0', '#b89990'], acento: '#ff7a3d', tinte: '#160c0b',
     sonido: {
       escala: ['D5', 'F5', 'A5', 'D6'],
@@ -218,6 +227,7 @@ export const TEMAS: Record<string, Tema> = Object.fromEntries([
     },
   }),
   tema('tormenta', tormenta, {
+    horizonte: 0.66,
     superficies: ['#0c1017', '#121720', '#181e29', '#1e2532'], textos: ['#edf1f7', '#c6cedb', '#98a2b3'], acento: '#8fb4ff', tinte: '#0c1017',
     sonido: {
       escala: ['A4', 'C5', 'E5', 'A5'],
@@ -233,6 +243,7 @@ export const TEMAS: Record<string, Tema> = Object.fromEntries([
     },
   }),
   tema('nevada', nevada, {
+    horizonte: 0.6,
     superficies: ['#0d1422', '#131b2c', '#192236', '#1f2a40'], textos: ['#eef3fb', '#c7d1e2', '#99a5bb'], acento: '#9cc4ff', tinte: '#0d1422',
     sonido: {
       escala: ['B5', 'D#6', 'F#6', 'B6'],
@@ -246,6 +257,7 @@ export const TEMAS: Record<string, Tema> = Object.fromEntries([
     },
   }),
   tema('bosque', bosque, {
+    horizonte: 0.55,
     superficies: ['#0f1712', '#152019', '#1b2820', '#213027'], textos: ['#e9f1ea', '#c0d0c3', '#94a898'], acento: '#8cc78a', tinte: '#0f1712',
     letra: 'serif',
     sonido: {
@@ -261,6 +273,7 @@ export const TEMAS: Record<string, Tema> = Object.fromEntries([
     },
   }),
   tema('faro', faro, {
+    horizonte: 0.54,
     superficies: ['#08121c', '#0d1925', '#13212f', '#192939'], textos: ['#edf3f8', '#c3d1dd', '#93a6b6'], acento: '#f2c46b', tinte: '#08121c',
     sonido: {
       escala: ['C5', 'E5', 'G5', 'C6'],
@@ -275,6 +288,7 @@ export const TEMAS: Record<string, Tema> = Object.fromEntries([
     },
   }),
   tema('luna', luna, {
+    horizonte: 0.55,
     superficies: ['#0b1020', '#10172a', '#161e34', '#1c263f'], textos: ['#eef1fa', '#c6cde0', '#97a0b8'], acento: '#c9d6ff', tinte: '#0b1020',
     letra: 'serif',
     sonido: {
@@ -302,6 +316,7 @@ export const TEMAS: Record<string, Tema> = Object.fromEntries([
     },
   }),
   tema('lavanda', lavanda, {
+    horizonte: 0.5,
     superficies: ['#100c1a', '#171223', '#1e182d', '#251e37'], textos: ['#f1ecfa', '#cdc3e0', '#a196b8'], acento: '#a98bf0', tinte: '#100c1a',
     letra: 'serif',
     sonido: {
@@ -315,6 +330,7 @@ export const TEMAS: Record<string, Tema> = Object.fromEntries([
     },
   }),
   tema('cerezos', cerezos, {
+    horizonte: 0.47,
     superficies: ['#140c14', '#1c121c', '#241824', '#2c1e2d'], textos: ['#fbeef3', '#e0c6d2', '#b497a6'], acento: '#ff8fb8', tinte: '#140c14',
     letra: 'serif',
     sonido: {
@@ -329,6 +345,7 @@ export const TEMAS: Record<string, Tema> = Object.fromEntries([
     },
   }),
   tema('acuarela', acuarela, {
+    horizonte: 0.47,
     superficies: ['#0c0f26', '#131838', '#1a2046', '#222856'], textos: ['#eef0fa', '#cdcbe2', '#a09bbc'], acento: '#f6ae8a', tinte: '#0c0f26',
     letra: 'serif',
     sonido: {

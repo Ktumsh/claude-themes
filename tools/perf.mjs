@@ -1,16 +1,17 @@
-// node tools/perf.mjs [theme[:medio|trabajando|arranque|compacta|envio|aprueba|reprueba|transicion]...] [--seconds 5] [--no-fail] [--band]
+// node tools/perf.mjs [theme[:medio|trabajando|arranque|compacta|envio|aprueba|reprueba|transicion]...] [--seconds 5] [--no-fail] [--band] [--tint]
 // Runs each scene in a sandboxed iframe (as the app does) at 1920x1080 and reports thread cost per second and compositor layers.
 // Budget (fails): main thread <= 10 ms/s, because that is what freezes the app. Warns on raster as image > 25 ms/s: the scene drawn
 // as an <img> re-rasterizes whole every frame, and Lavender 1.24.0/1.24.1 (47 ms/s) stopped animating in the app a few seconds into
 // a turn; 1.24.2 measures 20. Layers (> 40) and layer area (>= 8 screens) also only warn.
+// --tint adds the time-of-day glow at its dusk peak (19:15) to every theme that declares a horizon.
 // Numbers depend on the machine; compare against a known theme such as oceano.
 import { parseArgs } from 'node:util'
-import { conBanda, escena, kit, lanzar, pagina, resolverTemas, T0 } from './lib.mjs'
+import { comun, conBanda, escena, kit, lanzar, pagina, registro, resolverTemas, T0 } from './lib.mjs'
 
 const BUDGET = { main: 10, imagen: 25, capas: 40, pantallas: 8 }
 const { values: o, positionals } = parseArgs({
   allowPositionals: true,
-  options: { seconds: { type: 'string', default: '5' }, 'no-fail': { type: 'boolean', default: false }, band: { type: 'boolean', default: false } },
+  options: { seconds: { type: 'string', default: '5' }, 'no-fail': { type: 'boolean', default: false }, band: { type: 'boolean', default: false }, tint: { type: 'boolean', default: false } },
 })
 const seg = Number(o.seconds)
 const { medio, trabajando, siguiente, f, evento } = await kit()
@@ -28,7 +29,9 @@ const browser = await lanzar()
 const filas = []
 try {
   for (const [id, e] of objetivos) {
-    const crudo = (await escena(id))(ESTADOS[e], T0)
+    const dibujo = (await escena(id))(ESTADOS[e], T0)
+    const horizonte = (await registro())[id].horizonte
+    const crudo = o.tint && horizonte !== undefined ? (await comun()).conTinte(dibujo, 1155, horizonte) : dibujo
     const svg = o.band ? await conBanda(id, crudo) : crudo
     const p = await browser.newPage()
     await p.setViewport({ width: 1920, height: 1080, deviceScaleFactor: 1 })
