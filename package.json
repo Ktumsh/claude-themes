@@ -1,6 +1,6 @@
 {
   "name": "claude-themes",
-  "version": "1.28.2",
+  "version": "1.28.3",
   "private": true,
   "type": "module",
   "description": "Living animated backdrops for the Claude Code desktop app",
