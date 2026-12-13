@@ -577,13 +577,16 @@ export function servidores(s: Estado, ahoraMs: number): string {
     const p = (ls: Led[], ci: number, w: number) => (ls.length ? `<path d="${trazo(ls)}" stroke="${LED_C[ci]}" stroke-width="${w}"/>` : '')
     return chico.map((d, i) => p(d, i, 1.5)).join('') + grande.map((d, i) => p(d, i, 2.3)).join('')
   }
-  const capaLeds = (lista: Eq[]) => {
-    if (lista.length === 0) return ''
-    let h = ledsDe(lista, l => l.g < 0)
+  // [escena, reflejo del piso]. Un <use> de contenido con fundidos lo repinta en cada cuadro (44-55 ms/s): el reflejo
+  // usa solo marcado quieto y lleva los fundidos en sus propios grupos.
+  const fijo = (id: string, html: string) => (html ? [`<g id="${id}">${html}</g>`, `<use href="#${id}"/>`] : ['', ''])
+  const capaLeds = (lista: Eq[], id: string) => {
+    if (lista.length === 0) return ['', '']
+    const h = fijo(id, ledsDe(lista, l => l.g < 0))
     BLINK.forEach((D, g) => {
-      const base = ledsDe(lista, l => l.g === g && !l.extra)
-      const ex = conExtra ? ledsDe(lista, l => l.g === g && l.extra) : ''
-      if (base || ex) h += `<g class="bl" style="${fase(D, K_LED, g * 0.61)}">${base}${ex ? `<g class="xt" opacity="${w1}">${ex}</g>` : ''}</g>`
+      const base = fijo(`${id}b${g}`, ledsDe(lista, l => l.g === g && !l.extra))
+      const ex = fijo(`${id}x${g}`, conExtra ? ledsDe(lista, l => l.g === g && l.extra) : '')
+      if (base[0] || ex[0]) for (const k of [0, 1]) h[k] += `<g class="bl" style="${fase(D, K_LED, g * 0.61)}">${base[k]}${ex[k] ? `<g class="xt" opacity="${w1}">${ex[k]}</g>` : ''}</g>`
     })
     return h
   }
@@ -686,8 +689,8 @@ ${fila(30, etq.contexto, s.contexto, s.contextoTxt, 0, fundeC, 'xbc')}${fila(72,
     const d = trazo(lista.flatMap(e => e.leds))
     return d ? `<path d="${d}" stroke="#7dffb4" stroke-opacity=".2" stroke-width="5.5" stroke-linecap="round"/>` : ''
   }
-  const brillo = conExtra ? `<g class="xt" opacity="${w1}">${resplandor(fijos)}${envolverC(resplandor(cambian))}</g>` : ''
-  const leds = brillo + capaLeds(fijos) + envolverC(capaLeds(cambian))
+  const [bF, bC, lF, lC, rC] = [fijo('bF', resplandor(fijos)), fijo('bC', resplandor(cambian)), capaLeds(fijos, 'lf'), capaLeds(cambian, 'lc'), fijo('rC', dibujar(cambian))]
+  const [leds, ledsReflejo] = [0, 1].map(k => (conExtra ? `<g class="xt" opacity="${w1}">${bF[k]}${envolverC(bC[k]!)}</g>` : '') + lF[k] + envolverC(lC[k]!))
   const opMon = (w: number) => (0.45 + 0.55 * w).toFixed(3)
   if (hayTrabajo) reglas.push(pasoT('xm', `opacity:${opMon(w0)}`))
 
@@ -770,12 +773,12 @@ ${ESQUINA}
 <path d="M-20 380h1640v${SUELO - 380}H-20z" fill="url(#niebla)"/>
 ${calma(1, `<g filter="url(#vaho)">${haces}</g>`)}
 ${BANDEJA}
-<path d="M-20 ${SUELO}h1640v220H-20z" fill="url(#piso)"/><g opacity=".3"><g transform="matrix(1 0 0 -1 0 ${2 * SUELO})"><g transform="${RS}"><use href="#cerca"/><use href="#ledsR"/>${reflejoTapa}</g></g></g>
+<path d="M-20 ${SUELO}h1640v220H-20z" fill="url(#piso)"/><g opacity=".3"><g transform="matrix(1 0 0 -1 0 ${2 * SUELO})"><g transform="${RS}"><use href="#cerca0"/>${envolverC(rC[1]!)}<use href="#cerca1"/>${ledsReflejo}${reflejoTapa}</g></g></g>
 <path d="M-20 ${SUELO}h1640v220H-20z" fill="url(#pisoF)"/><path d="${PERFORADAS}" fill="url(#rej)" opacity=".5"/><path d="${PISO_JUNTAS}" fill="url(#junta)"/>${BALIZAS_APAGADAS}
-<g transform="${RS}">${SOMBRAS}<g id="cerca">${RACKS_FONDO}${dibujar(fijos)}${envolverC(dibujar(cambian))}${RACKS_FRENTE}</g>${BALIZA}</g><g transform="${CARRO_M}">${CARRO}</g>
+<g transform="${RS}">${SOMBRAS}<g id="cerca0">${RACKS_FONDO}${dibujar(fijos)}</g>${envolverC(rC[0]!)}<g id="cerca1">${RACKS_FRENTE}</g>${BALIZA}</g><g transform="${CARRO_M}">${CARRO}</g>
 ${velo('M0 0h1600v1000H0z')}
 ${LUZ_FIJA}${lamparas}
-<g transform="${RS}"><g id="ledsR">${leds}</g>${tapa}${PUERTA_SVG}${velo(PUERTA_D)}</g>
+<g transform="${RS}">${leds}${tapa}${PUERTA_SVG}${velo(PUERTA_D)}</g>
 <g transform="${CARRO_M}">${PANTALLA}<g class="xm" opacity="${opMon(w1)}"><ellipse cx="1348" cy="562" rx="76" ry="60" fill="url(#verde)"/><ellipse cx="1340" cy="610" rx="56" ry="12" fill="url(#verde)"/></g>
 ${calma(0, `<g clip-path="url(#txt)"><g transform="translate(1317 536)"><g class="tx" style="${fase(72, 6)}">${TEXTO}</g></g></g>`)}<path d="M1317 582h2v2.2h-2z" fill="#86ffb5"/><path class="cu" style="animation-delay:${enFase(ahoraMs, 1.1)}" d="M1321 581.6h3.2v3h-3.2z" fill="#86ffb5"/></g>
 ${clawd}${evento}

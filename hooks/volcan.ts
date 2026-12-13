@@ -655,10 +655,11 @@ export function volcan(s: Estado, ahoraMs: number): string {
       return [p[0] - pG[0], p[1] - pG[1]]
     })
     const claves = sinRedundancia(ts, ruta, 3)
-    for (const [id, sg] of [[`xm${i}`, 1], [`xn${i}`, -1]] as const) {
-      const kf = claves.map(k => `${+((ts[k]! / durT) * 100).toFixed(1)}%{transform:translate(${Math.round(sg * ruta[k]![0])}px,${Math.round(sg * ruta[k]![1])}px)}`).join('')
-      reglas.push(`.${id}{animation:${id} ${Math.round(durT)}ms linear both}@keyframes ${id}{${kf}}`)
-    }
+    if (claves.some(k => Math.round(ruta[k]![0]) || Math.round(ruta[k]![1])))
+      for (const [id, sg] of [[`xm${i}`, 1], [`xn${i}`, -1]] as const) {
+        const kf = claves.map(k => `${+((ts[k]! / durT) * 100).toFixed(1)}%{transform:translate(${Math.round(sg * ruta[k]![0])}px,${Math.round(sg * ruta[k]![1])}px)}`).join('')
+        reglas.push(`.${id}{animation:${id} ${Math.round(durT)}ms linear both}@keyframes ${id}{${kf}}`)
+      }
     const [a0, a1] = [rio.puntos[0]!, rio.puntos[rio.puntos.length - 1]!]
     const dl = Math.hypot(a1[0] - a0[0], a1[1] - a0[1])
     const d: P = [(a1[0] - a0[0]) / dl, (a1[1] - a0[1]) / dl]

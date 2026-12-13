@@ -1,5 +1,5 @@
 import { CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, CSS_TROPIEZO, DEFS_FIESTA, DEFS_SUENO, enFase, escala, faseAlParar, figura, paseo, recorrido, retrasoTarea, sombra, sprite, zetas } from './clawd.ts'
-import { azar, enCurso, enTarea, esquina, etiquetas, eventoVigente, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, unidad, type Estado } from './comun.ts'
+import { azar, enCurso, enTarea, esquina, etiquetas, eventoVigente, fundidoPicos, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, unidad, type Estado } from './comun.ts'
 
 const { r, n } = azar(67)
 
@@ -369,6 +369,14 @@ const PIEDRAS = Array.from({ length: 11 }, () => {
 
 const { r: r3, n: n3 } = azar(233)
 const DESTELLOS = Array.from({ length: 84 }, () => ({ a: (r3() < 0.3 ? -1 : 1) * n3(1.3, Math.PI), q: n3(0.04, 0.9) ** 1.4, d: n3(0, 0.5), s: n3(0.6, 1.4) }))
+// Cada destello arranca en un tramo de 0,1 s: decenas de animaciones con inicio propio cuestan ~25 ms/s de hilo principal.
+const TRAMO_DT = DESTELLOS.map(g => Math.round((0.4 + (1 - g.q) * 0.8 + g.d) * 10))
+const DT_CSS = [...new Set(TRAMO_DT)]
+  .map(k => {
+    const pc = (seg: number) => +((seg / 3) * 100).toFixed(2)
+    return `.dt${k}{animation-name:dt${k}}@keyframes dt${k}{0%,${pc(k / 10)}%{opacity:0;transform:scale(.2);animation-timing-function:ease-in-out}${pc(k / 10 + 0.495)}%{opacity:1;transform:scale(1);animation-timing-function:ease-in-out}${pc(k / 10 + 1.1)}%,100%{opacity:0;transform:scale(.3)}}`
+  })
+  .join('')
 const ESTRELLA = `${lente(0, 0, 4.2, 0.9)}M0-2.6Q.45 0 0 2.6Q-.45 0 0-2.6Z`
 
 // Cúpula que se abre y gira: la rendija sigue un meridiano y se estrecha al acercarse al borde.
@@ -389,10 +397,16 @@ const PASOS = Array.from({ length: 21 }, (_, i) => {
   const t = i * 0.15
   return { p: i * 5, ab: suave(t, 0.1, 0.6) - suave(t, 2.35, 2.85), th: 0.8 * (suave(t, 0.55, 1.5) - suave(t, 1.6, 2.5)) }
 })
-const CUPULA_CSS =
-  `.cz,.ci,.cf{animation:3s linear 1 both}.cz{animation-name:cz}.ci{animation-name:ci}.cf{opacity:0;animation-name:cf;transform-origin:${MX}px 530px}` +
-  `@keyframes cz{${PASOS.map(k => `${k.p}%{d:path("${rendija(k.th, 0.6 + 3.4 * k.ab)}")}`).join('')}}` +
-  `@keyframes ci{${PASOS.map(k => `${k.p}%{d:path("${rendija(k.th, 2.8 * k.ab)}")}`).join('')}}` +
+// Animar d:path() repinta la escena en cada cuadro: la rendija funde formas fijas.
+const rendijas = (hw: (ab: number) => number) =>
+  PASOS.reduce<{ p: number; d: string }[]>((a, k) => {
+    const d = rendija(k.th, hw(k.ab))
+    return a.at(-1)?.d === d ? a : [...a, { p: k.p, d }]
+  }, [])
+const RENDIJAS = { cz: rendijas(ab => 0.6 + 3.4 * ab), ci: rendijas(ab => 2.8 * ab) }
+const cupulaCss = (retraso: string) =>
+  `.cf{opacity:0;animation:cf 3s linear 1 both;transform-origin:${MX}px 530px}` +
+  Object.entries(RENDIJAS).map(([c, l]) => fundidoPicos(c, l.map(x => x.p), `3s linear ${retraso} 1 both`)).join('') +
   `@keyframes cf{${PASOS.map(k => `${k.p}%{opacity:${k.ab.toFixed(2)};transform:rotate(${f1((Math.atan(Math.sin(k.th) / Math.tan((62 * Math.PI) / 180)) * 180) / Math.PI)}deg)}`).join('')}}`
 
 const visibleMW = (l: number) => 1 - 0.88 * l
@@ -548,10 +562,10 @@ export function atacama(s: Estado, ahoraMs: number): string {
   const banda = (q: number) => orilla(kIn + (kOut - kIn) * q, M_BARRO + (mOut - M_BARRO) * q)
   const compacta = ev === 'compacta'
   const costra = compacta
-    ? `<g class="cg" style="animation-delay:${retraso()}"><g mask="url(#mcs)"><rect x="-20" y="690" width="1640" height="140" fill="#a88a86" fill-opacity=".5"/><g mask="url(#msal)">${[0, 1, 2].map(i => `<use href="#tr${i}" fill="#eadad4" fill-opacity="${0.12 + i * 0.04}"/>`).join('')}</g><path d="${banda(0.16)}${banda(0)}" fill-rule="evenodd" fill="#f6e4dc" fill-opacity=".3" filter="url(#fpv)"/></g>` +
-      `<g fill="#fff6ee">${DESTELLOS.map(g => {
+    ? `<g class="cg" style="animation-delay:${retraso()}"><g class="xcs" style="isolation:isolate">${[0, 1, 2, 3, 4].map(j => `<g mask="url(#mcs${j})"><use href="#cst" class="cs" style="animation-delay:${retraso(0.1 + (4 - j) * 0.2)}"/></g>`).join('')}</g>` +
+      `<g fill="#fff6ee">${DESTELLOS.map((g, i) => {
         const [x, y] = puntoOrilla(kIn + (kOut - kIn) * g.q, g.a, M_BARRO + (mOut - M_BARRO) * g.q)
-        return x < -10 || x > 1610 ? '' : `<g transform="translate(${f1(x)} ${f1(y)}) scale(${(g.s * Math.min(1.5, Math.max(0.4, (y - 700) / 60))).toFixed(2)})"><use href="#dst" class="dt" style="animation-delay:${retraso(0.4 + (1 - g.q) * 0.8 + g.d)}"/></g>`
+        return x < -10 || x > 1610 ? '' : `<g transform="translate(${f1(x)} ${f1(y)}) scale(${(g.s * Math.min(1.5, Math.max(0.4, (y - 700) / 60))).toFixed(2)})"><use href="#dst" class="dt dt${TRAMO_DT[i]}"/></g>`
       }).join('')}</g></g>`
     : ''
   const lagunaHtml = nL === nA ? laguna(nL) : nL > nA ? laguna(nA) + `<g class="xli">${laguna(nL)}</g>` : laguna(nL) + `<g class="xlo" opacity="0">${laguna(nA)}</g>`
@@ -589,9 +603,11 @@ export function atacama(s: Estado, ahoraMs: number): string {
   const haz = envio
     ? `<g opacity="${extras ? 0.55 : 1}"><g class="cf" ${ret}><path d="M${MX - 5} 532L${MX + 5} 532L${MX + 60} 300Q${MX} 284 ${MX - 60} 300Z" fill="url(#hzc)" filter="url(#fcu)"/><path d="M${MX - 2.5} 532L${MX + 2.5} 532L${MX + 13} 362Q${MX} 356 ${MX - 13} 362Z" fill="url(#hzn)" filter="url(#fcd)"/></g></g>`
     : ''
-  const cupula = envio ? `<g clip-path="url(#cupc)"><path class="cz" ${ret} d="${rendija(0, 0.6)}" fill="#3a364c"/><path class="ci" ${ret} d="${rendija(0, 0)}" fill="url(#rin)"/></g>` : NERVIO
+  const cupula = envio ? `<g clip-path="url(#cupc)">${(['cz', 'ci'] as const).map(c => `<g class="${c}" style="isolation:isolate" fill="${c === 'cz' ? '#3a364c' : 'url(#rin)'}">${RENDIJAS[c].map((x, k, l) => `<path class="${c}${k}" d="${x.d}" opacity="${+(k === l.length - 1)}"/>`).join('')}</g>`).join('')}</g>` : NERVIO
   const defsEv = compacta
-    ? `<path id="dst" d="${ESTRELLA}"/><mask id="mcs" maskUnits="userSpaceOnUse" x="-100" y="640" width="1800" height="260"><g fill="#fff" filter="url(#fpv)">${[0, 1, 2, 3, 4].map(j => `<path class="cs" d="${banda((j + 1) / 5)}${banda(j / 5)}" fill-rule="evenodd" style="animation-delay:${retraso(0.1 + (4 - j) * 0.2)}"/>`).join('')}</g></mask>`
+    ? `<path id="dst" d="${ESTRELLA}"/><g id="cst"><rect x="-20" y="690" width="1640" height="140" fill="#a88a86" fill-opacity=".5"/><g mask="url(#msal)">${[0, 1, 2].map(i => `<use href="#tr${i}" fill="#eadad4" fill-opacity="${0.12 + i * 0.04}"/>`).join('')}</g><path d="${banda(0.16)}${banda(0)}" fill-rule="evenodd" fill="#f6e4dc" fill-opacity=".3" filter="url(#fpv)"/></g>` +
+      // Animar la máscara repinta lo enmascarado: una máscara fija por franja, sumadas con plus-lighter.
+      [0, 1, 2, 3, 4].map(j => `<mask id="mcs${j}" maskUnits="userSpaceOnUse" x="-100" y="640" width="1800" height="260"><path d="${banda((j + 1) / 5)}${banda(j / 5)}" fill-rule="evenodd" fill="#fff" filter="url(#fpv)"/></mask>`).join('')
     : envio
     ? `<linearGradient id="hzc" x1="0" y1="532" x2="0" y2="290" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffd9a0" stop-opacity=".5"/><stop offset=".35" stop-color="#ffc888" stop-opacity=".18"/><stop offset="1" stop-color="#ffc888" stop-opacity="0"/></linearGradient><linearGradient id="hzn" x1="0" y1="532" x2="0" y2="358" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffd9a0" stop-opacity=".5"/><stop offset=".4" stop-color="#ffc888" stop-opacity=".2"/><stop offset="1" stop-color="#ffc888" stop-opacity="0"/></linearGradient>` +
       `<linearGradient id="rin" x1="0" y1="515" x2="0" y2="535" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#4a2014"/><stop offset=".55" stop-color="#e08a50"/><stop offset="1" stop-color="#ffdca0"/></linearGradient>` +
@@ -600,9 +616,9 @@ export function atacama(s: Estado, ahoraMs: number): string {
     : ''
   const cssEv =
     compacta
-      ? `.cs{opacity:0;animation:cs .7s ease-out 1 both}@keyframes cs{from{opacity:0}to{opacity:1}}.cg{animation:cg 3s linear 1 both}@keyframes cg{0%,70%{opacity:1}96%,100%{opacity:0}}.dt{opacity:0;animation:dt 1.1s ease-in-out 1 both}@keyframes dt{0%{opacity:0;transform:scale(.2)}45%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.3)}}`
+      ? `.xcs>*{mix-blend-mode:plus-lighter}.cs{opacity:0;animation:cs .7s ease-out 1 both}@keyframes cs{from{opacity:0}to{opacity:1}}.cg{animation:cg 3s linear 1 both}@keyframes cg{0%,70%{opacity:1}96%,100%{opacity:0}}.dt{opacity:0;animation:3s linear ${retraso()} 1 both}${DT_CSS}`
       : envio
-        ? CUPULA_CSS
+        ? cupulaCss(retraso())
         : ''
 
   const velo = (espera: boolean, calma: boolean) => [espera ? 0 : calma ? 0.3 : 1, espera ? 0.6 : calma ? 0.35 : 1]

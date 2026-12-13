@@ -1,5 +1,5 @@
 import { CHISPAS_K, CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, DEFS_FIESTA, DEFS_SUENO, escala, faseAlParar, paseo, recorrido, retrasoTarea, sprite, zetas } from './clawd.ts'
-import { azar, enCurso, enTarea, esquina, etiquetas, eventoVigente, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, transcurrido, unidad, unionItems, type Estado } from './comun.ts'
+import { azar, enCurso, enTarea, esquina, etiquetas, eventoVigente, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, fundidoFijo, transcurrido, unidad, unionItems, type Estado } from './comun.ts'
 
 const { r, n } = azar(23)
 
@@ -518,7 +518,16 @@ export function oceano(s: Estado, ahoraMs: number): string {
   }).join('')
 
   const amp = (w: number) => 5 + 4 * w
-  if (hayTrabajo) reglas.push(pasoT('xs', `d:path("${ola(amp(w0), 30)}")`), pasoT('xl', `d:path("${ola(amp(w0))}")`), pasoT('xv', `d:path("${ola(amp(w0), 700)}")`))
+  // Animar d:path() repinta la escena en cada cuadro: la ola pasa por formas fijas en fundido cruzado.
+  const N_OLA = 4
+  if (hayTrabajo) reglas.push(fundidoFijo('xola', N_OLA, transcurrido(s.trabajoMs, ahoraMs)))
+  const olaK = (k: number, fondoOla?: number) => ola(amp(w0 + ((w1 - w0) * k) / N_OLA), fondoOla)
+  const pasosOla = Array.from({ length: N_OLA + 1 }, (_, k) => k)
+  const defsOla = hayTrabajo ? pasosOla.map(k => `<path id="olr${k}" d="${olaK(k)}"/>`).join('') : ''
+  const olaFija = (fondoOla: number | undefined, attrs: string) =>
+    hayTrabajo
+      ? `<g class="xola" style="isolation:isolate" ${attrs}>${pasosOla.map(k => (fondoOla === undefined ? `<use href="#olr${k}"` : `<path d="${olaK(k, fondoOla)}"`) + ` class="xola${k}" opacity="${+(k === N_OLA)}"/>`).join('')}</g>`
+      : `<path d="${ola(amp(w1), fondoOla)}" ${attrs}/>`
   if (mueveW) reglas.push(pasoC('xw', `transform:translateY(${Wa.toFixed(2)}px)`), pasoC('xc', `transform:scaleY(${((1000 - Wa) / (1000 - W)).toFixed(4)})`))
   const opFarol = (e: number) => (0.04 + 0.96 * e).toFixed(4)
   if (mueveE) reglas.push(pasoL('xb', `opacity:${opFarol(Ea)}`))
@@ -562,7 +571,6 @@ export function oceano(s: Estado, ahoraMs: number): string {
       : ''
 
   const posAgua = `style="transform:translateY(${W.toFixed(2)}px)"`
-  const a = amp(w1)
   const lucesFaro = `<circle cx="${FX}" cy="${LY}" r="60" fill="url(#halo)"/>${LINTERNA}<path d="M1372 ${FY - 11}h7v6h-7Z" fill="#ffd27a"/><circle cx="1375.5" cy="${FY - 8}" r="14" fill="url(#ventana)"/>`
   const haz = extras
     ? `<g class="xt" opacity="${w1}"><g class="hz" style="transform-origin:${FX}px ${LYR}px;${fase(14, K_TRABAJO, 0, 2)}"><g filter="url(#haz)"><path d="${HAZ(1, 1150)}" fill="url(#hazg)" fill-opacity=".55"/><path d="${HAZ(0.4, 1150)}" fill="url(#hazg)" fill-opacity=".7"/></g></g><circle class="de" cx="${FX}" cy="${LYR}" r="120" fill="url(#halo)" style="${fase(14, K_TRABAJO)}"/></g>`
@@ -585,7 +593,7 @@ export function oceano(s: Estado, ahoraMs: number): string {
       .map(b => `<path d="${b.d}" fill-opacity="${b.op}"/>`)
       .join('')}</g>`
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice"><defs>${s.clawd ? CLAWD_DEFS + DEFS_BOTE + (s.inactivo ? DEFS_SUENO : '') + (ev === 'cometa' || ev === 'envio' ? DEFS_FIESTA : '') : ''}
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice"><defs>${defsOla}${s.clawd ? CLAWD_DEFS + DEFS_BOTE + (s.inactivo ? DEFS_SUENO : '') + (ev === 'cometa' || ev === 'envio' ? DEFS_FIESTA : '') : ''}
 <linearGradient id="cielo" x1="0" y1="0" x2="0" y2="700" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#02040b"/><stop offset=".55" stop-color="#071328"/><stop offset=".85" stop-color="#0e2240"/><stop offset="1" stop-color="#163250"/></linearGradient>
 <linearGradient id="bruma" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d3a5a" stop-opacity="0"/><stop offset="1" stop-color="#1d3a5a" stop-opacity=".6"/></linearGradient>
 <linearGradient id="plano" x1="0" y1="${-HZ}" x2="0" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#20405e"/><stop offset=".3" stop-color="#173452"/><stop offset="1" stop-color="#0f2a44"/></linearGradient>
@@ -652,13 +660,13 @@ ${ESQUINA}
 <rect x="0" y="${-HZ - 150}" width="1600" height="150" fill="url(#bruma)"/><rect x="-10" y="${-HZ}" width="1620" height="${HZ + 16}" fill="url(#plano)"/><path d="${COSTA}" fill="#0c1b2f"/>
 <path d="${ESTELAS}" fill="#9cc4e4" fill-opacity=".09"/><path d="${lente(LUNA[0], -HZ / 2, 34, 12)}" fill="#e8e2c8" fill-opacity=".07" filter="url(#nube)"/><g filter="url(#suave)">${glints(0)}${glints(1)}</g>
 <g class="xc" style="transform-origin:0 12px"><rect x="-10" y="12" width="1620" height="${(1000 - W).toFixed(2)}" fill="url(#agua)"/></g>
-<g class="ol" style="${fase(11, K_TRABAJO)}"><path class="xs" d="${ola(a, 30)}" fill="url(#cresta)"/><path class="xl" d="${ola(a)}" fill="#8fd2f0" fill-opacity=".3"/></g>
+<g class="ol" style="${fase(11, K_TRABAJO)}">${olaFija(30, 'fill="url(#cresta)"')}${olaFija(undefined, 'fill="#8fd2f0" fill-opacity=".3"')}</g>
 <g clip-path="url(#bajo)"><g class="ry" style="${fase(30, 1, 0, 2)}" filter="url(#difuso)" fill="url(#rayo)">${RAYOS}</g></g>
 </g>
 <path d="${ARRECIFE}" fill="#0a2536" fill-opacity=".9"/>
 ${lejanos}${conVelo(plancton)}
 <use href="#roca1" fill="url(#roca)"/>${mojado}<g clip-path="url(#croca)"><path d="${LUZ_ROCA}" fill="#a9bde0" fill-opacity=".1"/><path d="${BRILLO_ROCA}" fill="#c4d2ee" fill-opacity=".12"/><path d="${CIMA}" fill="#b6c6e6" fill-opacity=".16"/>${CARAS_ROCA.map(c => `<path d="${c.d}" fill="${c.fill}" fill-opacity="${c.op}"/>`).join('')}<rect x="1180" y="300" width="500" height="720" fill="url(#sombraRoca)"/>
-<g class="xw" ${posAgua}><g class="ol" style="${fase(11, K_TRABAJO)}"><path class="xv" d="${ola(a, 700)}" fill="url(#velo)"/><path class="xl" d="${ola(a)}" fill="#8fd2f0" fill-opacity=".3"/></g></g></g>
+<g class="xw" ${posAgua}><g class="ol" style="${fase(11, K_TRABAJO)}">${olaFija(700, 'fill="url(#velo)"')}${olaFija(undefined, 'fill="#8fd2f0" fill-opacity=".3"')}</g></g></g>
 ${haz}<g transform="matrix(${ESC} 0 0 ${ESC} ${f1(FX * (1 - ESC))} ${f1(FY * (1 - ESC))})">${FARO}${CUPULA}${CASA}${lucesFaro}</g>
 <g class="xw" ${posAgua}>${boya}</g>
 ${cercanos}

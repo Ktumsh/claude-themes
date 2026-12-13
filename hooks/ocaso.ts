@@ -370,6 +370,7 @@ function delante(nombre: string, puntos: [number, number][], dur: number, retras
     const tc = t0 + ((t - t0) * (y0 - RAIZ_Y)) / (y0 - y)
     kf.push(`${pc(tc - e)}%{opacity:${+(y0 > RAIZ_Y)}}`, `${pc(tc + e)}%{opacity:${+(y > RAIZ_Y)}}`)
   })
+  if (kf.length === 1) return `.${nombre}{opacity:${+(puntos[0]![1] > RAIZ_Y)}}`
   kf.push(`100%{opacity:${+(puntos.at(-1)![1] > RAIZ_Y)}}`)
   return `.${nombre}{animation:${nombre} ${dur}s linear ${retraso} ${vueltas}}@keyframes ${nombre}{${kf.join('')}}`
 }

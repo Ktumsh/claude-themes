@@ -1,6 +1,6 @@
 // node tools/render.mjs <theme|all> [--states medio,alto|all] [--sizes main|all] [--times 0,700,1400] [--guides]
 //   [--scale 0.75] [--format png|jpeg] [--quality 85] [--out dir] [--plain] [--band]
-// States: nulo bajo medio alto trabajando fugaz cometa rayo compacta envio transicion espera inactivo ayudantes salen sinclawd. Events, the transition and helpers walking in or out are frozen at each --times value (ms).
+// States: nulo bajo medio alto trabajando arranque fugaz cometa rayo compacta envio transicion espera inactivo ayudantes salen sinclawd. Events, the transition, work starting and helpers walking in or out are frozen at each --times value (ms).
 import { parseArgs } from 'node:util'
 import { join, resolve } from 'node:path'
 import { carpeta, conBanda, escena, estados, foto, lanzar, OUT, resolverTemas, ROOT, T0 } from './lib.mjs'
@@ -39,7 +39,7 @@ try {
   for (const id of await resolverTemas(positionals)) {
     const fn = await escena(id)
     for (const e of nombres) {
-      const animado = todos[e].evento !== null || ['transicion', 'ayudantes', 'salen'].includes(e)
+      const animado = todos[e].evento !== null || ['transicion', 'arranque', 'ayudantes', 'salen'].includes(e)
       const tiempos = animado ? o.times.split(',').map(Number) : [0]
       const tams = ['nulo', 'bajo', 'alto'].includes(e) ? TAM[o.sizes] : TAM.main
       for (const t of tiempos)

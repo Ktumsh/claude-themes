@@ -52,6 +52,7 @@ export async function estados() {
     medio: k.medio,
     alto: k.f(90, 95),
     trabajando: k.trabajando,
+    arranque: k.siguiente(k.medio, T0, { trabajando: true }),
     fugaz: k.evento('fugaz'),
     cometa: k.evento('cometa'),
     rayo: k.evento('rayo'),

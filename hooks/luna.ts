@@ -645,9 +645,9 @@ ${fila(8, etq.contexto, s.contexto, s.contextoTxt, 0, fundeC, '#eef1ff')}${fila(
         `<linearGradient id="btR" x1="0" y1="2" x2="0" y2="46" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffd08c" stop-opacity=".95"/><stop offset=".5" stop-color="#ffb064" stop-opacity=".4"/><stop offset="1" stop-color="#ffb064" stop-opacity="0"/></linearGradient>` +
         `<radialGradient id="btG"><stop offset="0" stop-color="#ffe2b0" stop-opacity=".85"/><stop offset=".1" stop-color="#ffbe72" stop-opacity=".4"/><stop offset=".3" stop-color="#ff9e4c" stop-opacity=".12"/><stop offset=".6" stop-color="#ff9e4c" stop-opacity=".03"/><stop offset="1" stop-color="#ff9e4c" stop-opacity="0"/></radialGradient></defs>` +
         `<g transform="translate(0 694)"><g class="bt" ${ret}><path d="${BOTE.estela}" fill="url(#btW)"/>` +
-        `<g transform="scale(1 -1)" opacity=".5"><use href="#btS"/></g><path d="${BOTE.destello}" fill="url(#btR)"/>` +
+        `<g transform="scale(1 -1)" opacity=".5"><g clip-path="url(#btC)" fill="url(#btL)"><g transform="translate(3 -6.5)"><path class="ro" d="${BOTE.remo}" ${ret}/></g><use href="#btF"/></g></g><path d="${BOTE.destello}" fill="url(#btR)"/>` +
         `<circle cx="-27.2" cy="-16.4" r="40" fill="url(#btG)"/>` +
-        `<g id="btS" clip-path="url(#btC)" fill="url(#btL)"><g transform="translate(3 -6.5)"><path class="ro" d="${BOTE.remo}" ${ret}/></g><path d="${BOTE.casco}${BOTE.remero}${BOTE.palo}"/></g>` +
+        `<g clip-path="url(#btC)" fill="url(#btL)"><g transform="translate(3 -6.5)"><path class="ro" d="${BOTE.remo}" ${ret}/></g><path id="btF" d="${BOTE.casco}${BOTE.remero}${BOTE.palo}"/></g>` +
         `<path d="${BOTE.borda}" fill="url(#btB)"/><path d="M-29-18.6h3.4v4.2h-3.4Z" fill="#ffe6bc"/><path d="M-29.4-19.4h4.2v.9h-4.2Z" fill="#1a1512"/></g></g>`
       : ''
   const tinte = ev === 'rayo' ? `<rect class="lt" ${ret} y="${H}" width="1600" height="${1000 - H}" fill="url(#rojo)"/>` : ''

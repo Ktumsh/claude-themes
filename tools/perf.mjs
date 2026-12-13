@@ -1,4 +1,4 @@
-// node tools/perf.mjs [theme[:medio|trabajando|compacta|envio|transicion]...] [--seconds 5] [--no-fail] [--band]
+// node tools/perf.mjs [theme[:medio|trabajando|arranque|compacta|envio|transicion]...] [--seconds 5] [--no-fail] [--band]
 // Runs each scene in a sandboxed iframe (as the app does) at 1920x1080 and reports thread cost per second and compositor layers.
 // Budget (fails): main thread <= 10 ms/s, because that is what freezes the app. Warns on raster as image > 25 ms/s: the scene drawn
 // as an <img> re-rasterizes whole every frame, and Lavender 1.24.0/1.24.1 (47 ms/s) stopped animating in the app a few seconds into
@@ -14,7 +14,7 @@ const { values: o, positionals } = parseArgs({
 })
 const seg = Number(o.seconds)
 const { medio, trabajando, siguiente, f, evento } = await kit()
-const ESTADOS = { medio, trabajando, compacta: siguiente(f(85, 50), T0, { contexto: 20, evento: 'compacta' }), envio: evento('envio'), transicion: siguiente(f(10, 20), T0, { contexto: 80, limite: 90 }) }
+const ESTADOS = { medio, trabajando, arranque: siguiente(medio, T0, { trabajando: true }), compacta: siguiente(f(85, 50), T0, { contexto: 20, evento: 'compacta' }), envio: evento('envio'), transicion: siguiente(f(10, 20), T0, { contexto: 80, limite: 90 }) }
 const CATEGORIAS = ['devtools.timeline', 'disabled-by-default-devtools.timeline', 'toplevel', 'cc', 'viz', 'gpu', 'disabled-by-default-gpu.service']
 
 const objetivos = []

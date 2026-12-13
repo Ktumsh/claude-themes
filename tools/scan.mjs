@@ -32,8 +32,8 @@ const estados = [
   ['old shape, null context', normalizar({ contexto: null, limite: 30, trabajando: true, evento: 'rayo' }), 0],
 ]
 
-function keyframesConVariable(css) {
-  const malos = []
+function keyframes(css) {
+  const bloques = []
   const re = /@keyframes\s+([\w-]+)\s*\{/g
   let m
   while ((m = re.exec(css))) {
@@ -44,9 +44,64 @@ function keyframesConVariable(css) {
       else if (css[i] === '}') prof--
       i++
     }
-    if (/(?<![\w(])--[\w-]+\s*:/.test(css.slice(re.lastIndex, i))) malos.push(m[1])
+    bloques.push([m[1], css.slice(re.lastIndex, i - 1)])
   }
-  return malos
+  return bloques
+}
+
+// A keyframes block with 0% and 100% whose every property keeps one value still repaints every frame for nothing.
+function sinCambio(cuerpo) {
+  const valores = new Map()
+  const paradas = new Set()
+  for (const [, sel, decl] of cuerpo.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    for (const p of sel.split(',')) paradas.add({ from: '0%', to: '100%' }[p.trim()] ?? p.trim())
+    for (const d of decl.split(';')) {
+      const i = d.indexOf(':')
+      const prop = d.slice(0, i).trim()
+      if (i < 0 || prop.startsWith('animation-')) continue
+      valores.set(prop, (valores.get(prop) ?? new Set()).add(d.slice(i + 1).trim()))
+    }
+  }
+  return paradas.has('0%') && paradas.has('100%') && valores.size > 0 && [...valores.values()].every(v => v.size === 1)
+}
+
+// Classes in a fragment that a rule animates. Only sees rules that name the class; step timing changes a few times a cycle.
+const clasesAnimadas = (fragmento, css, conPasos = true) =>
+  [...new Set([...fragmento.matchAll(/class="([^"]+)"/g)].flatMap(x => x[1].split(/\s+/)))].filter(c =>
+    [...css.matchAll(new RegExp(`\\.${c}(?![\\w-])[^{}]*\\{([^}]*animation[^}]*)\\}`, 'g'))].some(m => conPasos || !/step/.test(m[1])),
+  )
+
+function subarbol(svg, id) {
+  const i = svg.indexOf(` id="${id}"`)
+  if (i < 0) return ''
+  const ini = svg.lastIndexOf('<', i)
+  const fin = svg.indexOf('>', i)
+  if (svg[fin - 1] === '/') return svg.slice(ini, fin + 1)
+  const tag = svg.slice(ini + 1).match(/^[\w-]+/)[0]
+  const re = new RegExp(`<(/?)${tag}\\b[^>]*?(/?)>`, 'g')
+  re.lastIndex = fin + 1
+  let prof = 1
+  for (let m; (m = re.exec(svg)); ) if ((prof += m[1] ? -1 : m[2] ? 0 : 1) === 0) return svg.slice(ini, re.lastIndex)
+  return svg.slice(ini)
+}
+
+// Animating anything inside a <mask> re-rasterizes everything it masks on every frame (Storm 1.28.3: 118 ms/s).
+function mascaraAnimada(svg, css) {
+  const malas = new Set()
+  for (const [mascara] of svg.matchAll(/<mask\b[\s\S]*?<\/mask>/g)) {
+    const id = mascara.match(/id="([^"]+)"/)?.[1] ?? '?'
+    if (/style="[^"]*animation/.test(mascara)) malas.add(id)
+    for (const c of clasesAnimadas(mascara, css)) malas.add(`${id} .${c}`)
+  }
+  return [...malas]
+}
+
+// A <use> of content that animates smoothly repaints it every frame (Servers 1.28.5: 44-55 ms/s while work or context changed).
+function usoAnimado(svg, css) {
+  const malos = new Set()
+  for (const id of new Set([...svg.matchAll(/<use\b[^>]*href="#([^"]+)"/g)].map(m => m[1])))
+    for (const c of clasesAnimadas(subarbol(svg, id), css, false)) malos.add(`#${id} .${c}`)
+  return [...malos]
 }
 
 // Features that freeze the whole backdrop in the desktop app (seen in other mods).
@@ -65,8 +120,16 @@ function revisar(svg) {
   if (/@property/.test(svg)) fallos.push('@property')
   for (const [re, nombre] of CONGELAN) if (re.test(svg)) fallos.push(`${nombre} freezes the scene`)
   if (/url\(/.test(css)) fallos.push('url() inside <style> freezes the scene; use the fill or filter attribute')
-  const malos = keyframesConVariable(css)
-  if (malos.length > 0) fallos.push(`@keyframes animates a custom property (${malos.join(', ')})`)
+  const bloques = keyframes(css)
+  const conVariable = bloques.filter(([, c]) => /(?<![\w(])--[\w-]+\s*:/.test(c)).map(([n]) => n)
+  if (conVariable.length > 0) fallos.push(`@keyframes animates a custom property (${conVariable.join(', ')})`)
+  const fijos = bloques.filter(([, c]) => sinCambio(c)).map(([n]) => n)
+  if (fijos.length > 0) fallos.push(`@keyframes never changes value (${fijos.join(', ')}); set that value without an animation`)
+  if (/\bd\s*:\s*path\(/.test(css)) fallos.push('d:path() repaints every frame; crossfade fixed shapes (fundidoFijo)')
+  const mascaras = mascaraAnimada(svg, css)
+  if (mascaras.length > 0) fallos.push(`animation inside <mask> (${mascaras.join(', ')}) repaints everything it masks; crossfade fixed masks`)
+  const usos = usoAnimado(svg, css)
+  if (usos.length > 0) fallos.push(`<use> of animated content (${usos.join(', ')}) repaints every frame; copy the markup or animate the <use> itself`)
   if (/\s(?:class|style)=/.test(raiz)) fallos.push('root <svg> has class or style')
   if (!/viewBox="0 0 1600 1000"/.test(raiz) || !/preserveAspectRatio="xMidYMid slice"/.test(raiz) || !/xmlns="http:\/\/www\.w3\.org\/2000\/svg"/.test(raiz)) fallos.push('root <svg> needs xmlns, viewBox="0 0 1600 1000" and preserveAspectRatio="xMidYMid slice"')
   if (/NaN|undefined|Infinity/.test(svg)) fallos.push('NaN, undefined or Infinity in the output')

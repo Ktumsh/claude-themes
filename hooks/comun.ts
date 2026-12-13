@@ -181,15 +181,21 @@ export const tiempoDe = (p: number) => {
 // Animar una máscara o un `d` repinta la escena en cada cuadro: n+1 copias fijas en fundido cruzado con plus-lighter.
 // El grupo `.clase` lleva isolation:isolate y la copia k, `.claseK`, pesa 1 cuando la curva va en k/n.
 export function fundidoFijo(clase: string, n: number, t: number) {
-  const u = (q: number) => +(tiempoDe(q / n) * 100).toFixed(2)
+  const picos = Array.from({ length: n + 1 }, (_, k) => +(tiempoDe(k / n) * 100).toFixed(2))
+  return fundidoPicos(clase, picos, `${TRANS_MS}ms linear -${Math.round(t)}ms 1 both`)
+}
+
+// La copia .<clase>k llega a 1 en picos[k] (%) y se funde con sus vecinas; las copias van dentro de .<clase>, aislado.
+export function fundidoPicos(clase: string, picos: number[], animacion: string) {
+  const n = picos.length - 1
   let css = `.${clase}>*{mix-blend-mode:plus-lighter}`
-  for (let k = 0; k <= n; k++) {
+  picos.forEach((p, k) => {
     const pts = new Map([[0, +(k === 0)], [100, +(k === n)]])
-    if (k > 0) pts.set(u(k - 1), 0)
-    if (k < n) pts.set(u(k + 1), 0)
-    pts.set(u(k), 1)
-    css += `.${clase} .${clase}${k}{animation:${clase}${k} ${TRANS_MS}ms linear -${Math.round(t)}ms 1 both}@keyframes ${clase}${k}{${[...pts].sort((a, b) => a[0] - b[0]).map(([p, v]) => `${p}%{opacity:${v}}`).join('')}}`
-  }
+    if (k > 0) pts.set(picos[k - 1]!, 0)
+    if (k < n) pts.set(picos[k + 1]!, 0)
+    pts.set(p, 1)
+    css += `.${clase} .${clase}${k}{animation:${clase}${k} ${animacion}}@keyframes ${clase}${k}{${[...pts].sort((a, b) => a[0] - b[0]).map(([q, v]) => `${q}%{opacity:${v}}`).join('')}}`
+  })
   return css
 }
 
