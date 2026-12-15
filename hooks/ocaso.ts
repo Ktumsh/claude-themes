@@ -118,7 +118,7 @@ const RACHAS = Array.from({ length: 12 }, (_, i) => {
   return { x, y: f1(y), l: n(140, 260), dur: n(2.6, 4.2), d: n(0, 5) }
 })
 
-const POZO: P = [1296, Math.round(CAMPOS[2]!.H(1296) + 13)]
+const POZO: P = [1318, Math.round(CAMPOS[2]!.H(1296) + 13)]
 function orilla(rx: number, ry: number, k = 30) {
   const [f0, f1_, f2, bahia] = [n(0, 6), n(0, 6), n(0, 6), n(0.5, 2.6)]
   const p = Array.from({ length: k }, (_, i): P => {
@@ -131,9 +131,9 @@ function orilla(rx: number, ry: number, k = 30) {
   for (let i = 1; i <= k; i++) d += `Q${xy(p[i % k]!)} ${xy(m(i))}`
   return `${d}Z`
 }
-const HUMEDO = orilla(104, 15)
-const LECHO = orilla(86, 10)
-const AGUA = orilla(80, 8)
+const HUMEDO = orilla(112, 18)
+const LECHO = orilla(94, 13)
+const AGUA = orilla(86, 11)
 const GRIETAS = Array.from({ length: 9 }, () => {
   const x = n(-64, 64), y = n(-5, 5)
   return `M${x} ${y}l${n(-9, 9)} ${n(-2, 2)}l${n(-8, 8)} ${n(-2, 2)}`
@@ -262,17 +262,19 @@ const HABOOB = {
   falda: `M-250 44C-200 30-130 0-60-30C-20-60 10-80 40-90L60 44Z`,
 }
 
+// Medio grado de cielo con algo de licencia: el disco es chico y casi plano; el tamaño aparente lo da el resplandor.
+const R_SOL = 27
 const limbo = (fuera: number, dentro: number) => {
   const ext: P[] = [], int: P[] = []
   for (let j = 0; j <= 28; j++) {
     const a = Math.PI * (1.06 + (0.88 * j) / 28), k = Math.max(0, -Math.sin(a)) ** 3
-    ext.push([Math.cos(a) * (55.6 + fuera * k), Math.sin(a) * (55.6 + fuera * k)])
-    int.push([Math.cos(a) * (55.6 - dentro * k), Math.sin(a) * (55.6 - dentro * k)])
+    ext.push([Math.cos(a) * (R_SOL - 0.4 + fuera * k), Math.sin(a) * (R_SOL - 0.4 + fuera * k)])
+    int.push([Math.cos(a) * (R_SOL - 0.4 - dentro * k), Math.sin(a) * (R_SOL - 0.4 - dentro * k)])
   }
   return `M${ext.map(xy).join('L')}L${int.reverse().map(xy).join('L')}Z`
 }
-const DESTELLO = limbo(3, 4.5)
-const AURA_VERDE = limbo(9, 9)
+const DESTELLO = limbo(1.8, 2.6)
+const AURA_VERDE = limbo(5, 5)
 
 const BANDADA = [[0, 0, 1], [24, 12, 0.85], [46, 22, 0.75], [20, -14, 0.9], [44, -24, 0.7], [72, 30, 0.65], [66, -6, 0.6]].map(([x, y, e], i) => ({ x: x!, y: y!, e: e!, d: i * 0.07 }))
 
@@ -309,6 +311,8 @@ const t9 = (c: number) => c / 0.9
 const solEn = (c: number): P => [320 + 44 * t9(c), 330 + (HZ - 330) * t9(c)]
 const rojo = (c: number) => Math.min(1, t9(c))
 const angulo = (c: number) => 2 + 24 * Math.max(0, 1 - t9(c))
+// Cerca del horizonte la refracción achata el disco.
+const achate = (c: number) => +(1 - 0.12 * Math.max(0, (t9(c) - 0.72) / 0.28) ** 1.5).toFixed(3)
 const luzDe = (c: number) => 1 - 0.8 * Math.min(1, t9(c))
 const estrellasDe = (c: number) => Math.min(1, Math.max(0, (c - 0.3) / 0.6))
 const pozoDe = (l: number) => 1 - 0.84 * l
@@ -517,6 +521,7 @@ export function ocaso(s: Estado, ahoraMs: number): string {
       pasoC('xrj', `opacity:${rojo(cA).toFixed(3)}`),
       pasoC('xor', `opacity:${(1 - rojo(cA)).toFixed(3)}`),
       pasoC('xlu', `opacity:${luzDe(cA).toFixed(3)}`),
+      pasoC('xsa', `transform:scale(1,${achate(Math.min(1, cA))})`),
     )
   }
   const posSol = `style="transform:translate(${f1(sx)}px,${f1(sy)}px)"`
@@ -576,7 +581,7 @@ export function ocaso(s: Estado, ahoraMs: number): string {
     return `<path d="${k.monticulo}" fill="#2a1418"/><use href="#t${i}" fill="url(#tr)"/><path d="${k.anillos}" stroke="#120808" stroke-opacity=".3" stroke-width="1" fill="none"/><use class="xpn" href="#t${i}" fill="#140a10" opacity="${pn}"/><g class="sw" style="transform-origin:${f1(k.cima[0])}px ${f1(k.cima[1])}px;${fase(p.dur * 2, K_VIENTO, p.d, 2)}"><g fill="url(#sd${i})"><use href="#f${i}"/><use href="#h${i}"/></g><g class="xve" opacity="${ve.toFixed(3)}"><use href="#h${i}" fill="url(#vd${i})"/></g><g class="xpn" fill="#140a10" opacity="${pn}"><use href="#f${i}"/><use href="#h${i}"/></g></g>`
   }).join('')
   const oasis = `<g transform="translate(${xy(POZO)})"><path d="${HUMEDO}" fill="#1a0b12" opacity=".55" filter="url(#fo)"/><path d="${LECHO}" fill="#3a2226" opacity=".8" filter="url(#fp)"/><path d="${GRIETAS}" stroke="#14080c" stroke-opacity=".6" stroke-width=".9" fill="none"/></g>
-<g class="xpo" style="transform-origin:${POZO[0]}px ${POZO[1]}px;transform:scale(${pz.toFixed(4)})"><g transform="translate(${xy(POZO)})"><g clip-path="url(#qa)"><path d="${AGUA}" fill="url(#ag)"/><path d="${REFLEJOS}" fill="#1a0a14" opacity=".42" filter="url(#fq)"/><g class="bri" style="${fase(6, 1, 0, 2)}"><path d="${BRILLO}" fill="#ffcf96" opacity=".8" filter="url(#fq)"/></g></g></g></g>
+<g class="xpo" style="transform-origin:${POZO[0]}px ${POZO[1]}px;transform:scale(${pz.toFixed(4)})"><g transform="translate(${xy(POZO)})"><g clip-path="url(#qa)"><path d="${AGUA}" fill="url(#ag)"/><path d="${REFLEJOS}" fill="#1a0a14" opacity=".42" filter="url(#fq)"/><g class="bri" style="${fase(6, 1, 0, 2)}"><path d="${BRILLO}" fill="#ffcf96" opacity=".55" filter="url(#fq)"/></g><path class="xpn" d="${AGUA}" fill="#140a10" opacity="${pn}"/></g></g></g>
 <use href="#jn" stroke="#7a5634"/><g class="xve" opacity="${ve.toFixed(3)}"><use href="#jn" stroke="#66703e"/></g>`
   const clawd = s.clawd ? escenaClawd(s, ahoraMs, ev, reglas) : null
   if (s.clawd && (ev === 'cometa' || ev === 'envio')) reglas.push(CSS_FIESTA)
@@ -587,7 +592,7 @@ export function ocaso(s: Estado, ahoraMs: number): string {
   const evCielo = ev === 'fugaz' ? `<g class="bv" ${ret}><g fill="none" stroke="#14050d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${aves}</g></g>` : ''
   const evSol =
     ev === 'cometa'
-      ? `<g class="xso" ${posSol}><g class="gf" ${ret}><ellipse cy="-62" rx="86" ry="30" fill="url(#gv)"/><path d="${AURA_VERDE}" fill="#3ad480" opacity=".5" filter="url(#fg)"/><path d="${DESTELLO}" fill="url(#gl)" filter="url(#fq)"/></g></g>`
+      ? `<g class="xso" ${posSol}><g class="gf" ${ret}><ellipse cy="-31" rx="50" ry="18" fill="url(#gv)"/><path d="${AURA_VERDE}" fill="#3ad480" opacity=".5" filter="url(#fg)"/><path d="${DESTELLO}" fill="url(#gl)" filter="url(#fq)"/></g></g>`
       : ev === 'compacta'
         ? `<radialGradient id="sbg"><stop offset="0" stop-color="#ffd59a" stop-opacity=".55"/><stop offset=".35" stop-color="#ffb070" stop-opacity=".22"/><stop offset="1" stop-color="#ff9a5c" stop-opacity="0"/></radialGradient><linearGradient id="wl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd8a0"/><stop offset=".45" stop-color="#ffb878" stop-opacity=".6"/><stop offset="1" stop-color="#ffb46e" stop-opacity="0"/></linearGradient><g class="xso" ${posSol}><g class="sbl" ${ret}><circle r="190" fill="url(#sbg)"/></g></g>`
         : ''
@@ -632,14 +637,14 @@ export function ocaso(s: Estado, ahoraMs: number): string {
 <radialGradient id="ga"><stop offset="0" stop-color="#ffae6a" stop-opacity=".5"/><stop offset=".5" stop-color="#f07a50" stop-opacity=".18"/><stop offset="1" stop-color="#f07a50" stop-opacity="0"/></radialGradient>
 <radialGradient id="gb"><stop offset="0" stop-color="#ff5a3a" stop-opacity=".5"/><stop offset=".5" stop-color="#c8302a" stop-opacity=".18"/><stop offset="1" stop-color="#c8302a" stop-opacity="0"/></radialGradient>
 <radialGradient id="ha"><stop offset="0" stop-color="#ffcf8a" stop-opacity=".6"/><stop offset=".35" stop-color="#ff9a5c" stop-opacity=".22"/><stop offset="1" stop-color="#ff9a5c" stop-opacity="0"/></radialGradient>
-<radialGradient id="sa" cx=".42" cy=".38" r=".7"><stop offset="0" stop-color="#fff4cc"/><stop offset=".6" stop-color="#ffd27a"/><stop offset="1" stop-color="#ffa050"/></radialGradient>
-<radialGradient id="sb" cx=".42" cy=".38" r=".7"><stop offset="0" stop-color="#ffc49a"/><stop offset=".6" stop-color="#ff7448"/><stop offset="1" stop-color="#e2402c"/></radialGradient>
+<radialGradient id="sa"><stop offset="0" stop-color="#fffef6"/><stop offset=".8" stop-color="#fff6d8"/><stop offset="1" stop-color="#ffe6aa"/></radialGradient><radialGradient id="sc"><stop offset=".3" stop-color="#ffeec4" stop-opacity=".75"/><stop offset=".42" stop-color="#ffcf8a" stop-opacity=".38"/><stop offset=".65" stop-color="#ffa868" stop-opacity=".12"/><stop offset="1" stop-color="#ff9a5c" stop-opacity="0"/></radialGradient><filter id="fsl" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="1.4"/></filter>
+<radialGradient id="sb"><stop offset="0" stop-color="#ffc894"/><stop offset=".8" stop-color="#ff9a60"/><stop offset="1" stop-color="#ff7a48"/></radialGradient><linearGradient id="sx" x1="0" y1="0" x2="0" y2="1"><stop offset=".35" stop-color="#9a1e30" stop-opacity="0"/><stop offset="1" stop-color="#9a1e30" stop-opacity=".55"/></linearGradient>
 <linearGradient id="na" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a3462" stop-opacity=".25"/><stop offset="1" stop-color="#ffa07a" stop-opacity=".8"/></linearGradient>
 <linearGradient id="nb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a1838" stop-opacity=".3"/><stop offset="1" stop-color="#d8464a" stop-opacity=".75"/></linearGradient>
 ${ESTILO.map((k, i) => `<linearGradient id="b${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${k.base[0]}"/><stop offset=".4" stop-color="${k.base[1]}"/></linearGradient><linearGradient id="l${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${k.luz}" stop-opacity=".9"/><stop offset="1" stop-color="${k.luz}" stop-opacity="0"/></linearGradient><linearGradient id="e${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${k.lee}" stop-opacity=".8"/><stop offset=".55" stop-color="${k.lee}" stop-opacity=".55"/><stop offset="1" stop-color="${k.lee}" stop-opacity="0"/></linearGradient><linearGradient id="z${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a8464c" stop-opacity="0"/><stop offset=".62" stop-color="#a8464c" stop-opacity=".32"/><stop offset="1" stop-color="#a8464c" stop-opacity="0"/></linearGradient><path id="d${i}" d="${CAMPOS[i]!.cuerpo}"/><g id="u${i}">${CAMPOS[i]!.luz}</g><clipPath id="m${i}"><use href="#d${i}"/></clipPath>`).join('')}
 <linearGradient id="pm" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffcf9a" stop-opacity=".85"/><stop offset=".55" stop-color="#f0a878" stop-opacity=".35"/><stop offset="1" stop-color="#f0a878" stop-opacity="0"/></linearGradient>
 <linearGradient id="rg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f6c08a" stop-opacity="0"/><stop offset=".4" stop-color="#f6c08a" stop-opacity=".55"/><stop offset="1" stop-color="#f6c08a" stop-opacity="0"/></linearGradient>
-<linearGradient id="ag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0985e"/><stop offset=".4" stop-color="#b44a4a"/><stop offset="1" stop-color="#3a1634"/></linearGradient><clipPath id="qa"><path d="${AGUA}"/></clipPath><filter id="fo" x="-20%" y="-60%" width="140%" height="220%"><feGaussianBlur stdDeviation="4"/></filter>
+<linearGradient id="ag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cc7c64"/><stop offset=".4" stop-color="#8e4652"/><stop offset="1" stop-color="#48223a"/></linearGradient><clipPath id="qa"><path d="${AGUA}"/></clipPath><filter id="fo" x="-20%" y="-60%" width="140%" height="220%"><feGaussianBlur stdDeviation="4"/></filter>
 <linearGradient id="tr" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8a6246"/><stop offset=".45" stop-color="#43291f"/><stop offset="1" stop-color="#1e1213"/></linearGradient>
 ${COPAS.map((k, i) => {
   const e = PALMAS[i]!.e, lado = `gradientUnits="userSpaceOnUse" x1="${f1(k.cima[0] - 70 * e)}" x2="${f1(k.cima[0] + 60 * e)}" y1="0" y2="0"`
@@ -686,7 +691,7 @@ ${ESQUINA}
 <rect width="1600" height="1000" fill="url(#ca)"/><rect class="xrj" width="1600" height="1000" fill="url(#cb)" opacity="${rj.toFixed(3)}"/>
 ${estrellas}
 <ellipse class="xor" cx="380" cy="640" rx="820" ry="250" fill="url(#ga)" opacity="${(1 - rj).toFixed(3)}"/><ellipse class="xrj" cx="380" cy="640" rx="820" ry="230" fill="url(#gb)" opacity="${rj.toFixed(3)}"/>
-<g class="xso" ${posSol}><g class="hl" style="${fase(14, 1, 0, 2)}"><circle r="210" fill="url(#ha)"/></g><circle r="56" fill="url(#sa)"/><circle class="xrj" r="56" fill="url(#sb)" opacity="${rj.toFixed(3)}"/></g>${evSol}
+<g class="xso" ${posSol}><g class="hl" style="${fase(14, 1, 0, 2)}"><circle r="170" fill="url(#ha)"/></g><g class="xsa" style="transform:scale(1,${achate(Math.min(1, c))})"><circle r="${R_SOL * 2.6}" fill="url(#sc)"/><g filter="url(#fsl)"><circle r="${R_SOL}" fill="url(#sa)"/><g class="xrj" opacity="${rj.toFixed(3)}"><circle r="${R_SOL}" fill="url(#sb)"/><circle r="${R_SOL}" fill="url(#sx)"/></g></g></g></g>${evSol}
 <g class="nd" style="${fase(160, 1, 0, 2)}" filter="url(#fn)"><g class="xor" opacity="${(1 - rj).toFixed(3)}"><use href="#nu" fill="url(#na)"/></g><g class="xrj" opacity="${rj.toFixed(3)}"><use href="#nu" fill="url(#nb)"/></g></g>
 ${evCielo}
 ${evCaravana}${capas[0]}${capas[1]}${evPolvo}${capas[2]}
