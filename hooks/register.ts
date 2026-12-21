@@ -364,7 +364,7 @@ export const register: Register = (on, options) => {
 
   on('ui.render', { component: 'SessionMode' }, async ($, e, next) => {
     if (e.surface !== 'desktop') return next(e)
-    const { Box, Button, Text } = $.ui.resolve(e)
+    const { Box, Button } = $.ui.resolve(e)
     const id = await read($, actual)
     const i = await idioma($, options.language)
     const nombre = `🎨 ${textoTema(i, id)?.nombre ?? TEXTOS[i].original.nombre}`
@@ -372,7 +372,7 @@ export const register: Register = (on, options) => {
       flexDirection: 'row',
       gap: 1,
       children: [
-        ...(e.props.modes.length > 0 ? [Text({ dimColor: true, children: [e.props.modes.join(' & ')] })] : []),
+        await next(e),
         Button({ key: 'abrir', label: nombre, plain: true, dimColor: true, onPress: () => {} }),
       ],
     })

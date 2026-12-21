@@ -74,12 +74,14 @@ function compactar(d: string) {
     const paso = cmd === 'C' ? 6 : cmd === 'Q' || cmd === 'S' ? 4 : 2
     for (let k = 0; k < v.length; k += paso) {
       const letra = cmd === 'M' && k === 0 ? (out === '' ? 'M' : 'm') : cmd === 'M' ? 'l' : cmd!.toLowerCase()
+      const rel = v.slice(k, k + paso).map((x, i) => num(x - (i % 2 ? cy : cx)))
+      if (letra !== 'm' && letra !== 'M' && rel.every(t => +t === 0)) continue
       const implicita = letra === previo || (previo === 'm' && letra === 'l')
       if (!implicita) {
         out += letra
         ultimo = ''
       }
-      v.slice(k, k + paso).forEach((x, i) => emitir(num(x - (i % 2 ? cy : cx)), !implicita && i === 0))
+      rel.forEach((t, i) => emitir(t, !implicita && i === 0))
       previo = letra
       cx = v[k + paso - 2]!
       cy = v[k + paso - 1]!
@@ -423,7 +425,7 @@ const tronco = (a: P, b: P, rr: number) => {
   const [px, py] = [(-dy / l) * rr, (dx / l) * rr]
   const corteza = `M${xy1([a[0] + px, a[1] + py])}L${xy1([b[0] + px * 0.9, b[1] + py * 0.9])}Q${xy1([b[0] + (dx / l) * rr, b[1] + (dy / l) * rr])} ${xy1([b[0] - px * 0.9, b[1] - py * 0.9])}L${xy1([a[0] - px, a[1] - py])}Z`
   const ang = (Math.atan2(dy, dx) * 180) / Math.PI
-  const corte = `<g transform="translate(${xy1(a)}) rotate(${ang.toFixed(1)})"><path d="M0 ${-rr}C${-rr * 0.55} ${-rr} ${-rr * 0.55} ${rr} 0 ${rr}C${rr * 0.3} ${rr * 0.9} ${rr * 0.3} ${-rr * 0.9} 0 ${-rr}Z" fill="#9a7650"/><path d="M0 ${-rr * 0.5}C${-rr * 0.28} ${-rr * 0.5} ${-rr * 0.28} ${rr * 0.5} 0 ${rr * 0.5}C${rr * 0.12} ${rr * 0.4} ${rr * 0.12} ${-rr * 0.4} 0 ${-rr * 0.5}Z" fill="#6f5234"/></g>`
+  const corte = `<g transform="translate(${xy1(a)}) rotate(${ang.toFixed(1)})"><path d="M0 ${-rr}C${f1(-rr * 0.55)} ${-rr} ${f1(-rr * 0.55)} ${rr} 0 ${rr}C${f1(rr * 0.3)} ${f1(rr * 0.9)} ${f1(rr * 0.3)} ${f1(-rr * 0.9)} 0 ${-rr}Z" fill="#9a7650"/><path d="M0 ${f1(-rr * 0.5)}C${f1(-rr * 0.28)} ${f1(-rr * 0.5)} ${f1(-rr * 0.28)} ${f1(rr * 0.5)} 0 ${f1(rr * 0.5)}C${f1(rr * 0.12)} ${f1(rr * 0.4)} ${f1(rr * 0.12)} ${f1(-rr * 0.4)} 0 ${f1(-rr * 0.5)}Z" fill="#6f5234"/></g>`
   return { corteza, corte, brasa: `M${xy1(lerpP(a, b, 0.62))}L${xy1(b)}` }
 }
 const TRONCOS = [tronco([-60, 4], [26, -10], 7), tronco([60, 5], [-24, -12], 7.5), tronco([-36, -14], [40, -17], 6)]
@@ -653,7 +655,7 @@ function fundido(id: string, forma: (c: number) => string, fill: string, cA: num
   return { css, html: `<g class="${id}" style="isolation:isolate" fill="${fill}">${html}</g>` }
 }
 const K_NIEVE = 16
-const VETAS = [[62, 0.5, 1.2], [80, -0.8, 0.9], [124, 0.6, 1.4], [142, -0.4, 0.8]].map(([y, cv, w]) => `M14 ${y}C70 ${y! + cv! * 3} 160 ${y! - cv! * 4} 236 ${y! + cv!}L236 ${y! + cv! + w!}C160 ${y! - cv! * 4 + w!} 70 ${y! + cv! * 3 + w!} 14 ${y! + w!}Z`).join('')
+const VETAS = [[62, 0.5, 1.2], [80, -0.8, 0.9], [124, 0.6, 1.4], [142, -0.4, 0.8]].map(([y, cv, w]) => `M14 ${y}C70 ${f1(y! + cv! * 3)} 160 ${f1(y! - cv! * 4)} 236 ${f1(y! + cv!)}L236 ${f1(y! + cv! + w!)}C160 ${f1(y! - cv! * 4 + w!)} 70 ${f1(y! + cv! * 3 + w!)} 14 ${f1(y! + w!)}Z`).join('')
 const ESQUINA = esquina('ind', 214)
 
 const U = 3.2

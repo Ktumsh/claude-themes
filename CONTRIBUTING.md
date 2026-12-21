@@ -106,6 +106,7 @@ Every signal needs its own metaphor inside the scene. Generic layers shared betw
 - Include `@media (prefers-reduced-motion:reduce){*{animation:none!important}}`. Because attributes hold the final values, the scene is still correct with animations off.
 - The SVG is under 122 000 characters in every state, extreme combinations included (the app refuses over 131 072), ideally under 60 000.
 - Random data comes from `azar(<your own seed>)` at module level, never inside the function.
+- `npm run scan` also estimates the length after the app rewrites the markup (`<rect/>` becomes `<rect></rect>`, `#f00` becomes `rgb(255, 0, 0)`) and fails at 131 072: the app leaves out a still scene over that.
 
 ### Loops, transitions, events
 
@@ -182,7 +183,7 @@ Este repositorio es un mod de Claude Code con diecisiete fondos SVG animados que
 
 - **Desarrollo:** `npm install` y luego `claude --plugin-dir <repo>`, o un junction/enlace en `~/.claude/skills/themes`. Usa `/tema <id>` para probar y `/reload-plugins` tras editar.
 - **Un tema nuevo:** `hooks/<id>.ts` con `(s: Estado, ahoraMs) => string`, registro en `hooks/temas.ts` (paleta de 4 superficies, 3 textos, acento y tinte), `horizonte` si tiene cielo (el resplandor del amanecer y del atardecer va justo después del primer `<rect>` tras `</style>`, que debe ser el cielo), textos en `hooks/textos.ts` (español e inglés) y su miniatura con `npm run miniaturas -- <id>`. Parte de `oceano.ts`.
-- **Reglas duras:** sin `@property` ni animar `--x` en `@keyframes`; sin `d: path()`, nada animado dentro de una `<mask>`, ningún `<use>` de contenido animado ni keyframes que no cambian (repintan la escena en cada cuadro: funde copias fijas con `fundidoFijo` o `fundidoPicos`); pocos inicios de animación distintos; raíz `<svg>` solo con `xmlns`, `viewBox` y `preserveAspectRatio`; CSS conservador; solo `transform` y `opacity` animados; bucles sin salto (`relojFase`, nunca `t % dur`); transiciones y eventos con los helpers de `comun.ts`; azar a nivel de módulo con `azar()`; SVG de menos de 122 000 caracteres en todo estado; `prefers-reduced-motion`.
+- **Reglas duras:** sin `@property` ni animar `--x` en `@keyframes`; sin `d: path()`, nada animado dentro de una `<mask>`, ningún `<use>` de contenido animado ni keyframes que no cambian (repintan la escena en cada cuadro: funde copias fijas con `fundidoFijo` o `fundidoPicos`); pocos inicios de animación distintos; raíz `<svg>` solo con `xmlns`, `viewBox` y `preserveAspectRatio`; CSS conservador; solo `transform` y `opacity` animados; bucles sin salto (`relojFase`, nunca `t % dur`); transiciones y eventos con los helpers de `comun.ts`; azar a nivel de módulo con `azar()`; SVG de menos de 122 000 caracteres en todo estado (131 072 tras la reescritura de la app, que `scan` estima); `prefers-reduced-motion`.
 - **Congelan la escena** y el scan los rechaza: `light-dark(`, `color-scheme`, `url(` dentro de `<style>`, `pathLength`, `<animateMotion>` e `<image>`.
 - **Clawd** es la única excepción a "sin marcas ni logos": se dibuja tal como lo dibuja Anthropic (`hooks/clawd.ts`).
 - **Reglas visuales:** nada flota, nada de patrones regulares, formas naturales, eventos con origen y destino físicos, paleta oscura, lo importante lejos del centro y del borde inferior, escena recortada por la app.

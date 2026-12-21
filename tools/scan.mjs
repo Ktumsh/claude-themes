@@ -4,6 +4,8 @@ import { escena, kit, resolverTemas, registro, T0, textos } from './lib.mjs'
 
 // The app refuses a backdrop over 131 072 characters; this keeps a margin under it.
 const MAX_CHARS = 122_000
+// Where a scene shows still, the app rewrites its markup and drops it over 131 072.
+const MAX_REWRITTEN = 131_072
 const ids = await resolverTemas(process.argv.slice(2))
 const { ESTADO_INICIAL, normalizar, siguiente, f, medio, trabajando, evento, espera, inactivo, ayudantes, salen } = await kit()
 
@@ -113,6 +115,19 @@ const CONGELAN = [
   [/<image/, '<image>'],
 ]
 
+// Estimated length after that rewrite: <rect/> becomes <rect></rect> and CSS is spelled out.
+const cssLargo = css =>
+  css
+    .replace(/#([0-9a-f]{6}|[0-9a-f]{3})\b/gi, (_, h) => `rgb(${(h.length === 3 ? [...h].map(c => c + c) : h.match(/../g)).map(x => parseInt(x, 16)).join(', ')})`)
+    .replace(/(?<![\d.])\.(?=\d)/g, '0.')
+    .replace(/\s*([:;,{}])\s*/g, (_, c) => ({ '{': ' { ', '}': '; }\n' })[c] ?? `${c} `)
+// It runs up to 1.5 % short of Chrome's own, and register.ts adds up to 1 700 (chat band, dusk tint, Clawd's phases).
+const reescrito = svg =>
+  1700 + Math.ceil(1.015 * svg
+    .replace(/<style>([\s\S]*?)<\/style>/g, (_, c) => `<style>${cssLargo(c)}</style>`)
+    .replace(/ style="([^"]*)"/g, (_, c) => ` style="${cssLargo(c)};"`)
+    .replace(/<([\w-]+)([^<>]*)\/>/g, '<$1$2></$1>').length)
+
 function revisar(svg) {
   const fallos = []
   const raiz = svg.match(/<svg\b[^>]*>/)?.[0] ?? ''
@@ -134,6 +149,7 @@ function revisar(svg) {
   if (!/viewBox="0 0 1600 1000"/.test(raiz) || !/preserveAspectRatio="xMidYMid slice"/.test(raiz) || !/xmlns="http:\/\/www\.w3\.org\/2000\/svg"/.test(raiz)) fallos.push('root <svg> needs xmlns, viewBox="0 0 1600 1000" and preserveAspectRatio="xMidYMid slice"')
   if (/NaN|undefined|Infinity/.test(svg)) fallos.push('NaN, undefined or Infinity in the output')
   if (svg.length >= MAX_CHARS) fallos.push(`${svg.length} characters (limit ${MAX_CHARS})`)
+  if (reescrito(svg) >= MAX_REWRITTEN) fallos.push(`${reescrito(svg)} characters once the app rewrites it (limit ${MAX_REWRITTEN})`)
   if (!/@media\s*\(prefers-reduced-motion:\s*reduce\)/.test(css)) fallos.push('missing prefers-reduced-motion rule')
   const xml = XMLValidator.validate(svg)
   if (xml !== true) fallos.push(`invalid XML: ${xml.err.msg} (line ${xml.err.line})`)
@@ -146,10 +162,12 @@ const resumen = []
 for (const id of ids) {
   const fn = await escena(id)
   let peor = 0
+  let peorReescrito = 0
   const vistos = new Set()
   for (const [nombre, s, dt] of estados) {
     const svg = fn(s, T0 + dt)
     peor = Math.max(peor, svg.length)
+    peorReescrito = Math.max(peorReescrito, reescrito(svg))
     total++
     for (const fallo of revisar(svg)) {
       const clave = `${id}|${fallo}`
@@ -159,7 +177,7 @@ for (const id of ids) {
       console.log(`FAIL ${id} [${nombre}]: ${fallo}`)
     }
   }
-  resumen.push(`${id.padEnd(11)} max ${String(peor).padStart(6)} chars`)
+  resumen.push(`${id.padEnd(11)} max ${String(peor).padStart(6)} chars, ${String(peorReescrito).padStart(6)} rewritten`)
 }
 
 const T = await textos()

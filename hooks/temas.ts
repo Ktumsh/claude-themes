@@ -86,14 +86,20 @@ export type Tema = {
   horizonte?: number
 }
 
+// Los de serie más claros: sobre su propio fondo no llegan a 4,5:1 en estas superficies.
+const GIT = { removed: '#ff98ac', merged: '#c5aaff', closed: '#ff9b96', conflicting: '#fba160', draft: '#b9b9b9' }
+
 const tema = (id: keyof typeof TEXTOS.en.temas, escena: Tema['escena'], p: Paleta): [string, Tema] => {
   const [s0, s1, s2, s3] = p.superficies
   const [t0, t1, t2] = p.textos
   const { theme, problems } = makeColors({
     label: TEXTOS.en.temas[id].nombre,
     only: 'dark',
-    roles: { accent: p.acento, danger: '#e07a6b', success: '#7fc29b', warning: '#e3b36a', pro: '#b49be6' },
+    roles: { accent: { seed: p.acento, fillShade: 400 }, danger: { seed: '#e07a6b', fillShade: 400 }, success: '#7fc29b', warning: '#e3b36a', pro: '#b49be6' },
+    // Cualquier otro tema de código pinta los paneles con su propio fondo en vez del de la escena.
+    codeTheme: { dark: 'claude-dark' },
     dark: {
+      git: GIT,
       gray: {
         anchors: {
           'surface-0': s0, 'surface-1': s1, 'surface-2': s2, 'surface-3': s3,
