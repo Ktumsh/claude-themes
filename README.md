@@ -78,7 +78,7 @@ At the bottom of the 🎨 panel. They apply right away and are kept across sessi
 | 🎲 on each card | In or out of Random: Random only picks the themes marked, and never the one from your previous session | All in |
 | Glass | None, Light, Normal, Strong: how much the conversation panel frosts the scene | None |
 | Chat band | None, Light, Strong: darkens the scene behind the conversation, without blurring it, so it reads better | Light |
-| Motion | On, Off: Off keeps the scene still, still reacting to your session, and turns off Ocean's pointer wake | On |
+| Motion | On, Off: Off keeps the scene still, still reacting to your session | On |
 | Events | On, Off: the end-of-turn, commit, push or PR, compaction, tool-error and test effects | On |
 | Readout | On, Off: the CONTEXT and 5H LIMIT readout | On |
 | Clawd | On, Off: Clawd and one helper per running subagent in the scene | On |
@@ -171,7 +171,7 @@ Al final del panel 🎨. Se aplican al instante y se mantienen entre sesiones.
 | 🎲 en cada tarjeta | Dentro o fuera del azar: Al azar solo elige entre los temas marcados, y nunca el de tu sesión anterior | Todos dentro |
 | Vidrio | Sin, Ligero, Normal, Fuerte: cuánto empaña la escena el panel de la conversación | Sin |
 | Banda del chat | Sin, Ligero, Fuerte: oscurece la escena detrás de la conversación, sin desenfocarla, para leer mejor | Ligero |
-| Animaciones | Sí, No: con No la escena queda quieta y Océano pierde la estela del puntero, pero la escena sigue reaccionando a tu sesión | Sí |
+| Animaciones | Sí, No: con No la escena queda quieta, pero sigue reaccionando a tu sesión | Sí |
 | Eventos | Sí, No: los efectos de fin de turno, commit, push o PR, compactación, error de herramienta y tests | Sí |
 | Indicador | Sí, No: el indicador de CONTEXTO y LÍMITE 5 H | Sí |
 | Clawd | Sí, No: Clawd y un ayudante por cada subagente en marcha | Sí |

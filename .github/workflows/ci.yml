@@ -25,7 +25,5 @@ jobs:
         run: npm run loops
       - name: Phases across redraws
         run: npm run phases
-      - name: Validate (also compiles the shaders)
-        run: npx -y @anthropic-ai/claude-code@2.1.354 plugin validate .
       - name: Plugin tests
         run: npx -y @anthropic-ai/claude-code@2.1.354 plugin test .

@@ -3,7 +3,7 @@ import type { EngineInterface, Register, ThemeResult, Timer } from 'claude-code'
 
 import type { Ajustes, Banda, Vidrio } from '../types/index.d.ts'
 import { fasesClawd } from './clawd.ts'
-import { banda, conTinte, ESTADO_INICIAL, luzDelDia, EVENTO_MS, normalizar, siguiente, unidad, type Cambios, type Evento, type Idioma } from './comun.ts'
+import { banda, conTinte, ESTADO_INICIAL, luzDelDia, EVENTO_MS, normalizar, siguiente, type Cambios, type Evento, type Idioma } from './comun.ts'
 import { MINIATURAS, TARJETAS } from './miniaturas.ts'
 import { TEMAS } from './temas.ts'
 import { ALIAS, TEXTOS, textoTema } from './textos.ts'
@@ -601,20 +601,16 @@ export const register: Register = (on, options) => {
     const tema = TEMAS[e.props.scene]
     if (e.props.plugin !== $.plugin.name || tema === undefined) return next(e)
     if (e.surface !== 'desktop' && e.surface !== 'mobile') return next(e)
-    const { Shader, Svg } = $.ui.resolve(e)
+    const { Svg } = $.ui.resolve(e)
     const i = await idioma($, options.language)
     const aj = normalizarAjustes(await read($, ajustes))
     const ahora = await $.clock.now()
     await read($, hora)
     const reglas = (aj.animaciones ? '' : '*{animation:none!important}') + (aj.indicador ? '' : '.ind{display:none}') + (aj.clawd ? fasesClawd(ahora) : '')
     const capa = e.surface === 'desktop' ? banda(tema.muestra[0], BANDAS[aj.banda]) : ''
-    const estado = await leer($)
-    const dibujo = tema.escena({ ...estado, idioma: i, clawd: aj.clawd }, ahora).replace('</style>', `${reglas}</style>`)
+    const dibujo = tema.escena({ ...(await leer($)), idioma: i, clawd: aj.clawd }, ahora).replace('</style>', `${reglas}</style>`)
     const svg = aj.hora && tema.horizonte !== undefined ? conTinte(dibujo, minutoLocal(ahora), tema.horizonte) : dibujo
     const source = capa === '' ? svg : svg.replace(/<\/svg>\s*$/, `${capa}</svg>`)
-    const fondo = Svg({ source, alt: textoTema(i, e.props.scene)?.descripcion ?? '', isInteractive: true })
-    if (e.props.scene !== 'oceano' || !aj.animaciones || typeof Shader !== 'function') return fondo
-    const luz = estado.espera ? 0 : 0.15 + 0.85 * (1 - unidad(estado.limite, 0))
-    return Shader({ module: './estela.ts', values: { nivel: unidad(estado.contexto, 3), luz }, children: fondo })
+    return Svg({ source, alt: textoTema(i, e.props.scene)?.descripcion ?? '', isInteractive: true })
   })
 }
