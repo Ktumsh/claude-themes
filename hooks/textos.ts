@@ -13,6 +13,8 @@ type Textos = {
   panel: string
   usar: string
   enUso: string
+  enAzar: string
+  fueraAzar: string
   original: Par
   sesion: (nombre: string) => string
   noExiste: (id: string) => string
@@ -34,6 +36,8 @@ export const TEXTOS: Record<Idioma, Textos> = {
     panel: 'Elige un tema',
     usar: 'Usar',
     enUso: '✓ En uso',
+    enAzar: 'En el azar',
+    fueraAzar: 'Fuera del azar',
     original: { nombre: 'Original', descripcion: 'El look propio de la app, sin fondo' },
     sesion: nombre => `Tema: ${nombre} (solo en esta sesión).`,
     noExiste: id => `No existe el tema "${id}".`,
@@ -42,7 +46,7 @@ export const TEXTOS: Record<Idioma, Textos> = {
     cerrar: 'Cerrar',
     sinDibujo: (nombre, motivo) => `${nombre}: esta ventana no dibuja fondos (${motivo}).`,
     campos: { tema: 'Tema al iniciar', vidrio: 'Vidrio', banda: 'Banda del chat', animaciones: 'Animaciones', eventos: 'Eventos', indicador: 'Indicador', clawd: 'Clawd', hora: 'Hora del día', inactivo: 'Inactivo tras' },
-    ayudas: { tema: 'Qué tema se abre en cada sesión nueva. 🎲 en cada tarjeta lo saca del azar (queda 🚫) y otro clic lo devuelve', vidrio: 'Cuánto empaña la escena el panel de la conversación', banda: 'Oscurece la escena detrás de la conversación, sin desenfocarla, para leer mejor', animaciones: 'Con No la escena queda quieta, pero sigue reaccionando', eventos: 'Efectos al terminar un turno, hacer commit, push o PR, compactar, fallar una herramienta o correr tests', indicador: 'CONTEXTO y LÍMITE 5 H en la esquina', clawd: 'El cangrejo de Claude trabaja en la escena, con un ayudante por cada subagente', hora: 'Tiñe el cielo de rosa al amanecer (05:30 a 08:00) y de naranja al atardecer (18:00 a 20:30), según la hora del equipo', inactivo: 'Minutos sin turnos para que la escena se calme y Clawd se duerma' },
+    ayudas: { tema: 'Qué tema se abre en cada sesión nueva. "En el azar", en cada tarjeta, lo saca del azar, y otro clic lo devuelve', vidrio: 'Cuánto empaña la escena el panel de la conversación', banda: 'Oscurece la escena detrás de la conversación, sin desenfocarla, para leer mejor', animaciones: 'Con No la escena queda quieta, pero sigue reaccionando', eventos: 'Efectos al terminar un turno, hacer commit, push o PR, compactar, fallar una herramienta o correr tests', indicador: 'CONTEXTO y LÍMITE 5 H en la esquina', clawd: 'El cangrejo de Claude trabaja en la escena, con un ayudante por cada subagente', hora: 'Tiñe el cielo de rosa al amanecer (05:30 a 08:00) y de naranja al atardecer (18:00 a 20:30), según la hora del equipo', inactivo: 'Minutos sin turnos para que la escena se calme y Clawd se duerma' },
     valores: { random: 'Al azar', last: 'El último', este: 'Este', fijo: 'Fijo', off: 'Sin', light: 'Ligero', normal: 'Normal', strong: 'Fuerte', si: 'Sí', no: 'No' },
     temas: {
       cordillera: { nombre: 'Cordillera', descripcion: 'La nieve baja por la cordillera con el contexto, la luna y la ventana del refugio se apagan con tu límite y suben andinistas cuando trabajas' },
@@ -71,6 +75,8 @@ export const TEXTOS: Record<Idioma, Textos> = {
     panel: 'Choose a theme',
     usar: 'Use',
     enUso: '✓ In use',
+    enAzar: 'In Random',
+    fueraAzar: 'Not in Random',
     original: { nombre: 'Original', descripcion: "The app's own look, no backdrop" },
     sesion: nombre => `Theme: ${nombre} (this session only).`,
     noExiste: id => `No such theme "${id}".`,
@@ -79,7 +85,7 @@ export const TEXTOS: Record<Idioma, Textos> = {
     cerrar: 'Close',
     sinDibujo: (nombre, motivo) => `${nombre}: this window doesn't draw backdrops (${motivo}).`,
     campos: { tema: 'Start theme', vidrio: 'Glass', banda: 'Chat band', animaciones: 'Motion', eventos: 'Events', indicador: 'Readout', clawd: 'Clawd', hora: 'Time of day', inactivo: 'Idle after' },
-    ayudas: { tema: 'Which theme opens in each new session. 🎲 on each card takes it out of Random (it shows 🚫), another click brings it back', vidrio: "How much the conversation panel frosts the scene", banda: 'Darkens the scene behind the conversation, without blurring it, so it reads better', animaciones: 'Off keeps the scene still, still reacting to your session', eventos: 'Effects on turn end, commits, pushes and PRs, compaction, tool errors and test runs', indicador: 'CONTEXT and 5H LIMIT in the corner', clawd: "Claude's crab works in the scene, with a helper for each subagent", hora: "Tints the sky pink at dawn (05:30 to 08:00) and orange at dusk (18:00 to 20:30), by your computer's clock", inactivo: 'Minutes without turns before the scene calms down and Clawd falls asleep' },
+    ayudas: { tema: 'Which theme opens in each new session. "In Random" on each card takes it out, another click brings it back', vidrio: "How much the conversation panel frosts the scene", banda: 'Darkens the scene behind the conversation, without blurring it, so it reads better', animaciones: 'Off keeps the scene still, still reacting to your session', eventos: 'Effects on turn end, commits, pushes and PRs, compaction, tool errors and test runs', indicador: 'CONTEXT and 5H LIMIT in the corner', clawd: "Claude's crab works in the scene, with a helper for each subagent", hora: "Tints the sky pink at dawn (05:30 to 08:00) and orange at dusk (18:00 to 20:30), by your computer's clock", inactivo: 'Minutes without turns before the scene calms down and Clawd falls asleep' },
     valores: { random: 'Random', last: 'Last used', este: 'This one', fijo: 'Fixed', off: 'None', light: 'Light', normal: 'Normal', strong: 'Strong', si: 'On', no: 'Off' },
     temas: {
       cordillera: { nombre: 'Mountains', descripcion: 'The snow creeps down the peaks with your context, the moon and the hut window fade with your limit and climbers head up when Claude works' },

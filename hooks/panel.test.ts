@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-test('el botón del tema abre y cierra el panel con el fondo del tema', async ($, on) => {
+test('el botón abre y cierra el selector, y Ajustes abre el panel con el fondo del tema', async ($, on) => {
   const abiertos: { id: string; backgroundColor?: string }[] = []
   on('store.get', (_, e) => ({ value: e.key === 'ajustes' ? { tema: 'oceano' } : undefined }))
   on('store.set', () => ({ value: undefined }))
@@ -18,13 +18,23 @@ test('el botón del tema abre y cierra el panel con el fondo del tema', async ($
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
 
   const modo = await $.ui.mount({ plugin: 'themes', component: 'SessionMode', requestId: 'm', surface: 'desktop', props: { modes: [] } } as never)
-  await modo.press({ key: 'abrir' })
-  expect(abiertos.map(p => p.id)).toEqual(['themes'])
-  expect(abiertos[0]?.backgroundColor).toMatch(/^#/)
-  const panel = await $.ui.mount({ plugin: 'themes', component: 'Pane', requestId: 'themes', surface: 'desktop', props: { title: '', isFocused: true, bodyColumns: 80, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} } })
-  expect((await panel.find({ key: 'fondo' }) as { props?: { backgroundColor?: string } } | undefined)?.props?.backgroundColor).toBe(abiertos[0]?.backgroundColor)
-  await panel.unmount()
+  const banda = async () => $.ui.mount({ plugin: 'themes', component: 'AbovePrompt', requestId: 'b', surface: 'desktop', props: { hasSurvey: false, isCollapsed: false, isWorking: false, maxRows: 20, bodyColumns: 80, scroll: { offset: 0, bodyRows: 20 }, view: {} } } as never)
   await modo.press({ key: 'abrir' })
   expect(abiertos).toEqual([])
+  const selector = await banda()
+  await selector.press({ key: 'sel-ajustes' })
+  await selector.unmount()
+  expect(abiertos.map(p => p.id)).toEqual(['themes-ajustes'])
+  expect(abiertos[0]?.backgroundColor).toMatch(/^#/)
+  const panel = await $.ui.mount({ plugin: 'themes', component: 'Pane', requestId: 'themes-ajustes', surface: 'desktop', props: { title: '', isFocused: true, bodyColumns: 80, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} } })
+  expect((await panel.find({ key: 'fondo' }) as { props?: { backgroundColor?: string } } | undefined)?.props?.backgroundColor).toBe(abiertos[0]?.backgroundColor)
+  await panel.press({ key: 'pes-galeria' })
+  expect(abiertos.map(p => p.id)).toEqual(['themes'])
+  await panel.unmount()
+  await modo.press({ key: 'abrir' })
+  await modo.press({ key: 'abrir' })
+  const cerrado = await banda()
+  expect(await cerrado.find({ key: 'sel-ajustes' })).toBeUndefined()
+  await cerrado.unmount()
   await modo.unmount()
 })

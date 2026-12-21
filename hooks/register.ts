@@ -10,6 +10,8 @@ import { ALIAS, TEXTOS, textoTema } from './textos.ts'
 
 const ORIGINAL = 'original'
 const PANEL = 'themes'
+// Un panel por pestaña: al cambiar el contenido de uno solo, la app devuelve el scroll a la posición anterior.
+const PANEL_AJUSTES = 'themes-ajustes'
 
 const actual = atom({ plugin: 'themes', key: 'actual' } as const, ORIGINAL)
 const sesion = atom({ plugin: 'themes', key: 'sesion' } as const, ESTADO_INICIAL)
@@ -152,8 +154,8 @@ async function notar($: EngineInterface, agentId: string | undefined) {
   await reconciliar($)
 }
 
-async function abrirPanel($: EngineInterface, i: Idioma, focus = true) {
-  const base = { id: PANEL, title: TEXTOS[i].panel, closeOnEscape: true, ...(focus ? { focus } : {}) } as const
+async function abrirPanel($: EngineInterface, i: Idioma, id = PANEL, focus = true) {
+  const base = { id, title: id === PANEL ? TEXTOS[i].panel : TEXTOS[i].ajustes, closeOnEscape: true, ...(focus ? { focus } : {}) } as const
   const fondo = TEMAS[await read($, actual)]?.panel
   if (fondo === undefined) return $.ui.open(base)
   try {
@@ -203,7 +205,7 @@ async function aplicar($: EngineInterface, id: string, i: Idioma, avisar = false
   await $.store.set(`s:${await $.session.id()}`, { tema: id, t: await $.clock.now() })
   await $.store.set('ultimo', id)
   await update($, actual, () => id)
-  if ((await $.ui.panes()).some(p => p.id === PANEL)) await abrirPanel($, i, false).catch(() => undefined)
+  for (const p of await $.ui.panes()) if (p.id === PANEL || p.id === PANEL_AJUSTES) await abrirPanel($, i, p.id, false).catch(() => undefined)
   const nombre = textoTema(i, id)?.nombre ?? TEXTOS[i].original.nombre
   return avisar && motivo !== undefined ? TEXTOS[i].sinDibujo(nombre, motivo) : TEXTOS[i].sesion(nombre)
 }
@@ -219,12 +221,21 @@ async function temaDeLaSesion($: EngineInterface): Promise<string> {
   if (TEMAS[tema] !== undefined || tema === ORIGINAL) return tema
   const elegido = config.tema === 'last' ? String((await $.store.get('ultimo')) ?? '') : config.tema
   if (TEMAS[elegido] !== undefined || elegido === ORIGINAL) return elegido
-  const ultimo = await $.store.get('ultimo')
+  return alAzar(await $.store.get('ultimo'))
+}
+
+function alAzar(ultimo: unknown): string {
   const todos = Object.keys(TEMAS)
   const permitidos = todos.filter(n => !config.excluidos.includes(n))
   const sinRepetir = permitidos.filter(n => n !== ultimo)
   const ids = sinRepetir.length > 0 ? sinRepetir : permitidos.length > 0 ? permitidos : todos
   return ids[Math.floor(Math.random() * ids.length)] ?? ORIGINAL
+}
+
+async function abrirSelector($: EngineInterface) {
+  const k = idsSelector().indexOf(await read($, actual))
+  await update($, pagina, () => Math.max(0, Math.floor(k / POR_PAGINA)))
+  await update($, eligiendo, () => true)
 }
 
 async function podar($: EngineInterface) {
@@ -353,9 +364,7 @@ export const register: Register = (on, options) => {
       const i = await idioma($, options.language)
       const arg = e.args.trim().toLowerCase().replace(/\s+/g, '-')
       if (arg === '') {
-        const k = idsSelector().indexOf(await read($, actual))
-        await update($, pagina, () => Math.max(0, Math.floor(k / POR_PAGINA)))
-        await update($, eligiendo, () => true)
+        await abrirSelector($)
         return {}
       }
       return { text: await aplicar($, ALIAS[arg] ?? arg, i, true) }
@@ -373,12 +382,13 @@ export const register: Register = (on, options) => {
       gap: 1,
       children: [
         await next(e),
-        Button({ key: 'abrir', label: nombre, plain: true, dimColor: true, onPress: () => {} }),
+        // La app fija aquí el alto del botón a una línea y descarta sus hijos.
+        Button({ key: 'abrir', label: nombre, onPress: () => {} }),
       ],
     })
   })
 
-  on('ui.render', { component: 'Pane', requestId: PANEL }, async ($, e) => {
+  for (const requestId of [PANEL, PANEL_AJUSTES]) on('ui.render', { component: 'Pane', requestId }, async ($, e) => {
     const el = $.ui.resolve(e)
     const { Box, Button, Text } = el
     const Svg = 'Svg' in el ? el.Svg : undefined
@@ -387,13 +397,19 @@ export const register: Register = (on, options) => {
     const t = TEXTOS[i]
 
     const aj = normalizarAjustes(await read($, ajustes))
+    const [oscuro, acentoTema] = TEMAS[id]?.muestra ?? ['#1d1c1a', '#d8d3ca']
+    const chip = (key: string, etiqueta: string, activo: boolean) =>
+      Button({
+        key,
+        label: activo ? `${etiqueta} ✓` : etiqueta,
+        plain: true,
+        onPress: () => {},
+        children: [Box({ borderStyle: 'round', borderColor: activo ? acentoTema : '#ffffff24', backgroundColor: activo ? acentoTema : '#ffffff12', paddingX: 'sm', paddingY: 'xs', children: [Text({ ...(activo ? { color: oscuro, weight: 'semibold' as const } : {}), children: [etiqueta] })] })],
+      })
     const tarjeta = (n: string, nombre: string, descripcion: string, acento: string) => {
       const enUso = n === id
       const miniatura = n === ORIGINAL ? MINIATURA_ORIGINAL : MINIATURAS[n]
-      const azar = TEMAS[n] === undefined ? [] : [Button({ key: `azar-${n}`, label: aj.excluidos.includes(n) ? '🚫' : '🎲', plain: true, onPress: () => {} })]
-      const accion = enUso
-        ? Text({ color: acento, children: [t.enUso] })
-        : Box({ display: 'none', hover: { display: 'flex' }, children: [Button({ key: `usar-${n}`, label: t.usar, variant: 'secondary', onPress: () => {} })] })
+      const fuera = aj.excluidos.includes(n)
       return Box({
         key: `t-${n}`,
         flexDirection: 'column',
@@ -404,19 +420,23 @@ export const register: Register = (on, options) => {
         borderColor: enUso ? acento : '#ffffff1a',
         hover: { borderColor: acento, backgroundColor: '#ffffff0a' },
         children: [
-          ...(Svg && miniatura ? [Svg({ source: miniatura, alt: descripcion })] : []),
+          Button({
+            key: `usar-${n}`,
+            label: enUso ? `${nombre} ${t.enUso}` : `${t.usar} ${nombre}`,
+            plain: true,
+            onPress: () => {},
+            children: [Box({ flexDirection: 'column', gap: 'xs', children: [...(Svg && miniatura ? [Svg({ source: miniatura, alt: descripcion })] : [])] })],
+          }),
           Box({
             flexDirection: 'row',
             justifyContent: 'space-between',
             alignItems: 'center',
-            gap: 'sm',
             minHeight: 2,
             children: [
-              Text({ weight: 'semibold', ...(enUso ? { color: acento } : {}), wrap: 'truncate-end', children: [nombre] }),
-              Box({ flexDirection: 'row', gap: 'xs', alignItems: 'center', flexShrink: 0, children: [accion, ...azar] }),
+              Text({ weight: 'semibold', ...(enUso ? { color: acento } : {}), wrap: 'truncate-end', children: [`${nombre}${enUso ? ' ✓' : ''}`] }),
+              ...(TEMAS[n] === undefined ? [] : [Button({ key: `azar-${n}`, label: fuera ? t.fueraAzar : t.enAzar, plain: true, dimColor: true, onPress: () => {} })]),
             ],
           }),
-          Text({ dimColor: true, wrap: 'wrap', children: [descripcion] }),
         ],
       })
     }
@@ -431,8 +451,7 @@ export const register: Register = (on, options) => {
       ],
     })
 
-    const opcion = (campo: Campo, valor: string | boolean | number, etiqueta: string) =>
-      Button({ key: `aj-${campo}-${valor}`, label: etiqueta, variant: aj[campo] === valor ? 'primary' : 'secondary', onPress: () => {} })
+    const opcion = (campo: Campo, valor: string | boolean | number, etiqueta: string) => chip(`aj-${campo}-${valor}`, etiqueta, aj[campo] === valor)
     const fila = (campo: Campo, botones: ReturnType<typeof opcion>[]) =>
       Box({
         key: `f-${campo}`,
@@ -457,7 +476,6 @@ export const register: Register = (on, options) => {
       gap: 'xs',
       paddingTop: 'sm',
       children: [
-        Box({ paddingX: 1, children: [Text({ weight: 'semibold', children: [t.ajustes] })] }),
         Box({
           key: 'ajustes-lista',
           flexDirection: 'column',
@@ -466,7 +484,7 @@ export const register: Register = (on, options) => {
           borderStyle: 'round',
           borderColor: '#ffffff22',
           children: [
-            fila('tema', [opcion('tema', 'random', t.valores.random), opcion('tema', 'last', t.valores.last), Button({ key: `aj-tema-${id}`, label: temaFijo, variant: fijo ? 'primary' : 'secondary', onPress: () => {} })]),
+            fila('tema', [opcion('tema', 'random', t.valores.random), opcion('tema', 'last', t.valores.last), chip(`aj-tema-${id}`, temaFijo, fijo)]),
             fila('vidrio', (['off', 'light', 'normal', 'strong'] as const).map(v => opcion('vidrio', v, t.valores[v]))),
             fila('banda', (['off', 'light', 'strong'] as const).map(v => opcion('banda', v, t.valores[v]))),
             siNo('animaciones'),
@@ -480,8 +498,10 @@ export const register: Register = (on, options) => {
       ],
     })
 
+    const enAjustes = requestId === PANEL_AJUSTES
+    const pestanas = Box({ flexDirection: 'row', gap: 'xs', children: [chip('pes-galeria', t.selector, !enAjustes), chip('pes-ajustes', t.ajustes, enAjustes)] })
     const fondo = TEMAS[id]?.panel
-    return Box({ key: 'fondo', flexDirection: 'column', gap: 'sm', minHeight: '100%', ...(fondo === undefined ? {} : { backgroundColor: fondo, padding: 'sm' }), children: [galeria, panelAjustes] })
+    return Box({ key: 'fondo', flexDirection: 'column', gap: 'sm', minHeight: '100%', ...(fondo === undefined ? {} : { backgroundColor: fondo, padding: 'sm' }), children: [pestanas, enAjustes ? panelAjustes : galeria] })
   })
 
   on('ui.press', async ($, e, next) => {
@@ -507,13 +527,24 @@ export const register: Register = (on, options) => {
       return { element: e.element }
     }
     if (e.element === 'abrir') {
-      if ((await $.ui.panes()).some(p => p.id === PANEL && p.isShown)) await $.ui.close({ id: PANEL })
-      else await abrirPanel($, await idioma($, options.language))
+      if (await read($, eligiendo)) await update($, eligiendo, () => false)
+      else await abrirSelector($)
+      return { element: e.element }
+    }
+    if (e.element === 'pes-galeria' || e.element === 'pes-ajustes') {
+      const [abre, cierra] = e.element === 'pes-ajustes' ? [PANEL_AJUSTES, PANEL] : [PANEL, PANEL_AJUSTES]
+      await abrirPanel($, await idioma($, options.language), abre)
+      await $.ui.close({ id: cierra })
+      return { element: e.element }
+    }
+    if (e.element === 'sel-azar') {
+      await aplicar($, alAzar(await read($, actual)), await idioma($, options.language), true)
+      await abrirSelector($)
       return { element: e.element }
     }
     if (e.element === 'sel-cerrar' || e.element === 'sel-ajustes') {
       await update($, eligiendo, () => false)
-      if (e.element === 'sel-ajustes') await abrirPanel($, await idioma($, options.language))
+      if (e.element === 'sel-ajustes') await abrirPanel($, await idioma($, options.language), PANEL_AJUSTES)
       return { element: e.element }
     }
     const s = /^sel-(.+)$/.exec(e.element)?.[1]
@@ -524,7 +555,6 @@ export const register: Register = (on, options) => {
     const m = /^usar-(.+)$/.exec(e.element)
     if (m?.[1] === undefined) return next(e)
     await aplicar($, m[1], await idioma($, options.language), true)
-    await $.ui.close({ id: PANEL })
     return { element: e.element }
   })
 
@@ -540,7 +570,7 @@ export const register: Register = (on, options) => {
     const paginas = Math.ceil(ids.length / POR_PAGINA)
     const p = Math.min(await read($, pagina), paginas - 1)
     const visibles = ids.slice(p * POR_PAGINA, (p + 1) * POR_PAGINA)
-    const tarjeta = (n: string, k: number) => {
+    const tarjeta = (n: string) => {
       const nombre = textoTema(i, n)?.nombre ?? n
       const enUso = n === id
       const acento = TEMAS[n]?.muestra[1] ?? '#c9c4bc'
@@ -548,22 +578,32 @@ export const register: Register = (on, options) => {
       return Box({
         key: `c-${n}`,
         flexDirection: 'column',
-        alignItems: 'flex-start',
+        width: '16%',
         gap: 'xs',
-        hover: { scope: `d-${n}` },
+        borderStyle: 'round',
+        borderColor: enUso ? acento : '#ffffff1f',
+        hover: { borderColor: acento },
+        padding: 'xs',
         children: [
-          Box({
-            borderStyle: 'round',
-            borderColor: enUso ? acento : '#ffffff1f',
-            hover: { scope: `d-${n}`, borderColor: acento },
-            children: Svg && imagen ? [Svg({ source: imagen, alt: nombre, width: 112, height: 70 })] : [],
+          Button({
+            key: `sel-${n}`,
+            label: `${nombre}${enUso ? ' ✓' : ''}`,
+            plain: true,
+            onPress: () => {},
+            children: [
+              Box({
+                flexDirection: 'column',
+                gap: 'xs',
+                children: [
+                  ...(Svg && imagen ? [Svg({ source: imagen, alt: nombre })] : []),
+                  Text({ ...(enUso ? { color: acento } : {}), wrap: 'truncate-end', children: [`${nombre}${enUso ? ' ✓' : ''}`] }),
+                ],
+              }),
+            ],
           }),
-          Button({ key: `sel-${n}`, label: `${nombre}${enUso ? ' ✓' : ''}`, hotkey: String(k + 1), plain: true, ...(enUso ? {} : { dimColor: true }), onPress: () => {} }),
         ],
       })
     }
-    const descripcion = (n: string) =>
-      Box({ key: `d-${n}`, display: 'none', width: '100%', hover: { scope: `d-${n}`, display: 'flex' }, children: [Text({ dimColor: true, wrap: 'wrap', children: [textoTema(i, n)?.descripcion ?? ''] })] })
     return Box({
       flexDirection: 'column',
       gap: 'sm',
@@ -576,12 +616,13 @@ export const register: Register = (on, options) => {
           justifyContent: 'space-between',
           alignItems: 'center',
           children: [
-            Box({ flexDirection: 'row', gap: 'sm', alignItems: 'center', children: [Text({ weight: 'semibold', children: [`/${t.comando}`] }), Text({ dimColor: true, children: [t.selector] })] }),
+            Text({ weight: 'semibold', children: [t.selector] }),
             Box({
               flexDirection: 'row',
               gap: 'xs',
               alignItems: 'center',
               children: [
+                Button({ key: 'sel-azar', label: t.valores.random, plain: true, dimColor: true, onPress: () => {} }),
                 Button({ key: 'sel-ant', label: '‹', plain: true, dimColor: true, onPress: () => {} }),
                 Text({ dimColor: true, children: [`${p + 1}/${paginas}`] }),
                 Button({ key: 'sel-sig', label: '›', plain: true, dimColor: true, onPress: () => {} }),
@@ -591,8 +632,7 @@ export const register: Register = (on, options) => {
             }),
           ],
         }),
-        Box({ flexDirection: 'row', flexWrap: 'nowrap', gap: 'sm', children: visibles.map(tarjeta) }),
-        Box({ key: 'sel-desc', width: '100%', height: 2, children: visibles.map(descripcion) }),
+        Box({ flexDirection: 'row', flexWrap: 'nowrap', gap: 'xs', children: visibles.map(tarjeta) }),
       ],
     })
   })

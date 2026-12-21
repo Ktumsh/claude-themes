@@ -24,9 +24,10 @@ test('/tema sin nombre abre el selector sobre el prompt y elegir aplica el tema'
   await $.command.run({ command: 'tema', args: '' } as never)
   const ui = await $.ui.mount({ ...BANDA, surface: 'desktop' })
   for (let k = 0; k < 3 && (await ui.find({ key: 'sel-neon' })) === undefined; k++) await ui.press({ key: 'sel-sig' })
-  expect(await ui.find({ key: 'd-neon' })).toBeDefined()
   await ui.press({ key: 'sel-neon' })
   expect(sets.at(-1)?.backdrop?.scene).toBe('neon')
+  await ui.press({ key: 'sel-azar' })
+  expect(sets.at(-1)?.backdrop?.scene).not.toBe('neon')
   await ui.press({ key: 'sel-cerrar' })
   await ui.unmount()
 
@@ -60,7 +61,7 @@ test('la banda del chat se dibuja por defecto y se apaga desde los ajustes', asy
   expect(con).not.toContain('.ind{display:none}')
   expect(await fuente(72)).not.toContain('.ind{display:none}')
 
-  const panel = await $.ui.mount({ plugin: 'themes', component: 'Pane', requestId: 'themes', surface: 'desktop', props: { title: 'Temas', isFocused: true, bodyColumns: 80, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} } })
+  const panel = await $.ui.mount({ plugin: 'themes', component: 'Pane', requestId: 'themes-ajustes', surface: 'desktop', props: { title: 'Temas', isFocused: true, bodyColumns: 80, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} } })
   await panel.press({ key: 'aj-banda-off' })
   await panel.unmount()
   expect(guardado.get('ajustes')).toMatchObject({ banda: 'off' })
