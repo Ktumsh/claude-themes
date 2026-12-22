@@ -782,7 +782,7 @@ export function volcan(s: Estado, ahoraMs: number): string {
 
   const paisaje = `<use href="#lanin" fill="#24253f"/><g clip-path="url(#laninc)"><path d="${NIEVE_LANIN}" fill="#8c8fb3" fill-opacity=".42"/><path d="${SOMBRA_LANIN}" fill="#0a0a1c" fill-opacity=".35"/></g>
 <use href="#lejana" fill="#1b1c34"/><rect x="-60" y="560" width="1720" height="160" fill="url(#bruma)"/>
-<use href="#conop" fill="url(#cono)"/><g clip-path="url(#conoc)"><path d="${NIEVE}" fill="url(#nieve)"/><path d="${ROCA}" fill="url(#cono)"/><path d="${SURCOS}" fill="#06050e" fill-opacity=".3"/><path d="${LUCES_LADERA}" fill="#e4defa" fill-opacity=".12"/><rect x="280" y="280" width="1440" height="480" fill="url(#luz)"/><rect x="1150" y="360" width="230" height="70" fill="url(#ceniza)"/>${laderas}${coladas}<path d="${LADERA_BOSQUE}" fill="#11111f"/></g>
+<use href="#conop" fill="url(#cono)"/><g clip-path="url(#conoc)"><path d="${NIEVE}" fill="url(#nieve)"/><path d="${ROCA}" fill="url(#cono)"/><path d="${SURCOS}" fill="#06050e" fill-opacity=".3"/><path d="${LUCES_LADERA}" fill="#e4defa" fill-opacity=".12"/><rect x="-80" y="280" width="1800" height="480" fill="url(#luz)"/><rect x="1150" y="360" width="230" height="70" fill="url(#ceniza)"/>${laderas}${coladas}<path d="${LADERA_BOSQUE}" fill="#11111f"/></g>
 <rect x="-60" y="610" width="1720" height="110" fill="url(#bruma2)"/>
 <use href="#colinas" fill="#0e0f1d"/><use href="#bosqued" fill="#0b0c17"/>
 <g fill="#0b0c17">${ARBOLITOS.join('')}</g>${CASAS}<path d="${POSTES}" stroke="#0a0a12" stroke-width="1"/>`

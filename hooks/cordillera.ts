@@ -114,7 +114,7 @@ const HY = 774
 const CERCANA = quebrar([[-40, 860], [60, 830], [160, 806], [260, 788], [330, 782], [420, 786], [500, 806], [600, 836], [720, 856], [860, 866], [1000, 858], [1120, 828], [1200, 798], [1260, 776], [1340, 774], [1420, 790], [1520, 808], [1640, 824]], 0.025).map((p): P => (Math.abs(p[0] - HX) < 40 ? [p[0], HY] : p))
 
 const CAPAS = [
-  { id: 0, d: `M${linea(LEJANA)}V900H-40Z`, manto: manto(MUESCAS_LEJANA, 9, 4, 26), linea: (c: number) => 462 + 140 * c, nieve: '#d3d7ea', opN: 0.8 },
+  { id: 0, d: `M${linea(LEJANA)}V900H-40Z`, manto: manto(MUESCAS_LEJANA, 9, 4, 26), linea: (c: number) => 462 + 140 * c, nieve: '#aab0dc', opN: 0.5 },
   { id: 1, d: `M${linea(MACIZO)}V900H-40Z`, manto: manto(MUESCAS_MACIZO, 10, 4, 52), linea: (c: number) => 360 + 290 * Math.pow(c, 0.9), nieve: '#dfe3f2', opN: 0.92 },
   { id: 2, d: `M${linea(CERCANA)}V1000H-40Z`, manto: manto([], 9, 1), linea: (c: number) => 700 + 300 * Math.max(0, c - 0.45), nieve: '#a9aec6', opN: 0.55 },
 ]
@@ -449,7 +449,7 @@ ${colorBaliza ? `<radialGradient id="rzg"><stop offset="0" stop-color="${colorBa
 <radialGradient id="frontal" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffd59a" stop-opacity=".75"/><stop offset="1" stop-color="#ffd59a" stop-opacity="0"/></radialGradient>
 ${Array.from({ length: nF + 1 }, (_, k) => `<mask id="fase${k}"><rect width="1600" height="1000" fill="#000"/><circle cx="1330" cy="170" r="44" fill="#fff"/><circle cx="${(1330 - 88 * (nF ? mezcla(luzA, luz, k / nF) : luz)).toFixed(1)}" cy="170" r="46" fill="#000" filter="url(#terminador)"/></mask>`).join('')}
 <radialGradient id="lunag" cx=".44" cy=".42" r=".6"><stop offset="0" stop-color="#fbf4e2"/><stop offset=".7" stop-color="#efe5ca"/><stop offset="1" stop-color="#d6c9a6"/></radialGradient>
-<filter id="suave" x="-.2" y="-.2" width="1.4" height="1.4"><feGaussianBlur stdDeviation="1.1"/></filter><filter id="terminador" x="-.2" y="-.2" width="1.4" height="1.4"><feGaussianBlur stdDeviation="1.6"/></filter>
+<filter id="fau" filterUnits="userSpaceOnUse" x="-300" y="60" width="2200" height="480"><feGaussianBlur stdDeviation="30 26"/></filter><filter id="suave" x="-.2" y="-.2" width="1.4" height="1.4"><feGaussianBlur stdDeviation="1.1"/></filter><filter id="terminador" x="-.2" y="-.2" width="1.4" height="1.4"><feGaussianBlur stdDeviation="1.6"/></filter>
 <linearGradient id="au" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5fd3b0" stop-opacity="0"/><stop offset=".5" stop-color="#5fd3b0" stop-opacity=".3"/><stop offset="1" stop-color="#8b7ae6" stop-opacity="0"/></linearGradient>
 <linearGradient id="fzg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
 <linearGradient id="madera" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6e472b"/><stop offset="1" stop-color="#4f311c"/></linearGradient>
@@ -481,7 +481,7 @@ ${ESQUINA}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 <rect width="1600" height="1000" fill="url(#cielo)"/>
-${conVelo(0, `<g class="xa" opacity="${opAurora(w1).toFixed(4)}"><g class="au" style="${fase(80, K_AURORA, 0, 2)}"><path d="M-200 300C200 200 600 360 1000 250S1600 220 1800 300L1800 380C1400 320 1000 420 600 360S0 330-200 380Z" fill="url(#au)"/></g></g>`)}
+${conVelo(0, `<g class="xa" opacity="${opAurora(w1).toFixed(4)}"><g class="au" style="${fase(80, K_AURORA, 0, 2)}"><path d="M-200 300C200 200 600 360 1000 250S1600 220 1800 300L1800 380C1400 320 1000 420 600 360S0 330-200 380Z" fill="url(#au)" filter="url(#fau)"/></g></g>`)}
 ${estrellas}${estela}
 <circle class="xh" cx="1330" cy="170" r="300" fill="url(#halo)" opacity="${(0.25 + 0.75 * luz).toFixed(4)}"/><g transform="translate(1330 170)"><circle r="44" fill="#22263b"/><g opacity=".08">${LUNA}</g></g>${nF ? `<g class="xm" style="isolation:isolate">` : ''}${Array.from({ length: nF + 1 }, (_, k) => `<g mask="url(#fase${k})"><g${nF ? ` class="xm${k}" opacity="${+(k === nF)}"` : ''} transform="translate(1330 170)">${LUNA}</g></g>`).join('')}${nF ? '</g>' : ''}
 ${lejana}<rect y="540" width="1600" height="180" fill="url(#bl)"/>

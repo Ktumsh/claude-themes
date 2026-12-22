@@ -103,15 +103,17 @@ function relieve(g: G, prof: number) {
   let tipo = 0
   let pts: [number, number, number][] = []
   const cerrar = () => {
-    if (tipo < 0 && pts.length > 3) sombras.push(compactar(`M${linea(pts.map(([x, y]) => [x, y]))}L${linea(pts.map(([x, y, d]): P => [x, y + d]).reverse())}Z`))
+    if (tipo < 0 && pts.length > 5) sombras.push(compactar(`M${linea(pts.map(([x, y]) => [x, y]))}L${linea(pts.map(([x, y, d]): P => [x, y + d]).reverse())}Z`))
     pts = []
   }
   for (let x = -40; x <= 1640; x += 22) {
     const s = (g(x + 3) - g(x - 3)) / 6
     const t = s < -0.025 ? -1 : s > 0.025 ? 1 : 0
     if (t !== tipo) {
+      if (tipo) pts.push([x, g(x) - 0.5, 0])
       cerrar()
       tipo = t
+      if (tipo) pts.push([x - 22, g(x - 22) - 0.5, 0])
     }
     if (tipo) pts.push([x, g(x) - 0.5, prof * clamp((Math.abs(s) - 0.025) / 0.28)])
   }
@@ -565,7 +567,7 @@ const GRIETAS = compactar(
     })
     .join(''),
 )
-const DERIVA_PLACA = compactar(`M-160 270L-160 168${suavizar([[-100, 156], [-30, 148], [10, 141], [60, 145], [120, 139], [180, 144], [236, 140], [280, 148], [350, 160], [420, 170]] as P[]).replace(/^M[^Q]*/, '').replace(/Z$/, '')}L420 270Z`)
+const DERIVA_PLACA = compactar(`M-160 270L-160 168${suavizar([[-100, 156], [-30, 148], [10, 141], [60, 145], [120, 139], [180, 144], [236, 140], [290, 147], [345, 162], [400, 186], [455, 218], [510, 246], [570, 270]] as P[]).replace(/^M[^Q]*/, '').replace(/Q[^Q]*Z$/, '')}L570 270Z`)
 
 // ---------- Eventos de git ----------
 
@@ -907,7 +909,7 @@ ${LENA}
     if (anima) reglas.push(paso(`bb${i}`, `transform:scaleX(${barra(antes).toFixed(3)})`))
     return `<text x="24" y="${y}" class="ie">${etiqueta}</text><text x="232" y="${y + 6}" class="iv${cruce ? ` xi${i}` : ''}">${pct(v)}</text>${cruce ? `<text x="232" y="${y + 6}" class="iv xo${i}" opacity="0">${pct(previo)}</text>` : ''}<path d="M27 ${y + 16}H229A3.5 3.5 0 0 1 229 ${y + 23}H27A3.5 3.5 0 0 1 27 ${y + 16}Z" fill="#041a22" fill-opacity=".75"/><path d="M27 ${y + 22}H229A3.5 3.5 0 0 1 229 ${y + 23}H27Z" fill="#9fe9df" fill-opacity=".22"/><g${anima ? ` class="bb${i}"` : ''} style="transform-origin:24px ${y + 19.5}px;transform:scaleX(${barra(v).toFixed(3)})"><path d="M27 ${y + 16.5}H229A3 3 0 0 1 229 ${y + 22.5}H27A3 3 0 0 1 27 ${y + 16.5}Z" fill="url(#barra)"/></g>`
   }
-  const indicador = `<g class="ind"><path d="${PLACA}" fill="#020c12" fill-opacity=".4" transform="translate(3 6)" filter="url(#bs)"/><path d="${PLACA}" fill="url(#hielo)"/><g clip-path="url(#cpP)"><circle cx="70" cy="40" r="150" fill="url(#ihalo)"/><path d="${BRILLO_PLACA}" fill="#e9fffb" fill-opacity=".28" filter="url(#bs)"/><path d="${PLACA}" fill="none" stroke="#c9fff3" stroke-opacity=".18" stroke-width="5" filter="url(#bs)"/><g fill="#eafffb" fill-opacity=".22">${BURBUJAS}</g><path d="${GRIETAS}" fill="#e6fffa" fill-opacity=".2"/></g><path d="${DERIVA_PLACA}" fill="url(#dp)" mask="url(#mD)"/><path d="${NIEVE_PLACA}" fill="url(#nt)"/>${fila(42, etq.contexto, s.contexto, s.contextoTxt, antesC, 0, mueveCi, fundeC, pasoC)}${fila(98, etq.limite, s.limite, s.limiteTxt, antesL, 1, mueveLi, fundeL, pasoL)}</g>`
+  const indicador = `<g class="ind"><path d="${PLACA}" fill="#020c12" fill-opacity=".4" transform="translate(3 6)" filter="url(#bs)"/><path d="${PLACA}" fill="url(#hielo)"/><g clip-path="url(#cpP)"><circle cx="70" cy="40" r="150" fill="url(#ihalo)"/><path d="${BRILLO_PLACA}" fill="#e9fffb" fill-opacity=".28" filter="url(#bs)"/><path d="${PLACA}" fill="none" stroke="#c9fff3" stroke-opacity=".18" stroke-width="5" filter="url(#bs)"/><g fill="#eafffb" fill-opacity=".22">${BURBUJAS}</g><path d="${GRIETAS}" fill="#e6fffa" fill-opacity=".2"/></g><path d="${DERIVA_PLACA}" fill="url(#dp)"/><path d="${NIEVE_PLACA}" fill="url(#nt)"/>${fila(42, etq.contexto, s.contexto, s.contextoTxt, antesC, 0, mueveCi, fundeC, pasoC)}${fila(98, etq.limite, s.limite, s.limiteTxt, antesL, 1, mueveLi, fundeL, pasoL)}</g>`
 
   const eventoCielo =
     ev === 'rayo'
@@ -952,7 +954,7 @@ ${tono ? `<radialGradient id="ftl"><stop offset="0" stop-color="${tono}" stop-op
 <linearGradient id="hielo" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#4f9eae" stop-opacity=".9"/><stop offset=".5" stop-color="#1c5668" stop-opacity=".93"/><stop offset="1" stop-color="#0b2f3d" stop-opacity=".96"/></linearGradient>
 <radialGradient id="ihalo"><stop offset="0" stop-color="#6ff0c4" stop-opacity=".22"/><stop offset="1" stop-color="#6ff0c4" stop-opacity="0"/></radialGradient>
 <linearGradient id="barra" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#36cfa0"/><stop offset="1" stop-color="#a6ffe0"/></linearGradient>
-<linearGradient id="dp" x1="0" y1="140" x2="0" y2="270" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#6496aa"/><stop offset="1" stop-color="#2c4e60"/></linearGradient><linearGradient id="fdH" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000"/><stop offset=".28" stop-color="#fff"/><stop offset=".62" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient><mask id="mD" maskUnits="userSpaceOnUse" x="-160" y="100" width="580" height="200"><rect x="-160" y="100" width="580" height="200" fill="url(#fdH)"/></mask>
+<linearGradient id="dp" x1="0" y1="140" x2="0" y2="270" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#6496aa"/><stop offset="1" stop-color="#2c4e60"/></linearGradient>
 <clipPath id="cpP"><path d="${PLACA}"/></clipPath>
 <filter id="bl" x="-.2" y="-.2" width="1.4" height="1.4"><feGaussianBlur stdDeviation="2 3.5"/></filter>
 <filter id="bv" filterUnits="userSpaceOnUse" x="-100" y="-60" width="1800" height="720"><feGaussianBlur stdDeviation="22"/></filter>
