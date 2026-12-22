@@ -5,6 +5,7 @@ const { r } = azar(101)
 const u = (a: number, b: number) => a + r() * (b - a)
 const ent = (a: number, b: number) => Math.floor(a + r() * (b - a + 1))
 const q = (v: number) => Math.round(v)
+const q1 = (v: number) => +v.toFixed(1)
 const clamp = (v: number) => Math.min(1, Math.max(0, v))
 
 type P = [number, number]
@@ -187,7 +188,10 @@ const mata = (n: number, id: number) => {
 const PUNTOS_MATA: [P, P[]][] = []
 type Mata = { x: number; y: number; s: number }
 const TONOS = [['#030604', '#0e1812', '#21392a'], ['#15231a', '#22392b', '#365a42'], ['#0e1a12', '#1a2c1f', '#2e4c36']]
-const usa = (k: number, x: number, y: number, sx: number, sy: number, cl = '') => `<use href="#q${k}"${cl} transform="matrix(${f2(sx / MR)} 0 0 ${f2(sy / MR)} ${q(x)} ${q(y)})"/>`
+// Matas que otras tapan por completo: no se ven, pero cuestan raster. Son números de orden; si cambia el azar hay que recalcularlos.
+const TAPADAS = new Set([0, 2, 3, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 52, 61, 69, 70, 81, 82, 86, 107, 111, 114, 118, 136, 161, 162, 167, 169, 172, 180, 187, 191, 197, 200, 201, 206])
+let nUsa = 0
+const usa = (k: number, x: number, y: number, sx: number, sy: number, cl = '') => (TAPADAS.has(nUsa++) ? '' : `<use href="#q${k}"${cl} transform="matrix(${f2(sx / MR)} 0 0 ${f2(sy / MR)} ${q(x)} ${q(y)})"/>`)
 const claro = (x: number, y: number, sx: number, sy: number) => {
   const [a, d] = [+f2(sx / MR), +f2(sy / MR)]
   const [o, rs] = PUNTOS_MATA[3]!
@@ -351,7 +355,7 @@ const RAYOS = HACES.map(({ a, w, o }) => {
 
 const ESTRELLAS = Array.from({ length: 6 * 8 }, () => { const rr = u(0.5, 1.5); return { x: q(u(0, 1600)), y: q(u(0, 430)), r: rr.toFixed(1) } })
 const enCaja = (e: { x: number; y: number }) => e.x > 760 && e.x < 1260 && e.y > 20 && e.y < 220
-const circulos = (l: typeof ESTRELLAS) => l.map(e => `<circle cx="${e.x}" cy="${e.y}" r="${e.r}"/>`).join('')
+const circulos = (l: typeof ESTRELLAS) => `<path d="${l.map(e => `M${q1(e.x - +e.r)} ${e.y}a${e.r} ${e.r} 0 1 0 ${2 * +e.r} 0a${e.r} ${e.r} 0 1 0-${2 * +e.r} 0`).join('')}"/>`
 const ESTRELLAS_SVG = `<g fill="#fff" fill-opacity=".6">${circulos(ESTRELLAS.filter(e => !enCaja(e)))}</g><g class="e" style="__F__">${circulos(ESTRELLAS.filter(enCaja))}</g>`
 
 const fronda = (L: number, w: number, arco: number) => {
@@ -366,16 +370,22 @@ const fronda = (L: number, w: number, arco: number) => {
     izq.push([cx - nx * wv * (i % 2 ? 0.5 : 1), cy - ny * wv * (i % 2 ? 0.5 : 1)])
     der.push([cx + nx * wv * (i % 2 ? 1 : 0.5), cy + ny * wv * (i % 2 ? 1 : 0.5)])
   }
-  return poli(orienta([...izq, ...der.reverse()], true))
+  return orienta([...izq, ...der.reverse()], true)
 }
-const FRONDAS = [fronda(100, 11, 0.35), fronda(110, 10, 0.55), fronda(90, 12, 0.2)].map((d, i) => `<path id="h${i}" d="${d}"/>`).join('')
-const helecho = (x: number, y: number, s: number, c1: string, c2: string, g = u) => {
+const HOJAS_H = [fronda(100, 11, 0.35), fronda(110, 10, 0.55), fronda(90, 12, 0.2)]
+const FRONDAS = HOJAS_H.map((p, i) => `<path id="h${i}" d="${poli(p)}"/>`).join('')
+// `unido` junta las hojas en dos trazos: cada elemento dibujado cuesta raster en cada cuadro.
+const helecho = (x: number, y: number, s: number, c1: string, c2: string, g = u, unido = true) => {
   const m = Math.floor(g(6, 9))
-  return `<ellipse cx="${q(x)}" cy="${q(y + 3)}" rx="${q(70 * s)}" ry="${q(13 * s)}" fill="url(#cs)"/><g fill="${c1}">` + Array.from({ length: m }, (_, i) => {
+  const capas = ['', '']
+  const hojas = Array.from({ length: m }, (_, i) => {
     const a = -78 + (156 * i) / (m - 1) + g(-6, 6) + w3(-10, 10)
     const sc = s * g(0.7, 1.15) * (1.15 - 0.35 * Math.cos((a * Math.PI) / 180))
-    return `<use href="#h${i % 3}"${i % 2 ? ` fill="${c2}"` : ''} transform="translate(${q(x)} ${q(y)}) rotate(${q(a)}) scale(${((a < 0 ? -1 : 1) * sc).toFixed(2)} ${(s * g(0.8, 1.1)).toFixed(2)})"/>`
-  }).join('') + '</g>'
+    const [sx, sy, rad] = [(a < 0 ? -1 : 1) * sc, s * g(0.8, 1.1), (q(a) * Math.PI) / 180]
+    if (unido) capas[i % 2] += poli(orienta(HOJAS_H[i % 3]!.map(([px, py]): P => [q(x) + px * sx * Math.cos(rad) - py * sy * Math.sin(rad), q(y) + px * sx * Math.sin(rad) + py * sy * Math.cos(rad)]), true))
+    return `<use href="#h${i % 3}"${i % 2 ? ` fill="${c2}"` : ''} transform="translate(${q(x)} ${q(y)}) rotate(${q(a)}) scale(${sx.toFixed(2)} ${sy.toFixed(2)})"/>`
+  }).join('')
+  return `<ellipse cx="${q(x)}" cy="${q(y + 3)}" rx="${q(70 * s)}" ry="${q(13 * s)}" fill="url(#cs)"/>` + (unido ? `<path d="${capas[0]}" fill="${c1}"/><path d="${capas[1]}" fill="${c2}"/>` : `<g fill="${c1}">${hojas}</g>`)
 }
 const HELECHOS = [[90, 905, 0.9], [225, 884, 0.75], [345, 926, 0.7], [1215, 926, 0.8], [1250, 874, 0.65], [1490, 972, 0.95], [1580, 930, 0.8]]
   .map(([x, y, s], i) => helecho(x!, y!, s!, '#0d1c12', i % 2 ? '#183223' : '#142a1b'))
@@ -384,7 +394,7 @@ const HELECHOS = [[90, 905, 0.9], [225, 884, 0.75], [345, 926, 0.7], [1215, 926,
 for (let i = 0; i < 528; i++) r() // conserva la secuencia de azar(101) que consumía el arbusto anterior
 const ARB_B = G1.y(330)
 const ARBUSTO = copaHojas(([[-120, 4, 30], [-84, -16, 40], [-34, -38, 50], [20, -50, 48], [70, -30, 44], [112, -8, 34], [148, 8, 24], [-6, -6, 46], [46, 2, 40], [-150, 12, 20], [-60, 6, 38]] as number[][]).map(([dx, dy, k]) => ({ x: 330 + dx! + v(-6, 6), y: ARB_B + dy! + v(-4, 4), s: k! })), 2, [330, ARB_B + 20], '#0b150f', 3, 4)
-const ARB_PIE = ([[196, 0.5], [262, 0.62], [344, 0.55], [420, 0.6], [470, 0.42]] as number[][]).map(([x, k]) => helecho(x!, G1.y(x!) + 4, k!, '#0d1a12', '#1a2e21', v)).join('') + [176, 228, 300, 382, 446, 486].map(x => `<use href="#gr" transform="translate(${x} ${q(G1.y(x) + 6)}) scale(${f2(v(0.7, 1.2) * (r2() < 0.5 ? -1 : 1))} ${f2(v(0.8, 1.3))})"/>`).join('')
+const ARB_PIE = ([[196, 0.5], [262, 0.62], [344, 0.55], [420, 0.6], [470, 0.42]] as number[][]).map(([x, k]) => helecho(x!, G1.y(x!) + 4, k!, '#0d1a12', '#1a2e21', v, false)).join('') + [176, 228, 300, 382, 446, 486].map(x => `<use href="#gr" transform="translate(${x} ${q(G1.y(x) + 6)}) scale(${f2(v(0.7, 1.2) * (r2() < 0.5 ? -1 : 1))} ${f2(v(0.8, 1.3))})"/>`).join('')
 const libre = (x: number, y: number) => !(x > 400 && x < 1200 && y > 850) && !(x < 340 && y > 800) && !enSendero(x, y, 30) && !(x > 1440 && y > 840)
 const SUELO = (() => {
   let g = ''
@@ -396,7 +406,16 @@ const SUELO = (() => {
   }
   return g
 })()
-const HOJAS = [0, 1].map(k => `<g id="lv${k}">` + Array.from({ length: 6 }, () => `<use href="#hj" fill="${['#2a3b24', '#3b4428', '#22352a', '#4a4630'][Math.floor(r2() * 4)]}" transform="translate(${q(v(-34, 34))} ${q(v(-5, 5))}) scale(.42 .2) rotate(${q(v(0, 360))})"/>`).join('') + '</g>').join('')
+const HOJAS = [0, 1].map(k => {
+  const d: Record<string, string> = {}
+  for (let i = 0; i < 6; i++) {
+    const c = ['#2a3b24', '#3b4428', '#22352a', '#4a4630'][Math.floor(r2() * 4)]!
+    const [x, y, a] = [q(v(-34, 34)), q(v(-5, 5)), (q(v(0, 360)) * Math.PI) / 180]
+    const p = (px: number, py: number) => `${q1(x + 0.42 * (px * Math.cos(a) - py * Math.sin(a)))} ${q1(y + 0.2 * (px * Math.sin(a) + py * Math.cos(a)))}`
+    d[c] = (d[c] ?? '') + `M${x} ${y}Q${p(-6, -12)} ${p(0, -26)}Q${p(6, -12)} ${x} ${y}Z`
+  }
+  return `<g id="lv${k}">${Object.entries(d).map(([c, z]) => `<path d="${z}" fill="${c}"/>`).join('')}</g>`
+}).join('')
 const CHARCOS = HACES.filter(h => h.o > 0.6).map(({ a, w }) => {
   let t = 300
   while (LUNA.y + Math.sin(a) * t < G1.y(LUNA.x + Math.cos(a) * t) + 12) t += 4
@@ -406,7 +425,7 @@ const CHARCOS = HACES.filter(h => h.o > 0.6).map(({ a, w }) => {
     return `<path d="${lisa(Array.from({ length: 9 }, (_, j) => { const b = (j / 9) * 6.283, f = w3(0.75, 1.15); return [cx + Math.cos(b) * rx * f, cy + Math.sin(b) * rx * 0.17 * f] as P }))}"/>`
   }).join('')
 }).join('')
-const MONTE = `<path id="gr" d="M0 0Q-4-12-10-20Q-2-11 0 0Q0-14 1-26Q4-12 3 0Q7-12 13-18Q7-8 6 0Z" fill="#1f3d25"/><path id="hj" d="M0 0Q-6-12 0-26Q6-12 0 0Z"/><g id="mm0"><path d="M-60 3Q-56-4-48-6Q-44-12-34-9Q-28-15-18-11Q-10-17 0-12Q8-16 16-11Q26-14 32-8Q42-8 46-3Q56-2 60 3Q0 8-60 3Z" fill="#16301b"/><path d="M-44-5Q-30-12-14-10Q0-14 14-9Q28-9 40-3Q10-8-44-5Z" fill="#2f5a2f" opacity=".6"/></g><g id="mm1"><path d="M-36 3Q-32-4-24-6Q-18-12-8-9Q0-14 8-8Q18-11 24-5Q32-4 36 3Q0 7-36 3Z" fill="#16301b"/><path d="M-24-4Q-10-10 4-8Q16-8 26-3Q4-6-24-4Z" fill="#2f5a2f" opacity=".6"/></g>`
+const MONTE = `<path id="gr" d="M0 0Q-4-12-10-20Q-2-11 0 0Q0-14 1-26Q4-12 3 0Q7-12 13-18Q7-8 6 0Z" fill="#1f3d25"/><g id="mm0"><path d="M-60 3Q-56-4-48-6Q-44-12-34-9Q-28-15-18-11Q-10-17 0-12Q8-16 16-11Q26-14 32-8Q42-8 46-3Q56-2 60 3Q0 8-60 3Z" fill="#16301b"/><path d="M-44-5Q-30-12-14-10Q0-14 14-9Q28-9 40-3Q10-8-44-5Z" fill="#2f5a2f" opacity=".6"/></g><g id="mm1"><path d="M-36 3Q-32-4-24-6Q-18-12-8-9Q0-14 8-8Q18-11 24-5Q32-4 36 3Q0 7-36 3Z" fill="#16301b"/><path d="M-24-4Q-10-10 4-8Q16-8 26-3Q4-6-24-4Z" fill="#2f5a2f" opacity=".6"/></g>`
 const MONTES = ([[560, 988, 0.8], [640, 994, 0.55], [1110, 960, 0.7], [1195, 968, 0.5], [430, 838, 0.6], [1450, 966, 1], [1545, 982, 0.8], [250, 950, 0.8], [190, 985, 0.6]] as number[][]).map(([x, y, k], i) => `<use href="#mm${i % 2}" transform="translate(${x} ${y}) scale(${((i % 3 ? 1 : -1) * k!).toFixed(2)} ${(k! * 0.8).toFixed(2)})"/>`).join('')
 
 const PLANT = [
