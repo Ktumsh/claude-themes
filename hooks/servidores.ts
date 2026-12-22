@@ -1,4 +1,4 @@
-import { azar, enCurso, esquina, etiquetas, eventoVigente, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, unidad, unionItems, enTarea, type Estado } from './comun.ts'
+import { AMBAR, azar, enCurso, enTarea, esquina, etiquetas, eventoVigente, luzEspera, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, unidad, unionItems, type Estado } from './comun.ts'
 import { CHISPAS_K, CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, CSS_TROPIEZO, DEFS_FIESTA, DEFS_SUENO, enFase, escala as escalaK, faseAlParar, figura, paseo, recorrido, retrasoTarea, sombra, sprite, type P, zetas } from './clawd.ts'
 
 const { r } = azar(5309)
@@ -616,6 +616,7 @@ export function servidores(s: Estado, ahoraMs: number): string {
   const terminal = prueba
     ? `<g class="ts" style="animation-delay:${retraso(0.15)}"><ellipse cx="1348" cy="566" rx="86" ry="66" fill="url(#tsg)"/><rect x="1313" y="533" width="70" height="54" rx="1.5" fill="${prueba.c}" fill-opacity=".14"/><rect x="1315" y="572" width="66" height="13" rx="1" fill="${prueba.c}"/><path d="${prueba.marca}" fill="none" stroke="#06120c" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></g>`
     : ''
+  const llamada = luzEspera(s, ahoraMs, reglas, 'translate(1348 560)', 112, `<rect x="-35" y="-27" width="70" height="54" rx="1.5" fill="#3a1f04" fill-opacity=".85"/><rect x="-35" y="-27" width="70" height="54" rx="1.5" fill="${AMBAR}" fill-opacity=".16"/><path d="M-26-19l8 7.5l-8 7.5M-13-3.5h15" fill="none" stroke="${AMBAR}" stroke-width="3.4"/>`)
   let evento = ''
   if (ev === 'fugaz') evento = `<g class="fz" style="animation-delay:${retraso(0.1)}"><circle r="30" fill="url(#pulso)"/><circle r="3.6" fill="#fffbe8"/></g>`
   else if (ev === 'cometa')
@@ -790,7 +791,7 @@ ${velo('M0 0h1600v1000H0z')}
 ${LUZ_FIJA}${lamparas}
 <g transform="${RS}">${leds}${tapa}${PUERTA_SVG}${velo(PUERTA_D)}</g>
 <g transform="${CARRO_M}">${PANTALLA}<g class="xm" opacity="${opMon(w1)}"><ellipse cx="1348" cy="562" rx="76" ry="60" fill="url(#verde)"/><ellipse cx="1340" cy="610" rx="56" ry="12" fill="url(#verde)"/></g>
-${calma(0, `<g clip-path="url(#txt)"><g transform="translate(1317 536)"><g class="tx" style="${fase(72, 6)}">${TEXTO}</g></g></g>`)}<path d="M1317 582h2v2.2h-2z" fill="#86ffb5"/><path class="cu" style="animation-delay:${enFase(ahoraMs, 1.1)}" d="M1321 581.6h3.2v3h-3.2z" fill="#86ffb5"/>${terminal}</g>
+${calma(0, `<g clip-path="url(#txt)"><g transform="translate(1317 536)"><g class="tx" style="${fase(72, 6)}">${TEXTO}</g></g></g>`)}<path d="M1317 582h2v2.2h-2z" fill="#86ffb5"/><path class="cu" style="animation-delay:${enFase(ahoraMs, 1.1)}" d="M1321 581.6h3.2v3h-3.2z" fill="#86ffb5"/>${terminal}${llamada}</g>
 ${clawd}${evento}
 ${indicador}
 </svg>`

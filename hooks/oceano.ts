@@ -1,5 +1,5 @@
 import { CHISPAS_K, CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, DEFS_FIESTA, DEFS_SUENO, escala, faseAlParar, paseo, recorrido, retrasoTarea, sprite, zetas } from './clawd.ts'
-import { azar, enCurso, enTarea, esquina, etiquetas, eventoVigente, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, fundidoFijo, transcurrido, unidad, unionItems, type Estado } from './comun.ts'
+import { AMBAR, azar, enCurso, enTarea, esquina, etiquetas, eventoVigente, fundidoFijo, luzEspera, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, transcurrido, unidad, unionItems, type Estado } from './comun.ts'
 
 const { r, n } = azar(23)
 
@@ -577,6 +577,7 @@ export function oceano(s: Estado, ahoraMs: number): string {
   const sector = ev === 'aprueba' || ev === 'reprueba' ? SECTOR[ev] : null
   if (sector) reglas.push(CSS_SECTOR)
   const destello = sector ? `<g class="sc" ${ret}><circle cx="${FX}" cy="${LY}" r="74" fill="url(#sector)"/><path d="M${FX - 7} ${TT - 2}V${TT - 20}H${FX + 7}V${TT - 2}Z" fill="${sector}"/></g>` : ''
+  const llamada = luzEspera(s, ahoraMs, reglas, `translate(${FX} ${LY})`, 125, `<path d="M-7 9V-9H7V9Z" fill="${AMBAR}"/><path d="M-2.4 9V-9H2.4V9Z" fill="#fff0cc"/>`)
   const lucesFaro = `<circle cx="${FX}" cy="${LY}" r="60" fill="url(#halo)"/>${LINTERNA}<path d="M1372 ${FY - 11}h7v6h-7Z" fill="#ffd27a"/><circle cx="1375.5" cy="${FY - 8}" r="14" fill="url(#ventana)"/>`
   const haz = extras
     ? `<g class="xt" opacity="${w1}"><g class="hz" style="transform-origin:${FX}px ${LYR}px;${fase(14, K_TRABAJO, 0, 2)}"><g filter="url(#haz)"><path d="${HAZ(1, 1150)}" fill="url(#hazg)" fill-opacity=".55"/><path d="${HAZ(0.4, 1150)}" fill="url(#hazg)" fill-opacity=".7"/></g></g><circle class="de" cx="${FX}" cy="${LYR}" r="120" fill="url(#halo)" style="${fase(14, K_TRABAJO)}"/></g>`
@@ -673,7 +674,7 @@ ${ESQUINA}
 ${lejanos}${conVelo(plancton)}
 <use href="#roca1" fill="url(#roca)"/>${mojado}<g clip-path="url(#croca)"><path d="${LUZ_ROCA}" fill="#a9bde0" fill-opacity=".1"/><path d="${BRILLO_ROCA}" fill="#c4d2ee" fill-opacity=".12"/><path d="${CIMA}" fill="#b6c6e6" fill-opacity=".16"/>${CARAS_ROCA.map(c => `<path d="${c.d}" fill="${c.fill}" fill-opacity="${c.op}"/>`).join('')}<rect x="1180" y="300" width="500" height="720" fill="url(#sombraRoca)"/>
 <g class="xw" ${posAgua}><g class="ol" style="${fase(11, K_TRABAJO)}">${olaFija(700, 'fill="url(#velo)"')}${olaFija(undefined, 'fill="#8fd2f0" fill-opacity=".3"')}</g></g></g>
-${haz}<g transform="matrix(${ESC} 0 0 ${ESC} ${f1(FX * (1 - ESC))} ${f1(FY * (1 - ESC))})">${FARO}${CUPULA}${CASA}${lucesFaro}${destello}</g>
+${haz}<g transform="matrix(${ESC} 0 0 ${ESC} ${f1(FX * (1 - ESC))} ${f1(FY * (1 - ESC))})">${FARO}${CUPULA}${CASA}${lucesFaro}${destello}${llamada}</g>
 <g class="xw" ${posAgua}>${boya}</g>
 ${cercanos}
 <path d="${ARENA}" fill="url(#arena)"/><path d="${ONDULAS}" fill="#3f7690" fill-opacity=".1"/>

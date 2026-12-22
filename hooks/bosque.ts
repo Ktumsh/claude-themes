@@ -1,5 +1,5 @@
 import { CHISPAS_K, CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, CSS_TROPIEZO, DEFS_FIESTA, DEFS_SUENO, enFase, escala, faseAlParar, figura, GLOBO, paseo, recorrido, retrasoTarea, sombra, sprite, zetas } from './clawd.ts'
-import { azar, enCurso, enTarea, esquina, etiquetas, eventoVigente, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, transcurrido, unidad, unionItems, type Estado, discoLunar } from './comun.ts'
+import { AMBAR, azar, discoLunar, enCurso, enTarea, esquina, etiquetas, eventoVigente, luzEspera, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, transcurrido, unidad, unionItems, type Estado } from './comun.ts'
 
 const { r } = azar(101)
 const u = (a: number, b: number) => a + r() * (b - a)
@@ -555,6 +555,8 @@ ${valor(84, s.contexto, s.contextoTxt, 0, cr.c)}${valor(214, s.limite, s.limiteT
 </g>`
 }
 
+// Farol de campamento en el claro, con la base en el origen.
+const FAROL = `<ellipse rx="11" ry="2" fill="#050a07" fill-opacity=".6"/><path d="M-5.6-4H5.6V0H-5.6ZM-4.6-18H4.6L3-21.6H-3ZM-4.4-18h1.1v14h-1.1ZM3.3-18h1.1v14h-1.1Z" fill="#0a120d"/><path d="M-4-21Q-4-28.5 0-28.5T4-21" fill="none" stroke="#0a120d" stroke-width="1.1"/><path d="M-3.3-18H3.3V-4H-3.3Z" fill="#39503f" fill-opacity=".7"/>`
 const CAM: P = [301, 652]
 const CAMARA = '<path d="M-18-5.2Q0-3.7 17.8-5.2v2.2Q0-1.5-18-3Z" fill="#141a12"/><path d="M6.7-4.3Q12.5-4.7 17.8-5.2v2.2Q12.5-2.5 6.7-2.2Z" fill="#33402c" fill-opacity=".6"/><rect x="-7.6" y="-7.4" width="12.6" height="18" rx="2.6" fill="#000" fill-opacity=".45"/><rect x="-6" y="-9" width="12" height="18" rx="2.6" fill="url(#tcg)"/><path d="M-6.6-9.6h13.2l-.6 2.2H-6Z" fill="#1b2117"/><rect x="-3.6" y="-6.6" width="7.2" height="2.2" rx=".6" fill="#0b0e0a"/><circle cy="-.8" r="2.7" fill="#070908"/><circle cx=".9" cy="-1.7" r=".8" fill="#a8c2b0" fill-opacity=".45"/><rect x="-4.2" y="4.8" width="8.4" height="2.4" rx="1.2" fill="#323c2e" fill-opacity=".8"/><circle cx="3.6" cy="2.2" r=".9" fill="#0d110c"/>'
 const MURCIELAGO = `<path d="M0 -4C9-22 28-28 50-22C62-18 66-10 66-8C60-8 58-4 56 2C50-6 44-2 40 8C34 0 28 4 24 14C18 6 12 8 8 16Z"/>`
@@ -815,6 +817,8 @@ export function bosque(s: Estado, ahoraMs: number): string {
   if (ev === 'reprueba') reglas.push('.tz{opacity:0;animation:tz 2.6s ease-in-out 1 both}@keyframes tz{0%{opacity:0}6%{opacity:1}13%{opacity:.15}20%{opacity:1}27%{opacity:.15}34%{opacity:1}41%{opacity:.15}48%,66%{opacity:1}100%{opacity:0}}')
   const camara = `<g transform="translate(${CAM[0]} ${CAM[1]}) scale(1.2)">${CAMARA}${piloto ? `<g class="tz" style="${ret}"><circle cx="3.6" cy="2.2" r="26" fill="url(#tzg)"/><circle cx="3.6" cy="2.2" r="1.1" fill="${piloto}"/></g>` : ''}</g>`
 
+  const farol = `<g transform="translate(1276 791)">${FAROL}${luzEspera(s, ahoraMs, reglas, 'translate(0-11)', 115, `<ellipse cy="10" rx="110" ry="13" fill="url(#leg)"/><path d="M-3.3-6h6.6v12h-6.6Z" fill="${AMBAR}"/><path d="M-1.4-3h2.8v7h-2.8Z" fill="#fff0cc"/>`)}</g>`
+
   const opRay = opRayos(c).toFixed(3)
   if (ev === 'envio') reglas.push(CIERVO_CSS)
   if (ev === 'compacta') reglas.push(NIEBLA_CSS)
@@ -883,7 +887,7 @@ ${sube(cb(2))}
 ${MONTES}${SUELO}
 ${sube(cb(3))}
 <g class="xr" opacity="${opRay}"><g filter="url(#rb)"><g fill="url(#rg)">${RAYOS}</g></g><g fill="url(#po)">${CHARCOS}</g></g>
-${PIEDRAS}${HELECHOS}${SOTO_A}${clawd ? SOTO_B0 + clawd + venado : venado + SOTO_B0}${SOTO_B}${DOSEL}${NEAR}
+${PIEDRAS}${HELECHOS}${SOTO_A}${clawd ? SOTO_B0 + clawd + venado : venado + SOTO_B0}${SOTO_B}${farol}${DOSEL}${NEAR}
 ${conVelo(luciernagas + extras)}
 ${evento}
 ${piedraInd(s, { c: fundeC, l: fundeL })}

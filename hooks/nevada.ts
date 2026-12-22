@@ -1,5 +1,5 @@
 import { CHISPAS_K, CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, CSS_TROPIEZO, DEFS_FIESTA, DEFS_SUENO, enFase, escala, faseAlParar, figura, GLOBO, paseo, recorrido, retrasoTarea, sombra, sprite, zetas } from './clawd.ts'
-import { azar, ease, enCurso, enTarea, esquina, etiquetas, eventoVigente, mezcla, muestreada, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, tiempoDe, TRANS_MS, transcurrido, unidad, unionItems, type Estado, discoLunar } from './comun.ts'
+import { AMBAR, azar, discoLunar, ease, enCurso, enTarea, esquina, etiquetas, eventoVigente, luzEspera, mezcla, muestreada, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, tiempoDe, TRANS_MS, transcurrido, unidad, unionItems, type Estado } from './comun.ts'
 
 const { r, n } = azar(97)
 
@@ -971,6 +971,7 @@ export function nevada(s: Estado, ahoraMs: number): string {
   if (ev === 'reprueba') reglas.push('.lz{opacity:0;animation:lz 2.4s ease-in-out 1 both}@keyframes lz{0%{opacity:0}8%,18%{opacity:1}28%{opacity:.08}40%,52%{opacity:1}74%,100%{opacity:0}}')
   const farol = `<path d="M244 57h20v1.8h-20ZM244 71l15-12.4 1.2 1.2-15 12.5ZM262 58.8h1v2.6h-1ZM257 67c.6-3 10.4-3 11 0Z" fill="#17110c"/><path d="M258.6 66Q262.5 57.6 266.4 66" stroke="#17110c" stroke-width=".8" fill="none"/><path d="M258.4 65c1.4-2.2 6.8-2.2 8.2 0c-1.6.7-6.6.7-8.2 0Z" fill="#e2eaf8"/><rect x="258" y="67" width="9" height="11.6" rx="2" fill="#1b2232"/><path d="M259.2 68.4h1.2v8.8h-1.2Z" fill="#8fa3c8" fill-opacity=".3"/>` +
     (colorFarol ? `<g class="lz" style="animation-delay:${retraso()}"><circle cx="262.5" cy="73" r="50" fill="url(#lzg)"/><rect x="258" y="67" width="9" height="11.6" rx="2" fill="url(#lzn)"/></g><defs><radialGradient id="lzg"><stop offset="0" stop-color="${colorFarol}" stop-opacity=".7"/><stop offset=".25" stop-color="${colorFarol}" stop-opacity=".24"/><stop offset="1" stop-color="${colorFarol}" stop-opacity="0"/></radialGradient><radialGradient id="lzn" cy=".55"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="${colorFarol}"/><stop offset="1" stop-color="${colorFarol}" stop-opacity=".8"/></radialGradient></defs>` : '') +
+    luzEspera(s, ahoraMs, reglas, 'translate(262.5 73)', 140, `<rect x="-4.5" y="-6" width="9" height="11.6" rx="2" fill="${AMBAR}"/><rect x="-2" y="-3" width="4" height="7" rx="2" fill="#fff0cc"/>`) +
     `<path d="M260.2 67v11.6M264.8 67v11.6M258 72.8h9" stroke="#17110c" stroke-width=".7"/><path d="M256.8 78.4h11.4v2.2h-11.4Z" fill="#17110c"/>`
   const fila =(y: number, etiqueta: string, v: number | null, previo: number | null, i: number, cruce: boolean) =>
     `<text x="26" y="${y + 31}" class="et">${etiqueta}</text><text x="226" y="${y + 36}" class="va${cruce ? ` xi${i}` : ''}">${pct(v)}</text>${cruce ? `<text x="226" y="${y + 36}" class="va xo${i}" opacity="0">${pct(previo)}</text>` : ''}`

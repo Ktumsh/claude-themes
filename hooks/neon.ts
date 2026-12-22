@@ -1,5 +1,5 @@
 import { CHISPAS_K, CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, DEFS_FIESTA, DEFS_SUENO, enFase, escala, faseAlParar, figura, GLOBO, paseo, recorrido, retrasoTarea, sombra, sprite, zetas } from './clawd.ts'
-import { azar, enCurso, enTarea, esquina, etiquetas, eventoVigente, mezcla, msTrabajados, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, transcurrido, unidad, unionItems, type Estado } from './comun.ts'
+import { AMBAR, azar, enCurso, enTarea, esquina, etiquetas, eventoVigente, luzEspera, mezcla, msTrabajados, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, transcurrido, unidad, unionItems, type Estado } from './comun.ts'
 
 const SUELO = 885
 const AGUA = 897
@@ -778,6 +778,9 @@ ${tubo('lb', 34, 103, etq.limite, '#35e4ff', '#d6fbff')}${valor(109, s.limite, s
   const senal = foco
     ? `${SENAL}<g class="sg" ${ret}><circle cx="${SX}" cy="${foco.y}" r="34" fill="url(#sgl)"/><ellipse cx="${SX}" cy="549" rx="22" ry="3" fill="url(#sgl)"/><circle cx="${SX}" cy="${foco.y}" r="2.6" fill="${foco.c}"/><circle cx="${SX - 0.5}" cy="${foco.y - 0.4}" r="1.1" fill="#fff" fill-opacity=".75"/></g>`
     : SENAL
+  const llamada = s.clawd
+    ? luzEspera(s, ahoraMs, reglas, 'translate(1314 733)', 120, `<ellipse cy="33" rx="96" ry="7" fill="url(#leg)"/><path d="M-14-25h28v50h-28Z" fill="${AMBAR}" fill-opacity=".9"/><path d="M-8-2.5h4v4h-4ZM-2-2.5h4v4h-4ZM4-2.5h4v4h-4Z" fill="#2a1206"/>`)
+    : luzEspera(s, ahoraMs, reglas, `translate(${SX} 517.5)`, 95, `<circle r="2.6" fill="${AMBAR}"/><circle r="1.1" fill="#fff0cc"/>`)
   const rayo = ev === 'rayo' ? `<g class="bo" ${ret}>${RAYO}</g>` : ''
   const nubeLuz = ev === 'rayo' ? `<ellipse class="cf" ${ret} cx="1236" cy="80" rx="320" ry="130" fill="url(#hrayo)"/>` : ''
   const capa2 = apaga(ventanas(2))
@@ -874,7 +877,7 @@ ${RIEL}${senal}${apaga(ANDEN)}${tren}
 <path d="M-10 ${SUELO}H1610V${AGUA}H-10Z" fill="#0d0718"/><path d="M-10 ${SUELO}H1610v2.5H-10Z" fill="#251738"/><rect y="${AGUA}" width="1600" height="${1000 - AGUA}" fill="url(#agua)"/>
 <g class="sh" style="${fase(7, 1, 0, 2)}">${apaga(`${tenue(reflejoCarteles)}${REFLEJO_FAROLES}<g fill="none">${reflejosV}</g>`)}${HOYUELOS}${s.clawd ? REFLEJO_PASARELA : ''}</g>
 ${PILARES}${ESPUMA}${CALZADA}${trafico}${BARRERA}${POSTES}${apaga(LUCES_FAROL)}
-${pasarela}
+${pasarela}${llamada}
 ${conVelo(1, capaLluvia(1) + capaLluvia(2) + (extras ? conFundido(capaLluvia(3)) : ''))}
 ${destello}${indicador}
 </svg>`

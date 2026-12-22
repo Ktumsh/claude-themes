@@ -1,5 +1,5 @@
 import { CHISPAS_K, CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_RESPIRA, CSS_SUENO, DEFS_FIESTA, DEFS_SUENO, enFase, escala, faseAlParar, figura, GLOBO, paseo, recorrido, retrasoTarea, sombra, sprite, VELOCIDAD, zetas } from './clawd.ts'
-import { azar, enCurso, enTarea, esquina, etiquetas, eventoVigente, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, transcurrido, unidad, unionItems, type Estado } from './comun.ts'
+import { AMBAR, azar, enCurso, enTarea, esquina, etiquetas, eventoVigente, luzEspera, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, transcurrido, unidad, unionItems, type Estado } from './comun.ts'
 
 const { r } = azar(6113)
 const u = (a: number, b: number) => a + r() * (b - a)
@@ -666,6 +666,7 @@ ${fila(8, etq.contexto, s.contexto, s.contextoTxt, 0, fundeC, '#eef1ff')}${fila(
       ? `<defs><radialGradient id="bqG"><stop offset="0" stop-color="${tono}" stop-opacity=".8"/><stop offset=".12" stop-color="${tono}" stop-opacity=".42"/><stop offset=".4" stop-color="${tono}" stop-opacity=".1"/><stop offset="1" stop-color="${tono}" stop-opacity="0"/></radialGradient><radialGradient id="bqR"><stop offset="0" stop-color="${tono}" stop-opacity=".5"/><stop offset="1" stop-color="${tono}" stop-opacity="0"/></radialGradient></defs>` +
         `<g class="bq" ${ret}><ellipse cy="22" rx="3.4" ry="22" fill="url(#bqR)" opacity=".85"/><path filter="url(#sv)" d="M-3 6h6.4v1.1h-6.4ZM-4.2 11h7.6v1h-7.6ZM-1.8 16.2h4.6v.9h-4.6ZM-3.6 22h6.2v.9h-6.2ZM-1.6 28.4h3.8v.8h-3.8ZM-2.6 35h4.4v.7h-4.4Z" fill="${tono}" opacity=".45"/><ellipse cy="1" rx="22" ry="3" fill="url(#bqR)"/><circle cy="-20" r="34" fill="url(#bqG)"/><path d="M-1.5-21.6h3v3h-3Z" fill="${tono}"/></g>`
       : '') +
+    luzEspera(s, ahoraMs, reglas, 'translate(0 -20)', 95, `<ellipse cy="46" rx="5" ry="30" fill="url(#leg)"/><ellipse cy="21" rx="34" ry="4" fill="url(#leg)"/><path d="M-1.7-1.8h3.4v3.4h-3.4Z" fill="${AMBAR}"/><path d="M-.8-1h1.6v1.8h-1.6Z" fill="#fff0cc"/>`) +
     '</g>'
   const tinte = ev === 'rayo' ? `<rect class="lt" ${ret} y="${H}" width="1600" height="${1000 - H}" fill="url(#rojo)"/>` : ''
   const clawd = s.clawd ? escenaClawd(s, ahoraMs, ev, reglas) : ''

@@ -1,5 +1,5 @@
 import { CHISPAS_K, CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, DEFS_FIESTA, DEFS_SUENO, enFase, escala, faseAlParar, figura, GLOBO, paseo, recorrido, retrasoTarea, sombra, sprite, zetas } from './clawd.ts'
-import { azar, enCurso, enTarea, esquina, etiquetas, eventoVigente, mezcla, muestreada, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, fundidoFijo, transcurrido, unidad, type Estado } from './comun.ts'
+import { azar, enCurso, enTarea, esquina, etiquetas, eventoVigente, fundidoFijo, luzEspera, mezcla, muestreada, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, transcurrido, unidad, type Estado } from './comun.ts'
 
 const { r, n } = azar(4021)
 const q = Math.round
@@ -930,6 +930,7 @@ export function tormenta(s: Estado, ahoraMs: number): string {
   const foco = prueba
     ? `<g ${en(GRANERO)}><g class="tz" ${ret}><g clip-path="url(#tzc)"><ellipse cy="-9" rx="17" ry="13" fill="url(#tzw)"/></g><circle cy="-21" r="26" fill="url(#tzg)" opacity=".55"/><path d="M-3-21.2c.4-1.8 1.6-2.6 3-2.6s2.6.8 3 2.6ZM-.4-23.6v-3.6h.8v3.6Z" fill="#0b1019"/><path d="M-1.8-21.2h3.6c-.3 1-1 1.5-1.8 1.5s-1.5-.5-1.8-1.5Z" fill="${prueba.c}"/><path d="M-.8-21.2h1.6c-.2.5-.4.7-.8.7s-.6-.2-.8-.7Z" fill="#fff"/></g></g>`
     : ''
+  const llamada = luzEspera(s, ahoraMs, reglas, `translate(${GRANERO[0]} ${GRANERO[1] - 21})`, 88, `<ellipse cy="22" rx="70" ry="8" fill="url(#leg)"/><path d="M-3-.2c.4-1.8 1.6-2.6 3-2.6s2.6.8 3 2.6ZM-.4-2.6v-3.6h.8v3.6Z" fill="#0b1019"/><path d="M-2-.2h4c-.3 1.4-1 2-2 2s-1.7-.6-2-2Z" fill="#fff0cc"/>`)
   const charcoFoco = prueba ? `<g ${en(GRANERO)}><g class="tz" ${ret}><ellipse cy="3" rx="22" ry="5" fill="url(#tzg)" opacity=".45"/></g></g>` : ''
 
   const fundeC = enCurso(s.contextoMs, ahoraMs, TEXTO_MS) && pct(s.contexto) !== pct(s.contextoTxt)
@@ -982,7 +983,7 @@ ${capaLejana}
 ${atras}${puertas}${frente}
 ${granja}${foco}
 <use href="#cerros" fill="url(#cerro)"/><path d="${CERROS}V760H-60Z" fill="url(#bruma)"/>
-${impacto}${charcoFoco}
+${impacto}${charcoFoco}${llamada}
 <use href="#lomas" fill="url(#suelo)"/>
 <g fill="#121a27" fill-opacity=".55" filter="url(#suave)">${LOMAS_SUELO.map(d => `<path d="${d}"/>`).join('')}</g>
 ${claroSuelo}

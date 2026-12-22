@@ -1,5 +1,5 @@
 import { CHISPAS_K, CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, DEFS_FIESTA, DEFS_SUENO, enFase, escala, faseAlParar, figura, paseo, recorrido, retrasoTarea, sprite, zetas } from './clawd.ts'
-import { azar, enCurso, enTarea, esquina, etiquetas, eventoVigente, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, transcurrido, unidad, unionItems, type Estado } from './comun.ts'
+import { AMBAR, azar, enCurso, enTarea, esquina, etiquetas, eventoVigente, luzEspera, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, transcurrido, unidad, unionItems, type Estado } from './comun.ts'
 
 const { r, n } = azar(83)
 
@@ -674,6 +674,8 @@ export function galaxia(s: Estado, ahoraMs: number): string {
     ? `<g transform="translate(${NAVE[0] + BALIZA[0]} ${NAVE[1] + BALIZA[1]})"><g class="bz" ${ret}><circle r="26" fill="url(#bzg)"/><circle r="2.7" fill="${colorBaliza}"/><circle cx="-.6" cy="-.6" r=".8" fill="#fff" fill-opacity=".8"/></g></g>`
     : ''
 
+  const llamada = luzEspera(s, ahoraMs, reglas, `translate(${NAVE[0] + BALIZA[0]} ${NAVE[1] + BALIZA[1]})`, 130, `<circle r="2.9" fill="${AMBAR}"/><circle r="1.3" fill="#fff0cc"/>`)
+
   // La nave deriva: sube y baja y se mece en ciclos que no coinciden, para que el vaivén nunca se repita igual.
   reglas.push(`.fl{animation:fl 1s ease-in-out infinite alternate}@keyframes fl{from{transform:translate(-2px,5px)}to{transform:translate(2px,-5px)}}.fr{transform-origin:${NAVE[0]}px ${NAVE[1]}px;animation:fr 1s ease-in-out infinite alternate}@keyframes fr{from{transform:rotate(-1.6deg)}to{transform:rotate(1.6deg)}}`)
   const titilan = TITILAN.map(t => `<g class="tw" style="${fase(t.dur, K_ESTRELLAS, t.d0, 2)}">${t.d}</g>`).join('')
@@ -759,7 +761,7 @@ ${LEJANAS}
 ${conVelo(1, nebulosa)}
 ${galaxiaSvg}
 ${conVelo(0, `<g fill="none" stroke-linecap="round">${titilan}</g>`)}${BRILLANTES}
-${evento}<g class="fl" style="${fase(23, 1, 0, 2)}"><g class="fr" style="${fase(31, 1, 7, 2)}">${MODULO}${baliza}${clawd}</g></g>
+${evento}<g class="fl" style="${fase(23, 1, 0, 2)}"><g class="fr" style="${fase(31, 1, 7, 2)}">${MODULO}${baliza}${llamada}${clawd}</g></g>
 ${panel}
 </svg>`
 }

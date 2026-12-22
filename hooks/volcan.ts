@@ -1,5 +1,5 @@
 import { CHISPAS_K, CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, CSS_TROPIEZO, DEFS_FIESTA, DEFS_SUENO, enFase, escala, faseAlParar, figura, GLOBO, paseo, recorrido, retrasoTarea, sombra, sprite, zetas } from './clawd.ts'
-import { azar, ease, enCurso, enTarea, esquina, etiquetas, EVENTO_MS, eventoVigente, mezcla, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, TRANS_MS, unidad, unionItems, type Estado } from './comun.ts'
+import { AMBAR, azar, ease, enCurso, enTarea, esquina, etiquetas, EVENTO_MS, eventoVigente, luzEspera, mezcla, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, TRANS_MS, unidad, unionItems, type Estado } from './comun.ts'
 
 const { r, n } = azar(41)
 
@@ -787,6 +787,8 @@ export function volcan(s: Estado, ahoraMs: number): string {
 <use href="#colinas" fill="#0e0f1d"/><use href="#bosqued" fill="#0b0c17"/>
 <g fill="#0b0c17">${ARBOLITOS.join('')}</g>${CASAS}<path d="${POSTES}" stroke="#0a0a12" stroke-width="1"/>`
 
+  // El campanario del pueblo grande.
+  const llamada = luzEspera(s, ahoraMs, reglas, 'translate(1326 697)', 125, `<ellipse cy="52" rx="9" ry="40" fill="url(#leg)"/><path d="M-2-4h4v7h-4Z" fill="${AMBAR}"/><path d="M-1-2.6h2v4.4h-2Z" fill="#fff0cc"/>`)
   const clawd = s.clawd ? escenaClawd(s, ahoraMs, ev, reglas) : ''
   if (s.clawd && (ev === 'cometa' || ev === 'envio')) reglas.push(CSS_FIESTA)
   if (s.clawd && ev === 'rayo') reglas.push(CSS_TROPIEZO)
@@ -849,7 +851,7 @@ ${trabajo(`<g class="xh" opacity="${opHalo(c).toFixed(4)}"><ellipse cx="${CX}" c
 ${penacho}${halo}${fondo}
 <g${rayo ? ` class="tb" ${ret}` : ''}>${paisaje}<g fill="url(#ventana)"${rayo ? ` class="pc" ${ret}` : ''}>${luces}</g></g>${vahos.join('')}
 <g clip-path="url(#lagoc)"><rect x="-60" y="${ORILLA - 10}" width="1720" height="${1010 - ORILLA}" fill="url(#agua)"/><g transform="matrix(1 0 0 -1 0 ${2 * ORILLA})" opacity=".8"><use href="#lanin" fill="#191a30"/><use href="#lejana" fill="#121326"/><use href="#conop" fill="#14131f"/><use href="#colinas" fill="#09091a"/><use href="#bosqued" fill="#08081a"/></g><rect x="-60" y="${ORILLA - 10}" width="1720" height="${1010 - ORILLA}" fill="url(#velo)"/>${reflejoLago}<g fill="url(#reflejo)">${rayo ? `<g class="pc" ${ret}>${lucesAgua}</g>` : lucesAgua}</g><g fill="#05050c" fill-opacity=".35">${ONDAS}</g></g>
-${clawd}<path d="${ORILLA_CERCA_I}" fill="#040409"/><path d="${JUNCOS}" fill="none" stroke="#040409" stroke-width="1.6" stroke-linecap="round"/><path d="${ORILLA_CERCA_D}" fill="#040409"/><path d="${ARBOLES_D}" fill="#040409"/>
+${llamada}${clawd}<path d="${ORILLA_CERCA_I}" fill="#040409"/><path d="${JUNCOS}" fill="none" stroke="#040409" stroke-width="1.6" stroke-linecap="round"/><path d="${ORILLA_CERCA_D}" fill="#040409"/><path d="${ARBOLES_D}" fill="#040409"/>
 ${veloAhora === 1 && veloAntes === 1 ? brasas : `<g class="xw" opacity="${veloAhora}">${brasas}</g>`}
 ${evento}
 ${indicador}

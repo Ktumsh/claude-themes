@@ -1,4 +1,4 @@
-import { azar, enCurso, esquina, etiquetas, eventoVigente, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, unidad, unionItems, enTarea, type Estado } from './comun.ts'
+import { AMBAR, azar, enCurso, enTarea, esquina, etiquetas, eventoVigente, luzEspera, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, unidad, unionItems, type Estado } from './comun.ts'
 import { CHISPAS_K, CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, CSS_TROPIEZO, DEFS_FIESTA, DEFS_SUENO, enFase, escala as escalaK, faseAlParar, figura, paseo, recorrido, retrasoTarea, sombra, sprite, zetas } from './clawd.ts'
 
 const { r } = azar(8231)
@@ -686,6 +686,7 @@ export function acuarela(s: Estado, ahoraMs: number): string {
   const puerto = colorPuerto
     ? `<defs><radialGradient id="tzg"><stop offset="0" stop-color="${colorPuerto}" stop-opacity=".7"/><stop offset=".3" stop-color="${colorPuerto}" stop-opacity=".2"/><stop offset="1" stop-color="${colorPuerto}" stop-opacity="0"/></radialGradient></defs><g class="tz" style="${ret()}"><circle cx="1284.6" cy="559.6" r="26" fill="url(#tzg)"/><ellipse cx="1286" cy="662" rx="8" ry="26" fill="url(#tzg)" opacity=".7"/>${estela(1285, 646, 30, 0.9, 1284).replace(/#ffc878|#ffb870/g, colorPuerto)}<path d="M1283.4 558h2.4v3.2h-2.4Z" fill="${colorPuerto}"/></g>`
     : ''
+  const llamada = luzEspera(s, ahoraMs, reglas, 'translate(245 258)', 135, `<path d="M-10-12h20v30h-20Z" fill="${AMBAR}" fill-opacity=".45"/><path d="M0-9Q4-3 3 1A3 3 0 0 1-3 1Q-4-3 0-9Z" fill="#fff0cc"/>`)
   const velero = ev === 'envio' ? `<g class="vb" style="${ret()}"><g class="vo" style="${ret()}">${VELERO}${estela(3, 13, 16, 0.7, 7)}</g></g>` : ''
   const pinzas = [240, 352].map(x => `<path d="M${x - 9} 301H${x + 9}L${x + 7} 314H${x - 7}Z" fill="#17181d"/><path d="M${x - 6} 301L${x - 4} 290H${x + 4}L${x + 6} 301" fill="none" stroke="#9ca1ae" stroke-width="1.4"/><path d="M${x - 7} 303H${x + 7}" stroke="#3a3c46" stroke-width="1"/>`).join('')
   const bandeja = `<path d="M186 600H406L416 612H176Z" fill="#5a4231"/><path d="M176 612H416V621H176Z" fill="#3a2a1d"/><path d="M176 612H416" stroke="#7a5c43" stroke-opacity=".5" stroke-width="1"/>`
@@ -810,7 +811,7 @@ ${calma(0, `<g class="xb" opacity="${brillo(n)}">${BRILLOS_CALIDOS.map(b => `<pa
 ${ventanas}${estela(1285, 646, 30, 0.9, 1284)}${MUELLE}<path d="${BOTES_D}" fill="#16142a"/><path d="${BOTES_INT}" fill="#3e3350"/><path class="xv" d="${MUELLE_SIL}${BOTES_D}" fill="#04060f" fill-opacity=".5" opacity="${n.toFixed(4)}"/><use href="#vg" transform="translate(1283.4 558) scale(.8)"/>${puerto}${cielo}${reflejoFuegos}${velero}
 <g${cls('fy')}><g class="jn" style="${fase(9, 1, 0, 2)}"><path d="${JUNCOS.atras}" fill="#191b33"/><path d="${JUNCOS.tallos}" fill="#100f1c"/><path d="${JUNCOS.cabezas}" fill="#2a1d22"/><path d="${JUNCOS.frente}" fill="#0a0b16"/></g></g>
 <g class="xt" opacity="${w1}"><ellipse cx="310" cy="845" rx="230" ry="70" fill="url(#lg)"/></g>
-${patas}${mastil}${tablero}<path d="M210 312H390V582H210Z" fill="#000" fill-opacity=".22" filter="url(#fpa)"/>${hoja}${arranque}${pinzas}${bandeja}${paleta}${frasco}${clawd}${goteo}${salpicon}${farol}${polillas}
+${patas}${mastil}${tablero}<path d="M210 312H390V582H210Z" fill="#000" fill-opacity=".22" filter="url(#fpa)"/>${hoja}${arranque}${pinzas}${bandeja}${paleta}${frasco}${clawd}${goteo}${salpicon}${farol}${llamada}${polillas}
 ${indicador}
 </svg>`
 }

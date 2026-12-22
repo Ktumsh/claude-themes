@@ -1,5 +1,5 @@
 import { CHISPAS_K, CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, DEFS_FIESTA, DEFS_SUENO, enFase, escala, faseAlParar, figura, GLOBO, paseo, recorrido, retrasoTarea, sombra, sprite, VELOCIDAD, zetas } from './clawd.ts'
-import { azar, enCurso, enTarea, esquina, etiquetas, eventoVigente, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, transcurrido, unidad, unionItems, type Estado } from './comun.ts'
+import { AMBAR, azar, enCurso, enTarea, esquina, etiquetas, eventoVigente, luzEspera, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, transcurrido, unidad, unionItems, type Estado } from './comun.ts'
 
 const { r, n } = azar(7331)
 
@@ -678,6 +678,7 @@ ${filaInd(60, '<path d="M20 64C25 70 26 74 20 79C14 74 15 70 20 64ZM20 72C22 75 
   const senal = ev === 'aprueba' ? '#7dffb0' : ev === 'reprueba' ? '#ff5a48' : null
   if (senal) reglas.push(ev === 'aprueba' ? CSS_APRUEBA : CSS_REPRUEBA)
   const mastil = senal ? `<g class="${ev === 'aprueba' ? 'ta' : 'tr'}" ${ret}><circle cx="350" cy="559" r="46" fill="url(#mastil)"/><circle cx="350" cy="559" r="2.3" fill="${senal}"/></g>` : ''
+  const llamada = luzEspera(s, ahoraMs, reglas, 'translate(350 559)', 105, `<ellipse cy="98" rx="8" ry="44" fill="url(#leg)"/><circle r="2.8" fill="${AMBAR}"/><circle r="1.3" fill="#fff0cc"/>`)
   const barco = ev === 'envio' ? `<g transform="translate(1196 722)"><g class="bv" ${ret}><g class="bk" ${ret}>${BARCO.replace('RET', retraso())}</g></g></g>` : ''
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice"><defs>${s.clawd ? CLAWD_DEFS + DEF_LATA + (s.inactivo ? DEFS_SUENO : '') + (ev === 'cometa' || ev === 'envio' ? DEFS_FIESTA : '') : ''}
@@ -753,7 +754,7 @@ ${ESQUINA}
 <path d="M30 568C60 557 92 552 122 554C150 548 172 542 198 546C224 548 244 558 266 568Z" fill="#0d1c2b"/>
 ${conVelo(0, `<g class="xbo" opacity="${brilloHaz(fuel).toFixed(4)}"><g class="xbr" style="transform-origin:${L[0]}px ${L[1]}px;transform:${alcance(fuel)}"><g class="hz" style="${haz}"><g filter="url(#suave)">${HAZ('url(#luz)')}</g>${ev === 'rayo' ? `<g class="rl" ${ret}>${HAZ('url(#roja)')}</g>` : ''}</g></g></g>`)}
 ${fila(0)}${fila(1)}${fila(2)}${fila(3)}
-<g class="bt" style="${fase(7, K_MAR, 0, 2)}"><path d="M302 608L372 606C368 612 364 618 356 621H312C306 617 304 612 302 608Z" fill="#0a121a"/><path d="M322 608V594H344V608Z" fill="#1a2530"/><path d="M326 598H332V603H326Z" fill="#ffd27e"/><path d="M350 606V560M350 568L372 604" stroke="#141d26" stroke-width="1.6"/><circle${ev === 'cometa' ? ` class="bl" ${ret}` : ''} cx="350" cy="559" r="9" fill="url(#halo)" opacity=".35"/><circle cx="350" cy="559" r="1.8" fill="#ffe8b0"/>${mastil}</g>
+<g class="bt" style="${fase(7, K_MAR, 0, 2)}"><path d="M302 608L372 606C368 612 364 618 356 621H312C306 617 304 612 302 608Z" fill="#0a121a"/><path d="M322 608V594H344V608Z" fill="#1a2530"/><path d="M326 598H332V603H326Z" fill="#ffd27e"/><path d="M350 606V560M350 568L372 604" stroke="#141d26" stroke-width="1.6"/><circle${ev === 'cometa' ? ` class="bl" ${ret}` : ''} cx="350" cy="559" r="9" fill="url(#halo)" opacity=".35"/><circle cx="350" cy="559" r="1.8" fill="#ffe8b0"/>${mastil}${llamada}</g>
 ${ev === 'cometa' ? bengala : ''}${fila(4)}${fila(5)}${fila(6)}${ev === 'cometa' ? reflejoB : ''}
 ${conVelo(0, `<g class="xbo" opacity="${brilloHaz(fuel).toFixed(4)}"><g class="hz" style="${haz}"><path d="${ESTELA.mancha}" fill="url(#estela)" filter="url(#suave)"/><path d="${ESTELA.vetas[0]}" fill="#ffe2a8" fill-opacity=".12"/><path d="${ESTELA.vetas[1]}" fill="#ffe8b8" fill-opacity=".26"/></g></g>`)}
 ${ROCA}${ESCALERA}${TORRE}

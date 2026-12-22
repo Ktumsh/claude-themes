@@ -1,5 +1,5 @@
 import { CHISPAS_K, CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, DEFS_FIESTA, DEFS_SUENO, enFase, escala, faseAlParar, figura, recorrido, retrasoTarea, sombra, sprite, VELOCIDAD, zetas } from './clawd.ts'
-import { azar, enCurso, enTarea, esquina, etiquetas, eventoVigente, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, transcurrido, unidad, unionItems, type Estado } from './comun.ts'
+import { azar, enCurso, enTarea, esquina, etiquetas, eventoVigente, luzEspera, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, transcurrido, unidad, unionItems, type Estado } from './comun.ts'
 
 const { r, n } = azar(83)
 
@@ -253,7 +253,7 @@ function contorno(alto: number, frente: number, seg: [number, number], hinchado:
   }
   return `${d}Z`
 }
-const FAROL = xy([1404, CAMPOS[2]!.H(1404) + 6])
+const FAROL = xy([1384, CAMPOS[2]!.H(1384) + 6])
 const HABOOB = {
   fondo: contorno(440, 70, [70, 180], [0.55, 0.75]),
   cuerpo: contorno(390, 0, [40, 150], [0.52, 0.72]),
@@ -611,7 +611,7 @@ export function ocaso(s: Estado, ahoraMs: number): string {
   // Tests: el farol del pozo se enciende en verde si pasan o parpadea en rojo si fallan.
   const luzFarol = ev === 'aprueba' ? '#7dffb0' : ev === 'reprueba' ? '#ff5a48' : null
   if (luzFarol) reglas.push(`.fz{opacity:0;animation:fz 2.6s ease-in-out 1 both}@keyframes fz{${ev === 'aprueba' ? '0%,100%{opacity:0}30%,58%{opacity:1}' : '0%,100%{opacity:0}8%,18%,38%,48%,68%,76%{opacity:1}28%,58%{opacity:.12}'}}`)
-  const farol = `<g transform="translate(${FAROL})">${luzFarol ? `<radialGradient id="fzg"><stop offset="0" stop-color="${luzFarol}" stop-opacity=".9"/><stop offset=".2" stop-color="${luzFarol}" stop-opacity=".22"/><stop offset="1" stop-color="${luzFarol}" stop-opacity="0"/></radialGradient><g class="fz" ${ret} fill="url(#fzg)"><ellipse cx="7" cy="1" rx="30" ry="4.5"/><circle cx="9.4" cy="-23.8" r="34"/></g>` : ''}<path d="M-1.5 2-1-31h2l.5 33ZM-1-30.6q6-2.2 10.6-.4v1.2q-4.6-1.4-10.6.6ZM9-30h.8v3H9ZM7.2-27h4.4l-.8-1.4H8ZM7.4-26.8h4v6h-4ZM7-21h4.8v1.3H7Z" fill="#211016"/><path d="M8.1-26h2.6v4.4H8.1Z" fill="#46262a"/>${luzFarol ? `<path class="fz" ${ret} d="M8.1-26h2.6v4.4H8.1Z" fill="${luzFarol}"/>` : ''}</g>`
+  const farol = `<g transform="translate(${FAROL})">${luzFarol ? `<radialGradient id="fzg"><stop offset="0" stop-color="${luzFarol}" stop-opacity=".9"/><stop offset=".2" stop-color="${luzFarol}" stop-opacity=".22"/><stop offset="1" stop-color="${luzFarol}" stop-opacity="0"/></radialGradient><g class="fz" ${ret} fill="url(#fzg)"><ellipse cx="7" cy="1" rx="30" ry="4.5"/><circle cx="9.4" cy="-23.8" r="34"/></g>` : ''}<path d="M-1.5 2-1-31h2l.5 33ZM-1-30.6q6-2.2 10.6-.4v1.2q-4.6-1.4-10.6.6ZM9-30h.8v3H9ZM7.2-27h4.4l-.8-1.4H8ZM7.4-26.8h4v6h-4ZM7-21h4.8v1.3H7Z" fill="#211016"/><path d="M8.1-26h2.6v4.4H8.1Z" fill="#46262a"/>${luzFarol ? `<path class="fz" ${ret} d="M8.1-26h2.6v4.4H8.1Z" fill="${luzFarol}"/>` : ''}${luzEspera(s, ahoraMs, reglas, 'translate(9.4-23.8)', 125, `<ellipse cy="25" rx="110" ry="12" fill="url(#leg)"/><path d="M-1.3-2.2h2.6v4.4h-2.6Z" fill="#fff0cc"/>`)}</g>`
   const evTinte = ev === 'rayo' ? `<rect class="ht" ${ret} x="640" width="960" height="1000" fill="url(#ht)"/>` : ''
 
   const fundeC = enCurso(s.contextoMs, ahoraMs, TEXTO_MS) && pct(s.contexto) !== pct(s.contextoTxt)

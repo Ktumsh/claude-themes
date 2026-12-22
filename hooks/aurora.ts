@@ -1,5 +1,5 @@
 import { CHISPAS_K, CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, CSS_TROPIEZO, DEFS_FIESTA, DEFS_SUENO, enFase, escala, faseAlParar, figura, paseo, recorrido, retrasoTarea, sombra, sprite, zetas } from './clawd.ts'
-import { azar, enCurso, enTarea, esquina, etiquetas, eventoVigente, mezcla, muestreada, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, transcurrido, unidad, type Estado } from './comun.ts'
+import { AMBAR, azar, enCurso, enTarea, esquina, etiquetas, eventoVigente, luzEspera, mezcla, muestreada, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, transcurrido, unidad, type Estado } from './comun.ts'
 
 const { r, n } = azar(79)
 
@@ -733,7 +733,7 @@ function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: stri
     const cuerpo = `<g class="ksi" transform="translate(0 ${s.inactivo ? 1 : 0})"><use href="#kb"/><use href="#k${ojos === 'cerrados' ? 'c' : 'o'}" x="-1"/></g>`
     reglas.push(s.inactivo ? CSS_SUENO : s.espera ? CSS_ESPERA : CSS_RESPIRA)
     const respira = s.inactivo || s.espera ? cuerpo : `<g class="kr" style="transform-origin:8.5px 10px">${cuerpo}</g>`
-    const globo = s.espera ? `<g transform="translate(-6 -6)"><path d="M0 0h7v3H5v1H4V3H0z" fill="#e9f6f6" fill-opacity=".9"/><path d="M1 1h1v1H1zm2 0h1v1H3zm2 0h1v1H5z" class="kb3" fill="#2a4a56"/></g>` : ''
+    const globo = s.espera ? `<g transform="translate(14 -6)"><path d="M0 0h7v3H3v1H2V3H0z" fill="#e9f6f6" fill-opacity=".9"/><path d="M1 1h1v1H1zm2 0h1v1H3zm2 0h1v1H5z" class="kb3" fill="#2a4a56"/></g>` : ''
     const patas = s.inactivo && !enCurso(s.inactivoMs, ahoraMs, 900) ? '' : '<use href="#k1"/>'
     principal = figura(CASA, `${escala(U, sombra())}${evento(escala(U, `${patas}${respira}${globo}${s.inactivo ? zetas(-((ahoraMs - s.inactivoMs) / 1000)) : ''}`))}`)
   }
@@ -897,6 +897,8 @@ ${LENA}
   if (tono) reglas.push(CSS_FAROL[ev === 'aprueba' ? 0 : 1]!)
   const destello = tono ? enCab(`<g class="ft" ${ret}><ellipse cx="20" cy="3" rx="34" ry="6" fill="url(#ftl)" opacity=".7"/><circle cx="22" cy="-27.2" r="30" fill="url(#ftl)"/><path d="M20 -30.4h4v6.4h-4Z" fill="${tono}"/></g>`) : ''
 
+  const llamada = luzEspera(s, ahoraMs, reglas, 'translate(22 -27.2)', 115, `<ellipse cy="30" rx="110" ry="13" fill="url(#leg)"/><path d="M-2-3.2h4v6.4h-4Z" fill="${AMBAR}"/><path d="M-.9-1.8h1.8v3.6h-1.8Z" fill="#fff0cc"/>`)
+
   const fundeC = enCurso(s.contextoMs, ahoraMs, TEXTO_MS) && pct(s.contexto) !== pct(s.contextoTxt)
   const fundeL = enCurso(s.limiteMs, ahoraMs, TEXTO_MS) && pct(s.limite) !== pct(s.limiteTxt)
   if (fundeC) reglas.push(textoC('xi0', 'opacity:0'), textoC('xo0', 'opacity:1'))
@@ -998,7 +1000,7 @@ ${cielo}${eventoCielo}
 <g fill="#04121a">${ARBOLES[1]}</g>
 <path d="${SUELOS[2]}" fill="url(#su2)"/>${luzCresta(2, 0.2)}<g filter="url(#bg)"><path d="${RELIEVES[1]}" fill="url(#rs)"/><path d="${SOMBRAS_CER}" fill="url(#st)"/></g>
 <g filter="url(#bg)"><path d="${HUELLAS.surco}" fill="#173447" fill-opacity=".22"/></g><path d="${HUELLAS.huellas}" fill="#1a3a4d" fill-opacity=".55"/><path d="${HUELLAS.brillos}" fill="#e2f6f6" fill-opacity=".35"/>
-${ayudantes}${luzSuelo}${cabana}${destello}${humo}${clawd}
+${ayudantes}${luzSuelo}${cabana}${destello}${llamada && enCab(llamada)}${humo}${clawd}
 <g fill="#04121a">${ARBOLES[2]}</g>
 <path d="${SUELOS[3]}" fill="url(#su3)"/><g filter="url(#bg)"><path d="${RELIEVES[2]}" fill="url(#rs)"/><path d="${SOMBRAS_DEL}" fill="url(#st)"/></g><g fill="#04121a">${ARBOLES[3]}</g>
 ${ev === 'rayo' ? `<rect class="rs" ${ret} y="520" width="1600" height="480" fill="url(#rsu)"/>` : ''}

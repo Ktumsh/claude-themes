@@ -158,6 +158,22 @@ export function pasadas(ahoraMs: number, clase: string, items: [number, string][
   return `.${clase}{animation:${anim}}` + vivos.map(([, desde], i) => `@keyframes ${clase}${i}{from{${desde}}}`).join('')
 }
 
+export const AMBAR = '#ffa836'
+const ESPERA_MS = 1200
+
+// Claude te espera: una luz propia de la escena late en ámbar hasta que respondes. El origen de `detalle` es la lámpara.
+export function luzEspera(s: Estado, ahoraMs: number, reglas: string[], transform: string, radio: number, detalle: string) {
+  const cambia = enCurso(s.esperaMs, ahoraMs, ESPERA_MS)
+  if (!s.espera && !cambia) return ''
+  reglas.push('.lea{animation:lea 1.6s ease-in-out infinite alternate}@keyframes lea{from{opacity:.3}to{opacity:1}}')
+  if (cambia) reglas.push(pasada(s.esperaMs, ahoraMs, ESPERA_MS)('leb', `opacity:${s.espera ? 0 : 1}`))
+  const paradas = [[0, 0.85], [0.07, 0.55], [0.18, 0.28], [0.38, 0.11], [0.66, 0.03], [1, 0]]
+  return (
+    `<g class="leb" opacity="${+s.espera}"><radialGradient id="leg">${paradas.map(([o, a]) => `<stop offset="${o}" stop-color="${AMBAR}" stop-opacity="${a}"/>`).join('')}</radialGradient>` +
+    `<g class="lea" transform="${transform}" style="animation-delay:-${((ahoraMs / 1000) % 3.2).toFixed(2)}s"><circle r="${radio}" fill="url(#leg)"/>${detalle}</g></g>`
+  )
+}
+
 // Para valores no lineales: la curva se muestrea en JS y CSS interpola en línea recta entre muestras.
 export function muestreada(desdeMs: number, ahoraMs: number) {
   const t = transcurrido(desdeMs, ahoraMs)

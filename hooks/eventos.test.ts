@@ -1,6 +1,7 @@
 import { expect, mock, test } from 'claude-code/testing'
 import { ESTADO_INICIAL, siguiente } from './comun.ts'
 import { nevada } from './nevada.ts'
+import { TEMAS } from './temas.ts'
 
 type Cuerpo = Extract<Parameters<typeof test>[1], (...a: never[]) => unknown>
 type Motor = Parameters<Cuerpo>[0]
@@ -93,6 +94,21 @@ test('la escena reacciona a la espera, a la inactividad y a los subagentes', () 
   for (const i of [0, 1, 2]) expect(nevada(juntos, t + 500)).toContain(`kae${i}`)
   const salen = siguiente(siguiente(siguiente(juntos, t + 60_000, { ayudantes: 2 }), t + 60_001, { ayudantes: 1 }), t + 60_002, { ayudantes: 0 })
   for (const i of [0, 1, 2]) expect(nevada(salen, t + 60_500)).toContain(`kas${i}`)
+})
+
+test('en toda escena una luz ámbar late mientras Claude te espera, y se apaga al responder', () => {
+  const t = 10_000
+  const base = siguiente(ESTADO_INICIAL, 0, { contexto: 45, limite: 50, trabajando: true })
+  const espera = siguiente(base, t, { espera: true })
+  const responde = siguiente(espera, t + 60_000, { espera: false })
+  const luz = /class="leb" opacity="(\d)"/g
+  const luces = (id: string, s: typeof base, ms: number) => [...TEMAS[id]!.escena({ ...s, idioma: 'es', clawd: ms % 2 === 0 }, ms).matchAll(luz)].map(m => m[1]).join()
+  for (const id of Object.keys(TEMAS)) {
+    expect([id, luces(id, base, t)]).toEqual([id, ''])
+    for (const ms of [t + 5_000, t + 5_001]) expect([id, luces(id, espera, ms)]).toEqual([id, '1'])
+    expect([id, luces(id, responde, t + 60_300)]).toEqual([id, '0'])
+    expect([id, luces(id, responde, t + 62_000)]).toEqual([id, ''])
+  }
 })
 
 test('los bucles de los ayudantes siguen el reloj aunque la escena se redibuje', () => {

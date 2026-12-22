@@ -50,7 +50,7 @@ A theme is a pure function that returns a complete SVG string. `register.ts` cal
 | `trabajando`, `trabajoMs`, `trabajoAntes`, `trabajadoMs`, `desdeMs` | Whether Claude is working and the clock for the intensity ramp |
 | `evento`, `eventoMs` | `fugaz` (end of turn), `cometa` (git commit) or `rayo` (tool error), and when it started |
 | `idioma` | `es` or `en`, for the indicator labels |
-| `espera`, `esperaMs` | Claude waits for your permission or your answer: the scene pauses visibly |
+| `espera`, `esperaMs` | Claude waits for your permission or your answer: the scene pauses and a lamp breathes in amber |
 | `inactivo`, `inactivoMs` | No turns for the minutes set in the settings: the scene calms down |
 | `ayudantes`, `ayudantesAntes`, `ayudantesMs` | Running subagents (0 to 3), for the helper Clawds walking in and out |
 | `tareaMs`, `tareaAntes`, `clawd` | When Clawd's task loop started or stopped, and whether Clawd is on |
@@ -66,6 +66,7 @@ Helpers from `hooks/comun.ts` you are expected to use:
 | `intensidad`, `relojFase` | Working intensity and continuous loop phase that speeds up by a factor `k` without phase jumps |
 | `eventoVigente`, `retrasoEvento` | Event active now and its negative animation delay, so a redraw does not restart it |
 | `esquina` | Pins the indicator to the bottom-left corner of what the app actually shows |
+| `luzEspera`, `AMBAR` | The amber light that breathes while Claude waits for the user, with its fade in and out |
 | `etiquetas`, `TEXTO_MS` | Localized indicator labels and the cross-fade duration of its numbers |
 
 `hooks/oceano.ts` is the reference theme. Copy its finish, its way of handling transitions, phases and events, and its indicator. `hooks/cordillera.ts` is the other approved reference.
@@ -90,6 +91,7 @@ Every signal needs its own metaphor inside the scene. Generic layers shared betw
 - **5-hour limit (0 to 100 %)**: a resource that is spent.
 - **Working**: the scene speeds up (`relojFase` with a factor `k`) and a still screenshot also changes (more elements, more light).
 - **Events**, one pass of 2.8 s or less: `fugaz` (end of turn) is frequent, so keep it subtle; `cometa` (commit) and `envio` (push, new PR or merge) are celebrations; `compacta` (compaction) is a release; `rayo` (tool error) is an alert; `aprueba` and `reprueba` (a test command that passes or fails) are a small signal light, green or red, on something that exists in the scene, and must not look like `rayo`.
+- **Waiting for you**: `luzEspera` lights a real lamp of the scene in breathing amber until the user answers. Pick one away from the chat column and draw what it lights: the ground, the wall, the water.
 - **Indicator**: CONTEXT and 5H LIMIT in the style of the theme, drawn in one group with `class="ind"` (the Readout setting hides it) and pinned with `esquina('ind', <height>)`, using `pct()`, showing `—` for null and cross-fading the numbers when they change.
 
 ### Hard technical rules
@@ -155,7 +157,7 @@ All tools live in `tools/` and use Chrome or Edge through `puppeteer-core`. They
 | `npm run phases` | Renders each state twice, 1.234 s apart, and fails if an infinite animation restarts instead of moving on: every redraw of the backdrop (a state change, an event) must land on the same phase. Use `relojFase` or `enFase` from `hooks/clawd.ts` for every loop |
 | `npm run miniaturas -- <id\|all>` | Renders each scene (mid state, centered 520x180 crop) as a JPEG inside an SVG and rewrites `hooks/miniaturas.ts`. Run it after changing a theme's look |
 | `npm run visual -- --save` then `npm run visual` | Visual regression. `--save` writes reference PNGs of every theme and state (events, transition, work starting and helpers at 0, 1.4 and 2.8 s) to `out/ref/`, outside git; without it the frames are rendered again and compared. It prints where each changed frame differs, in scene coordinates, and writes the frame with the changes in magenta to `out/visual/`. Save the references before a change and compare after it; small blocks catch shapes, large ones catch faint tints |
-| `npm run perf -- <id>:medio <id>:trabajando <id>:arranque <id>:transicion` | Thread cost per second, layers and layer area. States: `medio trabajando arranque compacta envio transicion`. Fails only if the main thread is over 10 ms/s; layers and area only warn. Add `--no-fail` to only print, `--band` to measure with the chat band, `--tint` to add the dusk glow |
+| `npm run perf -- <id>:medio <id>:trabajando <id>:arranque <id>:transicion` | Thread cost per second, layers and layer area. States: `medio trabajando espera arranque compacta envio transicion`. Fails only if the main thread is over 10 ms/s; layers and area only warn. Add `--no-fail` to only print, `--band` to measure with the chat band, `--tint` to add the dusk glow |
 
 Look at every capture at real size, or at 1:1 crops, never at a small mosaic. Fix what looks wrong: contrast, overlaps with the indicator, cuts at the edges, things under the chat column. Freeze the events at two or three times and confirm they show. Check the transition frames: smooth, and nothing out of place in the first frames (for example, particles outside their zone).
 
@@ -184,6 +186,7 @@ Este repositorio es un mod de Claude Code con diecisiete fondos SVG animados que
 - **Desarrollo:** `npm install` y luego `claude --plugin-dir <repo>`, o un junction/enlace en `~/.claude/skills/themes`. Usa `/tema <id>` para probar y `/reload-plugins` tras editar.
 - **Un tema nuevo:** `hooks/<id>.ts` con `(s: Estado, ahoraMs) => string`, registro en `hooks/temas.ts` (paleta de 4 superficies, 3 textos, acento y tinte), `refuerzo` si la escena queda clara detrás del chat (opacidad extra de la banda), `horizonte` si tiene cielo (el resplandor del amanecer y del atardecer va justo después del primer `<rect>` tras `</style>`, que debe ser el cielo), textos en `hooks/textos.ts` (español e inglés) y su miniatura con `npm run miniaturas -- <id>`. Parte de `oceano.ts`.
 - **Reglas duras:** sin `@property` ni animar `--x` en `@keyframes`; sin `d: path()`, nada animado dentro de una `<mask>`, ningún `<use>` de contenido animado ni keyframes que no cambian (repintan la escena en cada cuadro: funde copias fijas con `fundidoFijo` o `fundidoPicos`); pocos inicios de animación distintos; raíz `<svg>` solo con `xmlns`, `viewBox` y `preserveAspectRatio`; CSS conservador; solo `transform` y `opacity` animados; bucles sin salto (`relojFase`, nunca `t % dur`); transiciones y eventos con los helpers de `comun.ts`; azar a nivel de módulo con `azar()`; SVG de menos de 122 000 caracteres en todo estado (131 072 tras la reescritura de la app, que `scan` estima); `prefers-reduced-motion`.
+- **Espera:** `luzEspera` enciende una lámpara real de la escena en ámbar mientras Claude te espera; elige una fuera de la columna del chat y dibuja lo que ilumina.
 - **Congelan la escena** y el scan los rechaza: `light-dark(`, `color-scheme`, `url(` dentro de `<style>`, `pathLength`, `<animateMotion>` e `<image>`.
 - **Clawd** es la única excepción a "sin marcas ni logos": se dibuja tal como lo dibuja Anthropic (`hooks/clawd.ts`).
 - **Reglas visuales:** nada flota, nada de patrones regulares, formas naturales, eventos con origen y destino físicos, paleta oscura, lo importante lejos del centro y del borde inferior, escena recortada por la app.

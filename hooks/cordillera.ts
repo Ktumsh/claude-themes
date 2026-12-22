@@ -1,5 +1,5 @@
 import { CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, CSS_TROPIEZO, DEFS_FIESTA, DEFS_SUENO, enFase, escala, faseAlParar, figura, paseo, recorrido, retrasoTarea, sombra, sprite, zetas } from './clawd.ts'
-import { azar, enCurso, enTarea, transcurrido, esquina, etiquetas, eventoVigente, mezcla, muestreada, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, unionItems, type Estado, discoLunar, fundidoFijo } from './comun.ts'
+import { azar, discoLunar, enCurso, enTarea, esquina, etiquetas, eventoVigente, fundidoFijo, luzEspera, mezcla, muestreada, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, transcurrido, unionItems, type Estado } from './comun.ts'
 
 const { n, r } = azar(19)
 
@@ -391,6 +391,7 @@ export function cordillera(s: Estado, ahoraMs: number): string {
   const baliza = colorBaliza
     ? `<g transform="translate(${HX} ${HY}) scale(1.1)"><g class="rz" style="animation-delay:${retraso()}"><ellipse cy="5" rx="60" ry="9" fill="url(#rzg)" opacity=".7"/><circle cy="-15.4" r="42" fill="url(#rzg)"/><path d="M-1.2-16.8h2.4v2.8h-2.4Z" fill="${colorBaliza}"/></g></g>`
     : ''
+  const llamada = luzEspera(s, ahoraMs, reglas, `translate(${HX} ${HY - 17})scale(1.1)`, 90, `<ellipse cy="21" rx="86" ry="11" fill="url(#leg)"/><path d="M-1.2-1.4h2.4v2.8h-2.4Z" fill="#fff0cc"/>`)
   const andinistas =
     s.trabajando || hayTrabajo
       ? `<g class="xt" opacity="${w1}">${ANDINISTAS.map(({ d, en }) => `<g class="an" transform="translate(${en[0]} ${en[1]})" style="${fase(90, 1, d * 90)}"><circle r="4.5" fill="url(#frontal)"/><circle r="2.1" fill="#1a1830" fill-opacity=".55"/><circle r="1.1" fill="#ffe2a8"/></g>`).join('')}</g>`
@@ -487,6 +488,6 @@ ${estrellas}${estela}
 ${lejana}<rect y="540" width="1600" height="180" fill="url(#bl)"/>
 ${macizo}${andinistas}${alud}${penachos}${bengala}<rect y="600" width="1600" height="300" fill="url(#bm)"/>
 <g class="jr" style="${fase(120, 1, 0, 2)}" opacity=".7"><ellipse cx="520" cy="752" rx="230" ry="16" fill="url(#jiron)"/><ellipse cx="830" cy="728" rx="170" ry="11" fill="url(#jiron)"/><ellipse cx="1150" cy="744" rx="210" ry="14" fill="url(#jiron)"/></g>
-${cercana}${LOMO}${clawd}<g fill="#05050a">${ARAUCARIAS}</g>${refugio}${baliza}${conVelo(1, coposHtml)}${letrero}
+${cercana}${LOMO}${clawd}<g fill="#05050a">${ARAUCARIAS}</g>${refugio}${baliza}${llamada}${conVelo(1, coposHtml)}${letrero}
 </svg>`
 }

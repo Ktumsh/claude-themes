@@ -1,5 +1,5 @@
 import { CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, CSS_TROPIEZO, DEFS_FIESTA, DEFS_SUENO, enFase, escala, faseAlParar, figura, paseo, recorrido, retrasoTarea, sombra, sprite, zetas } from './clawd.ts'
-import { azar, enCurso, enTarea, esquina, etiquetas, eventoVigente, fundidoPicos, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, unidad, type Estado } from './comun.ts'
+import { azar, enCurso, enTarea, esquina, etiquetas, eventoVigente, fundidoPicos, luzEspera, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, unidad, type Estado } from './comun.ts'
 
 const { r, n } = azar(67)
 
@@ -600,6 +600,7 @@ export function atacama(s: Estado, ahoraMs: number): string {
     : ''
   if (ev === 'aprueba') reglas.push('.bza{opacity:0;animation:bza 2.4s ease-in-out 1 both}@keyframes bza{0%{opacity:0}9%,17%{opacity:1}29%{opacity:0}40%,50%{opacity:1}70%,100%{opacity:0}}')
   if (ev === 'reprueba') reglas.push('.bzr{opacity:0;animation:bzr 2.6s linear 1 both}@keyframes bzr{0%,100%{opacity:0}4%,14%{opacity:1}18%{opacity:.1}26%,36%{opacity:1}40%{opacity:.1}48%,58%{opacity:1}62%{opacity:.1}70%,78%{opacity:.75}96%{opacity:0}}')
+  const llamada = luzEspera(s, ahoraMs, reglas, 'translate(1318 537.8)', 90, `<ellipse cy="9" rx="70" ry="7" fill="url(#leg)"/><path d="M-1.4-1.4h2.8v2.6h-2.8Z" fill="#fff0cc"/>`)
   const temblor = ev === 'rayo'
   const sismo = temblor
     ? `<g class="pv" style="animation-delay:${retraso(0.15)}">${POLVO_SAL.map(p => `<path transform="translate(${p.x} ${p.y + 14})" d="${p.m}" fill="url(#pol)"/>`).join('')}</g>` +
@@ -729,7 +730,7 @@ ${conVelo(1, titilan)}${satelites}${satelite}${bolido}
 <rect y="560" width="1600" height="160" fill="url(#bru)"/>
 <use href="#sal" fill="url(#gs0)"/><g clip-path="url(#csal)"><path d="${ESCARPES}" fill="#0e0608" fill-opacity=".45"/><path d="${VETAS}" fill="#e2d8d4" fill-opacity=".38"/></g>
 <use href="#lom" fill="url(#gl)"/><g clip-path="url(#clom)">${CARAS_LOMA.map(f => `<path d="${f.d}" fill="${f.fill}" fill-opacity="${f.op}"/>`).join('')}</g>
-${conVelo(0, laser)}${haz}${OBSERVATORIO}${cupula}${baliza}
+${conVelo(0, laser)}${haz}${OBSERVATORIO}${cupula}${baliza}${llamada}
 <rect y="650" width="1600" height="70" fill="url(#bru)" opacity=".45"/>
 <rect x="-20" y="${HZ - 2}" width="1640" height="310" fill="url(#sue)"/>
 <g mask="url(#msal)"><g opacity=".6">${[0, 1, 2].map(i => `<use href="#tr${i}" fill="url(#t${i})"/>`).join('')}</g></g>

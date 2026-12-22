@@ -1,4 +1,4 @@
-import { azar, enCurso, esquina, etiquetas, eventoVigente, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, unidad, unionItems, enTarea, type Estado } from './comun.ts'
+import { AMBAR, azar, enCurso, enTarea, esquina, etiquetas, eventoVigente, luzEspera, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, unidad, unionItems, type Estado } from './comun.ts'
 import { CHISPAS_K, CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, CSS_TROPIEZO, DEFS_FIESTA, DEFS_SUENO, enFase, escala as escalaK, faseAlParar, figura, paseo, recorrido, retrasoTarea, sombra, sprite, zetas } from './clawd.ts'
 
 const { r, n } = azar(61)
@@ -654,7 +654,7 @@ export function lavanda(s: Estado, ahoraMs: number): string {
     colorSenal
       ? `<g class="sn" style="animation-delay:${retraso()}"><ellipse cx="242" cy="654" rx="46" ry="6" fill="url(#sng)" opacity=".55"/><circle cx="236" cy="579" r="34" fill="url(#sng)"/><path d="M233.4 576h5.2v6.4h-5.2Z" fill="${colorSenal}"/></g>`
       : ''
-  }`
+  }${luzEspera(s, ahoraMs, reglas, 'translate(236 579)', 125, `<ellipse cy="75" rx="90" ry="10" fill="url(#leg)"/><path d="M-2.6-3h5.2v6.4h-5.2Z" fill="${AMBAR}"/><path d="M-1.2-1.8h2.4v4h-2.4Z" fill="#fff0cc"/>`)}`
 
   const clawd = s.clawd ? (enTarea(s) ? RAMO_K : '') + CANASTO_SVG + escenaClawd(s, ahoraMs, ev, reglas, CLAWD_GALPON) : ''
   if (s.clawd && (ev === 'cometa' || ev === 'envio')) reglas.push(CSS_FIESTA)
