@@ -138,22 +138,44 @@ const CARAS_ROCA = [
   { d: CARAS[3]!, fill: '#04060d', op: 0.24 },
 ]
 
-const anchoTorre = (y: number) => 10 + (5 * (y - TT)) / (FY - TT)
-const bandaTorre = (y0: number, y1: number, lado: number) => `M${FX} ${y0}H${f1(FX + lado * anchoTorre(y0))}L${f1(FX + lado * anchoTorre(y1))} ${y1}H${FX}Z`
+// Torre octogonal de granito sin pintar: base acampanada, tres caras a la vista y cornisa sobre ménsulas.
+const anchoTorre = (y: number) => {
+  const t = (y - TT) / (FY - TT)
+  return 9.6 + 2.8 * t + 6.6 * t ** 5
+}
+const ladoTorre = (k: number): P[] => Array.from({ length: 13 }, (_, i): P => [FX + k * anchoTorre(TT + (i * (FY - TT)) / 12), TT + (i * (FY - TT)) / 12])
+const [CARA_A, CARA_B] = [-0.46, 0.44]
+const fino = (pts: P[]) => pts.map(p => `${f1(p[0])} ${f1(p[1])}`).join('L')
+const caraTorre = (a: number, b: number) => `M${fino([...ladoTorre(a), ...ladoTorre(b).reverse()])}Z`
+const { r: rs, n: ns } = azar(401)
+const SILLARES = ['', '']
+for (let y = TT + 11; y < FY - 3; y += 4.4) {
+  for (const [a, b] of [[-1, CARA_A], [CARA_A, CARA_B], [CARA_B, 1]] as const) {
+    if (rs() < 0.42) continue
+    const largo = Math.min(b - a, ns(0.2, 0.4))
+    const u = a + (b - a - largo) * rs()
+    const [w0, w1, alto] = [anchoTorre(y), anchoTorre(y + 3.6), 3.6]
+    SILLARES[rs() < 0.5 ? 0 : 1] += `M${f1(FX + u * w0)} ${f1(y)}H${f1(FX + (u + largo) * w0)}L${f1(FX + (u + largo) * w1)} ${f1(y + alto)}H${f1(FX + u * w1)}Z`
+  }
+}
+const MENSULAS = [-11.6, -6, 0, 6, 11.6].map(x => `M${f1(FX + x - 1.7)} ${TT + 7}V${TT + 4.6}Q${f1(FX + x)} ${TT + 2.4} ${f1(FX + x + 1.7)} ${TT + 4.6}V${TT + 7}Z`).join('')
+const tronera = (x: number, y: number) => `M${FX + x - 1.4} ${y + 7}V${y + 1.2}Q${FX + x} ${y - 0.6} ${FX + x + 1.4} ${y + 1.2}V${y + 7}Z`
 const FARO =
-  `<path d="M${FX - 15} ${FY}L${FX - 10} ${TT}H${FX}V${FY}Z" fill="#d6dae6"/><path d="M${FX} ${FY}V${TT}H${FX + 10}L${FX + 15} ${FY}Z" fill="#7f869c"/>` +
-  `<path d="${bandaTorre(TT + 12, TT + 24, -1)}${bandaTorre(TT + 46, TT + 58, -1)}" fill="#a8434a"/><path d="${bandaTorre(TT + 12, TT + 24, 1)}${bandaTorre(TT + 46, TT + 58, 1)}" fill="#5a2430"/>` +
-  `<path d="M${FX - 4} ${FY}V${FY - 9}Q${FX} ${FY - 13} ${FX + 4} ${FY - 9}V${FY}Z" fill="#1a1c28"/><path d="M${FX - 3.5} ${TT + 31}h3v6h-3ZM${FX + 1} ${TT + 66}h3v6h-3Z" fill="#232634"/>` +
-  `<path d="M${FX - 18} ${TT - 1}H${FX + 18}V${TT + 2.4}H${FX - 18}Z" fill="#191b27"/>` +
-  `<path d="M${FX - 17} ${TT - 1}V${TT - 8}M${FX - 11} ${TT - 1}V${TT - 8}M${FX + 11} ${TT - 1}V${TT - 8}M${FX + 17} ${TT - 1}V${TT - 8}M${FX - 17.5} ${TT - 8}H${FX + 17.5}" stroke="#191b27" stroke-width="1.2"/>` +
+  `<path d="${caraTorre(-1, CARA_A)}" fill="#b3b0ab"/><path d="${caraTorre(CARA_A, CARA_B)}" fill="#85868e"/><path d="${caraTorre(CARA_B, 1)}" fill="#4c5064"/>` +
+  `<path d="${SILLARES[0]}" fill="#e2ddd0" fill-opacity=".16"/><path d="${SILLARES[1]}" fill="#14182a" fill-opacity=".17"/>` +
+  `<path d="${tronera(-1, TT + 20)}${tronera(1, TT + 44)}M${FX - 4} ${FY}V${FY - 10}Q${FX} ${FY - 15} ${FX + 4} ${FY - 10}V${FY}Z" fill="#1a1c28"/><path d="M${FX - 6} ${FY}h12v-1.6h-12Z" fill="#a5a4a6"/>` +
+  `<path d="M${FX - 9.8} ${TT + 10}L${FX - 15.4} ${TT + 2}H${FX - 7}L${FX - 4.5} ${TT + 10}Z" fill="#a5a29e"/><path d="M${FX - 4.5} ${TT + 10}L${FX - 7} ${TT + 2}H${FX + 6.8}L${FX + 4.3} ${TT + 10}Z" fill="#74757e"/><path d="M${FX + 4.3} ${TT + 10}L${FX + 6.8} ${TT + 2}H${FX + 15.4}L${FX + 9.8} ${TT + 10}Z" fill="#414557"/><path d="${MENSULAS}" fill="#1c2032" fill-opacity=".6"/>` +
+  `<path d="M${FX - 17} ${TT - 1}H${FX - 7.6}V${TT + 2.6}H${FX - 17}Z" fill="#c0bdb6"/><path d="M${FX - 7.6} ${TT - 1}H${FX + 7.4}V${TT + 2.6}H${FX - 7.6}Z" fill="#8e8f96"/><path d="M${FX + 7.4} ${TT - 1}H${FX + 17}V${TT + 2.6}H${FX + 7.4}Z" fill="#535769"/>` +
+  `<path d="M${FX - 16} ${TT - 1}V${TT - 8}M${FX - 11.5} ${TT - 1}V${TT - 8}M${FX + 11.5} ${TT - 1}V${TT - 8}M${FX + 16} ${TT - 1}V${TT - 8}M${FX - 16.4} ${TT - 8}H${FX + 16.4}M${FX - 16} ${TT - 4.6}H${FX + 16}" stroke="#191b27" stroke-width=".8"/>` +
   `<path d="M${FX - 8} ${TT - 1}V${TT - 21}H${FX + 8}V${TT - 1}Z" fill="#30281c"/>`
 // Tests: la linterna destella dos veces en verde si pasan o en rojo si fallan, como los sectores de color de un faro.
 const SECTOR = { aprueba: '#7dffb0', reprueba: '#ff5a48' } as const
 const CSS_SECTOR = '.sc{opacity:0;animation:sc 2.4s ease-in-out 1 both}@keyframes sc{0%{opacity:0}9%,17%{opacity:1}29%{opacity:0}40%,50%{opacity:1}70%,100%{opacity:0}}'
 const LINTERNA = `<path d="M${FX - 7} ${TT - 2}V${TT - 20}H${FX + 7}V${TT - 2}Z" fill="#ffe3a0"/><path d="M${FX - 3} ${TT - 2}V${TT - 20}M${FX + 3} ${TT - 2}V${TT - 20}" stroke="#7a5a2a" stroke-width=".8"/>`
+// Chapitel de cobre envejecido, con las mismas tres caras de la torre y una veleta.
 const CUPULA =
-  `<path d="M${FX - 10.5} ${TT - 21}Q${FX - 10} ${TT - 33} ${FX} ${TT - 34}Q${FX + 10} ${TT - 33} ${FX + 10.5} ${TT - 21}Z" fill="#4a1d26"/><path d="M${FX - 10.5} ${TT - 21}Q${FX - 10} ${TT - 33} ${FX} ${TT - 34}V${TT - 21}Z" fill="#7a3440"/>` +
-  `<circle cx="${FX}" cy="${TT - 35}" r="1.7" fill="#2a1a20"/><path d="M${FX} ${TT - 36}V${TT - 47}" stroke="#2a1a20" stroke-width="1.2"/>`
+  `<path d="M${FX - 12} ${TT - 20.6}Q${FX - 4.5} ${TT - 28} ${FX} ${TT - 42}Q${FX - 2} ${TT - 29} ${FX - 5} ${TT - 20.6}Z" fill="#6f9a8c"/><path d="M${FX - 5} ${TT - 20.6}Q${FX - 2} ${TT - 29} ${FX} ${TT - 42}Q${FX + 2} ${TT - 29} ${FX + 5} ${TT - 20.6}Z" fill="#47705f"/><path d="M${FX + 12} ${TT - 20.6}Q${FX + 4.5} ${TT - 28} ${FX} ${TT - 42}Q${FX + 2} ${TT - 29} ${FX + 5} ${TT - 20.6}Z" fill="#27443f"/>` +
+  `<path d="M${FX - 12.4} ${TT - 21.4}H${FX + 12.4}V${TT - 19.8}H${FX - 12.4}Z" fill="#22332f"/><path d="M${FX - 0.5} ${TT - 40}V${TT - 52}h1V${TT - 40}ZM${FX - 6} ${TT - 48.4}l3.4-1.8v1.3h5.2l2-1.6v4.2l-2-1.6h-5.2v1.3Z" fill="#2a3436"/><circle cx="${FX}" cy="${TT - 42}" r="1.4" fill="#3c5a50"/>`
 const CASA = `<path d="M1352 ${FY + 1}V${FY - 16}H1388V${FY + 1}Z" fill="#9da2b4"/><path d="M1352 ${FY + 1}V${FY - 16}H1366V${FY + 1}Z" fill="#c3c7d4"/><path d="M1347 ${FY - 15}L1359 ${FY - 27}H1383L1393 ${FY - 15}Z" fill="#3e242b"/><path d="M1378 ${FY - 33}h5v8h-5Z" fill="#2c1c22"/><path d="M1357 ${FY - 9}h6v10h-6Z" fill="#1a1c28"/><path d="M1372 ${FY - 11}h7v6h-7Z" fill="#2a2a32"/>`
 
 const HAZ = (k: number, largo: number) => `M${FX} ${f1(LYR - 4 * k)}L${FX - largo} ${f1(LYR + 34 - 78 * k)}L${FX - largo} ${f1(LYR + 34 + 78 * k)}L${FX} ${f1(LYR + 4 * k)}Z`
