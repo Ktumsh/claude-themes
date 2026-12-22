@@ -2,7 +2,7 @@ import type { Idioma } from './comun.ts'
 
 type Par = { nombre: string; descripcion: string }
 
-type Id = 'cordillera' | 'atacama' | 'aurora' | 'galaxia' | 'oceano' | 'neon' | 'volcan' | 'tormenta' | 'nevada' | 'bosque' | 'faro' | 'luna' | 'ocaso' | 'lavanda' | 'cerezos' | 'acuarela' | 'servidores' | 'reloj' | 'abisal' | 'biblioteca'
+type Id = 'cordillera' | 'atacama' | 'aurora' | 'galaxia' | 'oceano' | 'neon' | 'volcan' | 'tormenta' | 'nevada' | 'bosque' | 'faro' | 'luna' | 'ocaso' | 'lavanda' | 'cerezos' | 'acuarela' | 'servidores' | 'reloj' | 'abisal' | 'biblioteca' | 'fragua'
 
 type Campo = 'tema' | 'vidrio' | 'banda' | 'animaciones' | 'eventos' | 'indicador' | 'clawd' | 'hora' | 'inactivo'
 
@@ -69,6 +69,7 @@ export const TEXTOS: Record<Idioma, Textos> = {
       reloj: { nombre: 'Torre del reloj', descripcion: 'El tren de engranajes se completa con el contexto, la pesa que mueve el reloj baja con tu límite, y el péndulo y las ruedas van más rápido cuando Claude trabaja' },
       abisal: { nombre: 'Abisal', descripcion: 'El batiscafo baja con el contexto, del agua clara al fondo de la fosa, sus focos y su batería se agotan con tu límite, y Clawd maneja el brazo y barre con los focos cuando Claude trabaja' },
       biblioteca: { nombre: 'Biblioteca', descripcion: 'Los libros salen de los estantes y se apilan con el contexto, una vela con una marca por hora se consume con tu límite, y Clawd recorre el libro abierto mientras la pluma escribe cuando Claude trabaja' },
+      fragua: { nombre: 'Fragua', descripcion: 'La espada avanza con el contexto, de barra al rojo a hoja pulida, el carbón se consume hora a hora con tu límite, y Clawd martilla entre chispas mientras sopla el fuelle cuando Claude trabaja' },
     },
   },
   en: {
@@ -111,6 +112,7 @@ export const TEXTOS: Record<Idioma, Textos> = {
       reloj: { nombre: 'Clock Tower', descripcion: 'The gear train is completed as your context grows, the weight that drives the clock comes down as your limit fills, and the pendulum and the wheels go faster while Claude works' },
       abisal: { nombre: 'Abyss', descripcion: 'The submersible dives as your context grows, from clear water to the bottom of the trench, its spotlights and battery run down as your limit fills, and Clawd works the arm and sweeps the lights while Claude works' },
       biblioteca: { nombre: 'Library', descripcion: 'Books leave the shelves and pile up as your context grows, a candle with one mark per hour burns down as your limit fills, and Clawd walks the open book while the quill writes when Claude works' },
+      fragua: { nombre: 'Forge', descripcion: 'The sword takes shape as your context grows, from red-hot bar to polished blade, the charcoal burns down hour by hour as your limit fills, and Clawd hammers out sparks while the bellows blow when Claude works' },
     },
   },
 }
@@ -135,6 +137,7 @@ export const ALIAS: Record<string, string> = {
   'clock-tower': 'reloj',
   abyss: 'abisal',
   library: 'biblioteca',
+  forge: 'fragua',
 }
 
 export const textoTema = (i: Idioma, id: string): Par | undefined =>

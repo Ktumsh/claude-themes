@@ -17,7 +17,7 @@ test('el tema aleatorio no repite el anterior y respeta las exclusiones', async 
     await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
     expect(guardado.get('ultimo')).not.toBe(previo)
   }
-  guardado.set('ajustes', { tema: 'random', excluidos: ['oceano', 'neon', 'volcan', 'tormenta', 'nevada', 'bosque', 'faro', 'luna', 'ocaso', 'lavanda', 'cerezos', 'acuarela', 'servidores', 'reloj', 'abisal', 'biblioteca', 'galaxia', 'aurora'] })
+  guardado.set('ajustes', { tema: 'random', excluidos: ['oceano', 'neon', 'volcan', 'tormenta', 'nevada', 'bosque', 'faro', 'luna', 'ocaso', 'lavanda', 'cerezos', 'acuarela', 'servidores', 'reloj', 'abisal', 'biblioteca', 'fragua', 'galaxia', 'aurora'] })
   for (; n < 50; n++) {
     await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
     expect(['cordillera', 'atacama']).toContain(guardado.get('ultimo'))

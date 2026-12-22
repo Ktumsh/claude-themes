@@ -21,6 +21,7 @@ import { servidores } from './servidores.ts'
 import { reloj } from './reloj.ts'
 import { abisal } from './abisal.ts'
 import { biblioteca } from './biblioteca.ts'
+import { fragua } from './fragua.ts'
 import { makeColors } from './make-colors.js'
 import { TEXTOS } from './textos.ts'
 
@@ -435,6 +436,21 @@ export const TEMAS: Record<string, Tema> = Object.fromEntries([
           { wave: 'pink', scatter: 0.05, gain: 0.05, attack: 0.5, release: 0.9, filter: { type: 'bandpass', hz: 2200, to: 3400 } },
         ],
         reverb: 0.5,
+      },
+    },
+  }),
+  tema('fragua', fragua, {
+    refuerzo: 0.2,
+    superficies: ['#080e1b', '#0e1626', '#152033', '#1d2a42'], textos: ['#eff4fd', '#c3d0e6', '#92a3c0'], acento: '#ff9d4d', tinte: '#080e1b',
+    sonido: {
+      escala: ['D4', 'A4', 'D5', 'F#5'],
+      ambiente: {
+        layers: [
+          { wave: 'brown', drone: true, gain: 0.26, filter: { type: 'lowpass', hz: 190, to: 340 }, tremolo: { hz: 0.22, depth: 0.25 } },
+          { wave: 'pink', drone: true, gain: 0.035, filter: { type: 'bandpass', hz: 480, to: 760 }, tremolo: { hz: 0.45, depth: 0.55 } },
+          { wave: 'bell', notes: ['A5', 'D6'], scatter: 0.03, gain: 0.025, attack: 0.004, release: 1.7 },
+        ],
+        reverb: 0.35,
       },
     },
   }),
