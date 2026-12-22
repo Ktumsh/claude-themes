@@ -19,9 +19,10 @@ export async function escena(id) {
 }
 
 // The chat band register.ts lays over a scene on desktop, at the default strength.
-export async function conBanda(id, svg, opacidad = 0.4) {
+export async function conBanda(id, svg, nivel = 0.4) {
   const { banda } = await comun()
-  return svg.replace(/<\/svg>\s*$/, banda((await registro())[id].muestra[0], opacidad) + "</svg>")
+  const { muestra, refuerzo } = (await registro())[id]
+  return svg.replace(/<\/svg>\s*$/, banda(muestra[0], nivel, refuerzo) + "</svg>")
 }
 
 export async function resolverTemas(ids) {

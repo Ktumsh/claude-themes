@@ -59,3 +59,21 @@ for (const [hora, minuto, tinte] of [[6, 45, true], [19, 15, true], [12, 0, fals
     await ui.unmount()
     expect(await cielo($, 'cordillera')).not.toContain('tinte-hora')
   })
+
+test('la banda del chat es más fuerte en las escenas claras y desaparece con el ajuste en Sin', async ($, on) => {
+  const guardado: { ajustes: Record<string, unknown> } = { ajustes: { tema: 'bosque', hora: false } }
+  mock.store(on, guardado)
+  mock.clock(on, { now: new Date(2026, 11, 13, 12).getTime() })
+  on('command.register', () => ({ value: { command: 'tema' } }))
+  on('theme.set', () => ({ value: { isDrawn: true, requestId: 'r' } }))
+  on('session.id', () => ({ value: 's1' }))
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  const maxima = (svg: string) => Math.max(0, ...[...(/id="banda-chat">(.*?)<\/linearGradient>/.exec(svg)?.[1] ?? '').matchAll(/stop-opacity="([\d.]+)"/g)].map(m => Number(m[1])))
+  expect(maxima(await cielo($, 'luna'))).toBe(0.4)
+  expect(maxima(await cielo($, 'bosque'))).toBe(0.65)
+  const ui = await $.ui.mount({ ...PANE, requestId: 'themes-ajustes', surface: 'desktop' })
+  await ui.press({ key: 'aj-banda-off' })
+  await ui.unmount()
+  expect(await cielo($, 'bosque')).not.toContain('banda-chat')
+})

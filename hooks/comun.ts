@@ -221,8 +221,9 @@ export function azar(semilla: number) {
 }
 
 // Oscurece la columna del chat (760 px de pantalla caben en x 420–1180 a todo tamaño) con bordes que se desvanecen.
-export function banda(color: string, opacidad: number) {
-  if (opacidad <= 0) return ''
+export function banda(color: string, nivel: number, refuerzo = 0) {
+  if (nivel <= 0) return ''
+  const opacidad = nivel + refuerzo
   const paso = (o: number, k: number) => `<stop offset="${o}" stop-color="${color}" stop-opacity="${(opacidad * k).toFixed(3)}"/>`
   const pasos = [[0, 0], [0.05, 0.12], [0.1, 0.45], [0.16, 0.85], [0.2, 1], [0.8, 1], [0.84, 0.85], [0.9, 0.45], [0.95, 0.12], [1, 0]] as const
   return `<defs><linearGradient id="banda-chat">${pasos.map(([o, k]) => paso(o, k)).join('')}</linearGradient></defs><rect x="240" y="-20" width="1120" height="1040" fill="url(#banda-chat)"/>`

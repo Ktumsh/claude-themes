@@ -647,7 +647,7 @@ export const register: Register = (on, options) => {
     const ahora = await $.clock.now()
     await read($, hora)
     const reglas = (aj.animaciones ? '' : '*{animation:none!important}') + (aj.indicador ? '' : '.ind{display:none}') + (aj.clawd ? fasesClawd(ahora) : '')
-    const capa = e.surface === 'desktop' ? banda(tema.muestra[0], BANDAS[aj.banda]) : ''
+    const capa = e.surface === 'desktop' ? banda(tema.muestra[0], BANDAS[aj.banda], tema.refuerzo) : ''
     const dibujo = tema.escena({ ...(await leer($)), idioma: i, clawd: aj.clawd }, ahora).replace('</style>', `${reglas}</style>`)
     const svg = aj.hora && tema.horizonte !== undefined ? conTinte(dibujo, minutoLocal(ahora), tema.horizonte) : dibujo
     const source = capa === '' ? svg : svg.replace(/<\/svg>\s*$/, `${capa}</svg>`)

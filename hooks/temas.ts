@@ -28,6 +28,8 @@ type Paleta = {
   tinte: string
   letra?: 'serif' | 'mono'
   horizonte?: number
+  // Opacidad extra de la banda del chat en escenas claras detrás del texto.
+  refuerzo?: number
   sonido?: { escala: [string, string, string, string]; ambiente: NonNullable<ThemeSound['ambience']>; volumen?: number }
 }
 
@@ -84,6 +86,7 @@ export type Tema = {
   look: ThemeSetArgs
   problems: string[]
   horizonte?: number
+  refuerzo?: number
 }
 
 // Los de serie más claros: sobre su propio fondo no llegan a 4,5:1 en estas superficies.
@@ -123,6 +126,7 @@ const tema = (id: keyof typeof TEXTOS.en.temas, escena: Tema['escena'], p: Palet
       },
       problems,
       ...(p.horizonte === undefined ? {} : { horizonte: p.horizonte }),
+      ...(p.refuerzo === undefined ? {} : { refuerzo: p.refuerzo }),
     },
   ]
 }
@@ -130,6 +134,7 @@ const tema = (id: keyof typeof TEXTOS.en.temas, escena: Tema['escena'], p: Palet
 export const TEMAS: Record<string, Tema> = Object.fromEntries([
   tema('cordillera', cordillera, {
     horizonte: 0.5,
+    refuerzo: 0.15,
     superficies: ['#0f1424', '#151b2e', '#1b2238', '#212942'], textos: ['#eef1f8', '#c3cadb', '#9aa3ba'], acento: '#7aa7e8', tinte: '#0f1424',
     sonido: {
       escala: ['E5', 'G#5', 'B5', 'E6'],
@@ -250,6 +255,7 @@ export const TEMAS: Record<string, Tema> = Object.fromEntries([
   }),
   tema('nevada', nevada, {
     horizonte: 0.6,
+    refuerzo: 0.2,
     superficies: ['#0d1422', '#131b2c', '#192236', '#1f2a40'], textos: ['#eef3fb', '#c7d1e2', '#99a5bb'], acento: '#9cc4ff', tinte: '#0d1422',
     sonido: {
       escala: ['B5', 'D#6', 'F#6', 'B6'],
@@ -264,6 +270,7 @@ export const TEMAS: Record<string, Tema> = Object.fromEntries([
   }),
   tema('bosque', bosque, {
     horizonte: 0.55,
+    refuerzo: 0.25,
     superficies: ['#0f1712', '#152019', '#1b2820', '#213027'], textos: ['#e9f1ea', '#c0d0c3', '#94a898'], acento: '#8cc78a', tinte: '#0f1712',
     letra: 'serif',
     sonido: {
