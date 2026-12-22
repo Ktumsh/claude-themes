@@ -2,7 +2,7 @@ import type { Idioma } from './comun.ts'
 
 type Par = { nombre: string; descripcion: string }
 
-type Id = 'cordillera' | 'atacama' | 'aurora' | 'galaxia' | 'oceano' | 'neon' | 'volcan' | 'tormenta' | 'nevada' | 'bosque' | 'faro' | 'luna' | 'ocaso' | 'lavanda' | 'cerezos' | 'acuarela' | 'servidores' | 'reloj' | 'abisal' | 'biblioteca' | 'fragua'
+type Id = 'cordillera' | 'atacama' | 'aurora' | 'galaxia' | 'oceano' | 'neon' | 'volcan' | 'tormenta' | 'nevada' | 'bosque' | 'faro' | 'luna' | 'ocaso' | 'lavanda' | 'cerezos' | 'acuarela' | 'servidores' | 'reloj' | 'abisal' | 'biblioteca' | 'fragua' | 'invernadero'
 
 type Campo = 'tema' | 'vidrio' | 'banda' | 'animaciones' | 'eventos' | 'indicador' | 'clawd' | 'hora' | 'inactivo'
 
@@ -70,6 +70,7 @@ export const TEXTOS: Record<Idioma, Textos> = {
       abisal: { nombre: 'Abisal', descripcion: 'El batiscafo baja con el contexto, del agua clara al fondo de la fosa, sus focos y su batería se agotan con tu límite, y Clawd maneja el brazo y barre con los focos cuando Claude trabaja' },
       biblioteca: { nombre: 'Biblioteca', descripcion: 'Los libros salen de los estantes y se apilan con el contexto, una vela con una marca por hora se consume con tu límite, y Clawd recorre el libro abierto mientras la pluma escribe cuando Claude trabaja' },
       fragua: { nombre: 'Fragua', descripcion: 'La espada avanza con el contexto, de barra al rojo a hoja pulida, el carbón se consume hora a hora con tu límite, y Clawd martilla entre chispas mientras sopla el fuelle cuando Claude trabaja' },
+      invernadero: { nombre: 'Invernadero', descripcion: 'Las plantas crecen con el contexto, de brotes en maceteros a una selva que toca el techo de vidrio, el estanque de riego se vacía hora a hora con tu límite, y Clawd riega bajo las luces de cultivo cuando Claude trabaja' },
     },
   },
   en: {
@@ -113,6 +114,7 @@ export const TEXTOS: Record<Idioma, Textos> = {
       abisal: { nombre: 'Abyss', descripcion: 'The submersible dives as your context grows, from clear water to the bottom of the trench, its spotlights and battery run down as your limit fills, and Clawd works the arm and sweeps the lights while Claude works' },
       biblioteca: { nombre: 'Library', descripcion: 'Books leave the shelves and pile up as your context grows, a candle with one mark per hour burns down as your limit fills, and Clawd walks the open book while the quill writes when Claude works' },
       fragua: { nombre: 'Forge', descripcion: 'The sword takes shape as your context grows, from red-hot bar to polished blade, the charcoal burns down hour by hour as your limit fills, and Clawd hammers out sparks while the bellows blow when Claude works' },
+      invernadero: { nombre: 'Greenhouse', descripcion: 'The plants grow with your context, from sprouts in pots to a jungle that touches the glass roof, the watering tank drains hour by hour as your limit fills, and Clawd waters under the grow lights when Claude works' },
     },
   },
 }
@@ -138,6 +140,7 @@ export const ALIAS: Record<string, string> = {
   abyss: 'abisal',
   library: 'biblioteca',
   forge: 'fragua',
+  greenhouse: 'invernadero',
 }
 
 export const textoTema = (i: Idioma, id: string): Par | undefined =>

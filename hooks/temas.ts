@@ -22,6 +22,7 @@ import { reloj } from './reloj.ts'
 import { abisal } from './abisal.ts'
 import { biblioteca } from './biblioteca.ts'
 import { fragua } from './fragua.ts'
+import { invernadero } from './invernadero.ts'
 import { makeColors } from './make-colors.js'
 import { TEXTOS } from './textos.ts'
 
@@ -451,6 +452,21 @@ export const TEMAS: Record<string, Tema> = Object.fromEntries([
           { wave: 'bell', notes: ['A5', 'D6'], scatter: 0.03, gain: 0.025, attack: 0.004, release: 1.7 },
         ],
         reverb: 0.35,
+      },
+    },
+  }),
+  tema('invernadero', invernadero, {
+    refuerzo: 0.2,
+    superficies: ['#071412', '#0c1f1c', '#122b27', '#193a34'], textos: ['#ecf8f1', '#bfd8cd', '#8caa9e'], acento: '#f07cc4', tinte: '#071412',
+    sonido: {
+      escala: ['C4', 'E4', 'A4', 'C5'],
+      ambiente: {
+        layers: [
+          { wave: 'brown', drone: true, gain: 0.24, filter: { type: 'lowpass', hz: 210 }, tremolo: { hz: 0.07, depth: 0.2 } },
+          { wave: 'pink', drone: true, gain: 0.035, filter: { type: 'bandpass', hz: 1500, to: 2100 }, tremolo: { hz: 0.1, depth: 0.3 } },
+          { wave: 'sine', notes: ['A5', 'E6'], scatter: 0.05, gain: 0.03, attack: 0.004, release: 0.5 },
+        ],
+        reverb: 0.55,
       },
     },
   }),
