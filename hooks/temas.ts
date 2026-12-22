@@ -23,6 +23,7 @@ import { abisal } from './abisal.ts'
 import { biblioteca } from './biblioteca.ts'
 import { fragua } from './fragua.ts'
 import { invernadero } from './invernadero.ts'
+import { astillero } from './astillero.ts'
 import { makeColors } from './make-colors.js'
 import { TEXTOS } from './textos.ts'
 
@@ -467,6 +468,22 @@ export const TEMAS: Record<string, Tema> = Object.fromEntries([
           { wave: 'sine', notes: ['A5', 'E6'], scatter: 0.05, gain: 0.03, attack: 0.004, release: 0.5 },
         ],
         reverb: 0.55,
+      },
+    },
+  }),
+  tema('astillero', astillero, {
+    horizonte: 0.69,
+    refuerzo: 0.2,
+    superficies: ['#06161c', '#0a2029', '#0f2b35', '#153843'], textos: ['#edf6f3', '#b9d0c9', '#88a5a0'], acento: '#f0745c', tinte: '#06161c',
+    sonido: {
+      escala: ['D4', 'G4', 'B4', 'D5'],
+      ambiente: {
+        layers: [
+          { wave: 'brown', drone: true, gain: 0.26, filter: { type: 'lowpass', hz: 240, to: 380 }, tremolo: { hz: 0.08, depth: 0.3 } },
+          { wave: 'pink', drone: true, gain: 0.05, filter: { type: 'bandpass', hz: 620, to: 980 }, tremolo: { hz: 0.11, depth: 0.3 } },
+          { wave: 'triangle', notes: ['D2', 'E2'], scatter: 0.025, gain: 0.09, attack: 0.25, release: 1.6, filter: { type: 'lowpass', hz: 260 } },
+        ],
+        reverb: 0.4,
       },
     },
   }),
