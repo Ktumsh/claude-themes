@@ -2,7 +2,7 @@ import type { Idioma } from './comun.ts'
 
 type Par = { nombre: string; descripcion: string }
 
-type Id = 'cordillera' | 'atacama' | 'aurora' | 'galaxia' | 'oceano' | 'neon' | 'volcan' | 'tormenta' | 'nevada' | 'bosque' | 'faro' | 'luna' | 'ocaso' | 'lavanda' | 'cerezos' | 'acuarela' | 'servidores' | 'reloj'
+type Id = 'cordillera' | 'atacama' | 'aurora' | 'galaxia' | 'oceano' | 'neon' | 'volcan' | 'tormenta' | 'nevada' | 'bosque' | 'faro' | 'luna' | 'ocaso' | 'lavanda' | 'cerezos' | 'acuarela' | 'servidores' | 'reloj' | 'abisal'
 
 type Campo = 'tema' | 'vidrio' | 'banda' | 'animaciones' | 'eventos' | 'indicador' | 'clawd' | 'hora' | 'inactivo'
 
@@ -67,6 +67,7 @@ export const TEXTOS: Record<Idioma, Textos> = {
       acuarela: { nombre: 'Acuarela', descripcion: 'La acuarela del caballete avanza con el contexto, la hora azul se vuelve noche y se encienden las ventanas del pueblo con tu límite, y el farol del caballete se enciende cuando Claude trabaja' },
       servidores: { nombre: 'Sala de servidores', descripcion: 'Los racks se llenan de servidores con el contexto, las luces del techo se apagan una a una con tu límite, y los LEDs parpadean y la consola escribe cuando Claude trabaja' },
       reloj: { nombre: 'Torre del reloj', descripcion: 'El tren de engranajes se completa con el contexto, la pesa que mueve el reloj baja con tu límite, y el péndulo y las ruedas van más rápido cuando Claude trabaja' },
+      abisal: { nombre: 'Abisal', descripcion: 'El batiscafo baja con el contexto, del agua clara al fondo de la fosa, sus focos y su batería se agotan con tu límite, y Clawd maneja el brazo y barre con los focos cuando Claude trabaja' },
     },
   },
   en: {
@@ -107,6 +108,7 @@ export const TEXTOS: Record<Idioma, Textos> = {
       acuarela: { nombre: 'Watercolor', descripcion: 'The watercolor on the easel fills in with your context, the blue hour turns to night and the village windows light up as your limit fills, and the easel lantern lights up while Claude works' },
       servidores: { nombre: 'Server Room', descripcion: 'The racks fill with servers as your context grows, the ceiling lights go out one by one as your limit fills, and the LEDs blink and the console types while Claude works' },
       reloj: { nombre: 'Clock Tower', descripcion: 'The gear train is completed as your context grows, the weight that drives the clock comes down as your limit fills, and the pendulum and the wheels go faster while Claude works' },
+      abisal: { nombre: 'Abyss', descripcion: 'The submersible dives as your context grows, from clear water to the bottom of the trench, its spotlights and battery run down as your limit fills, and Clawd works the arm and sweeps the lights while Claude works' },
     },
   },
 }
@@ -129,6 +131,7 @@ export const ALIAS: Record<string, string> = {
   watercolor: 'acuarela',
   'server-room': 'servidores',
   'clock-tower': 'reloj',
+  abyss: 'abisal',
 }
 
 export const textoTema = (i: Idioma, id: string): Par | undefined =>

@@ -19,6 +19,7 @@ import { cerezos } from './cerezos.ts'
 import { acuarela } from './acuarela.ts'
 import { servidores } from './servidores.ts'
 import { reloj } from './reloj.ts'
+import { abisal } from './abisal.ts'
 import { makeColors } from './make-colors.js'
 import { TEXTOS } from './textos.ts'
 
@@ -402,6 +403,21 @@ export const TEMAS: Record<string, Tema> = Object.fromEntries([
           { wave: 'bell', notes: ['G3', 'D4'], scatter: 0.02, gain: 0.05, release: 3.6 },
         ],
         reverb: 0.35,
+      },
+    },
+  }),
+  tema('abisal', abisal, {
+    refuerzo: 0.12,
+    superficies: ['#04121d', '#081b29', '#0c2434', '#112e41'], textos: ['#e6f5fa', '#b9d3de', '#87a6b5'], acento: '#5fdcec', tinte: '#04121d',
+    sonido: {
+      escala: ['E4', 'G4', 'B4', 'E5'],
+      ambiente: {
+        layers: [
+          { wave: 'brown', drone: true, gain: 0.34, filter: { type: 'lowpass', hz: 130, to: 210 } },
+          { wave: 'brown', drone: true, gain: 0.09, filter: { type: 'bandpass', hz: 320 }, tremolo: { hz: 0.05, depth: 0.3 } },
+          { wave: 'sine', notes: ['E6'], scatter: 0.045, gain: 0.035, attack: 0.02, release: 3.4 },
+        ],
+        reverb: 0.7,
       },
     },
   }),
