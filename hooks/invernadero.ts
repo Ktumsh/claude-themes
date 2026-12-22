@@ -778,7 +778,7 @@ const pintar = (n: Nombre, v: number) => {
   }
   return h
 }
-const [TOPE_FOLLAJE, TOPE_PODA] = [37_000, 40_000]
+const [TOPE_FOLLAJE, TOPE_PODA] = [33_500, 37_000]
 const follaje = (v: number) => NOMBRES.reduce((a, n) => a + pintar(n, v).length, 0)
 
 // Guion de una sola pasada: [segundo, declaración].
@@ -839,53 +839,89 @@ const inclina = (f: number) => -24 * suave(0.06, 0.24, f) * (1 - suave(0.72, 0.9
 const FASES_RIEGO = [0, 0.06, 0.12, 0.18, 0.24, 0.72, 0.78, 0.84, 0.9, 1]
 const CHORRO = apretar(raya([[1355, 638], [1361, 634], [1367, 640]].map(([x, y]) => `M${x} ${y! - 24}V${y! + 48}`).join(''), '#c4f4f8', 2, 0.85, ' stroke-dasharray="6 6"'))
 
-// Ayudantes: entran por la puerta del fondo, suben a la mesa y siguen por su borde. [X, Y, z] en metros.
+// Ayudantes: entran por la puerta del fondo, suben a la mesa y trabajan con lo que traen: rociador, brote o regadera. [X, Y, z] en metros.
 type Q = [number, number, number]
-const ESCALA_A = 11.3
+const ESCALA_A = 12
 const RUTA_A: Q[] = [[0.3, 0, 8.8], [1.3, 0, 7.6], [1.42, 0, 7.1], [1.75, MESA, 6.9], [1.74, MESA, 5.5]]
-const PUESTOS: Q[] = [[2.27, MESA, 4.84], [3.02, MESA, 4.95], [1.71, MESA, 4.6]]
+const PUESTOS: Q[] = [[2.96, MESA, 5], [1.655, MESA, 5], [-1.703, MESA, 4.73]]
 const PASO_A = 1.6
-const ruta = (i: number): Q[] => [...RUTA_A, PUESTOS[i]!]
+const ruta = (i: number): Q[] => [...RUTA_A.map(([X, Y, z]): Q => [i === 2 ? -X : X, Y, z]), PUESTOS[i]!]
 const lugarA = ([X, Y, z]: Q, salto = 0) => {
   const [x, y] = pr(X, Y + salto, z)
   return `transform:translate(${f1(x)}px,${f1(y)}px) scale(${o2(ESCALA_A / z)})`
 }
 const largoA = (i: number) => ruta(i).slice(1).map((b, k) => Math.hypot(b[0] - ruta(i)[k]![0], b[1] - ruta(i)[k]![1], b[2] - ruta(i)[k]![2]))
+const BROTE_A = apretar(`<use href="#mt" transform="scale(.085)"/>`)
+const HOJAS_A = '<path d="M0-6.500C-3-7-4-9.500-3.500-11C-1-10.500 0-8.500 0-6.500C0-9 1.500-11 4-11C4-8.500 2.500-7 0-6.500z" fill="#69bd74"/>'
+const [EN_CABEZA, EN_SUELO] = ['transform:translate(8.5px,.4px)', 'transform:translate(26px,10px)']
+// De la cabeza a la mano: [en la cabeza, a mitad de camino] para el rociador y la regadera.
+const CARGA: Record<number, [string, string]> = { 0: ['translate(-9px,-9.6px)', 'translate(-3px,-10.4px)'], 2: ['translate(-9px,-3px)', 'translate(-3px,-4.4px)'] }
+// Herramienta en la mano derecha y lo que suelta. [duración, herramienta, efecto]
+const TAREAS: [number, string, string][] = [
+  [1.8, '<g transform="translate(17.400 5)scale(1.45)"><g class="hr"><path d="M-1.200-.6h2.800v3.800h-2.800z" fill="#8fd6de"/><path d="M-1.200 1.200h2.800v2h-2.800z" fill="#3f8f97"/><path d="M-.8-2.200H2.800V-1H1V-.6H-.6V-1z" fill="#e3c27a"/></g></g>', '<g transform="translate(21.200 3.600)scale(1.4)"><g class="hn"><path d="M.4.2h0M1.600-.6h0M1.500 1.200h0M2.700.3h0M.6 2h0M2.400 2.300h0" fill="none" stroke="#8fe6f0" stroke-width="1" stroke-linecap="round"/></g></g>'],
+  [1.6, '<g transform="translate(17 5)scale(1.4)"><g class="hp"><path d="M-.6-.5h3.200v1H-.6z" fill="#b08055"/><path d="M2.600-1.200C4.600-1.300 6-.7 6.800 0C6 .7 4.600 1.300 2.600 1.200z" fill="#c7dedb"/></g></g>', '<g transform="translate(25.600 1.200)scale(1.5)"><g class="ht"><path d="M-1.400 0h0M.2-.8h0M1.500.1h0M-.4 1h0" fill="none" stroke="#6b4a3a" stroke-width=".9" stroke-linecap="round"/></g></g>'],
+  [2.6, '<g transform="translate(17.200 3)"><g class="hg"><use href="#rg" transform="scale(-.17 .17)"/></g></g>', '<g class="hd"><path d="M25 1.200v1.200M25.700 2.800v1.200M24.900 4.200v1.200M25.600 5.700v1.200" fill="none" stroke="#c4f4f8" stroke-width=".8" stroke-linecap="round"/></g>'],
+]
+const CSS_TAREAS = [
+  '.hr{animation-name:hr}@keyframes hr{0%,30%,62%,100%{transform:none}38%,50%{transform:rotate(-20deg)}}.hn{opacity:0;animation-name:hn;animation-timing-function:ease-out!important}@keyframes hn{0%,38%{opacity:0;transform:scale(.2)}46%{opacity:1}76%,100%{opacity:0;transform:translate(-1.2px,2.8px) scale(1.25)}}',
+  '.hp{animation-name:hp}@keyframes hp{0%,100%{transform:rotate(-52deg)}35%,48%{transform:rotate(-13deg)}66%{transform:rotate(-24deg)}}.ht{opacity:0;animation-name:ht}@keyframes ht{0%,44%{opacity:0;transform:translateY(1.500px)}56%{opacity:1;transform:translateY(-2.200px)}78%,100%{opacity:0;transform:translateY(1.500px)}}',
+  '.hg{animation-name:hg}@keyframes hg{0%,14%,86%,100%{transform:none}32%,70%{transform:rotate(24deg)}}.hd{opacity:0;animation-name:hd}@keyframes hd{0%,30%,72%,100%{opacity:0;transform:none}36%{opacity:1;transform:none}44%,60%{opacity:.5;transform:translateY(.8px)}52%,68%{opacity:1;transform:none}}',
+]
+const CSS_CUIDA = '.hx{transform-origin:8.5px 10px;animation-name:hx}@keyframes hx{0%,30%,100%{transform:none}46%,62%{transform:translate(.9px,.2px) rotate(5deg)}}.hj{transform-origin:0 -6.5px;animation-name:hj}@keyframes hj{0%,42%,100%{transform:none}60%{transform:scale(1.14,.92)}78%{transform:scale(.95,1.1)}}'
+// Llegada o salida de todos en un solo reloj: cada animación que termina por su cuenta repinta la escena.
+const ESCALON = 0.6
+const durA = (i: number) => largoA(i).reduce((a, b) => a + b, 0) / PASO_A
+const TOTAL_A = f1(Math.max(...PUESTOS.map((_, i) => i * ESCALON + durA(i))) + 0.5)
 function ayudar(s: Estado, ahoraMs: number, ev: string | null, reglas: string[]) {
-  const orden = [1, 0, 2]
-  return orden.map(i => {
+  const t = transcurrido(s.ayudantesMs, ahoraMs) / 1000
+  const una = (clase: string, pasos: string) => reglas.push(`.${clase}{animation:${clase} ${TOTAL_A}s linear -${t.toFixed(2)}s 1 both}@keyframes ${clase}{${pasos}}`)
+  return PUESTOS.map((puesto, i) => {
     const entra = i >= s.ayudantesAntes && i < s.ayudantes
     const sale = i >= s.ayudantes && i < s.ayudantesAntes
     if (!entra && !sale && i >= s.ayudantes) return ''
-    const [tramos, retardo] = [largoA(i), i * 0.6]
-    const dur = f1(tramos.reduce((a, b) => a + b, 0) / PASO_A)
-    const t = transcurrido(s.ayudantesMs, ahoraMs) / 1000 - retardo
-    const vivo = (entra || sale) && t < dur
+    const vivo = (entra || sale) && t < TOTAL_A
     if (sale && !vivo) return ''
-    const clase = `ka${i}`
+    const [tramos, dur, camino] = [largoA(i), durA(i), ruta(i)]
+    const en = (seg: number) => f1((((sale ? [0.4, 0, 0.6][i]! : i * ESCALON) + seg) / TOTAL_A) * 100)
+    const SUAVE = 'animation-timing-function:ease-in-out'
     if (vivo) {
       let d = 0
-      const total = tramos.reduce((a, b) => a + b, 0)
       const pasos: [number, string][] = []
-      ruta(i).forEach((q, k) => {
-        const f = d / total
-        pasos.push([f, `opacity:${k ? 1 : 0};${lugarA(q)}`])
-        if (k === 0) pasos.push([0.06, `opacity:1;${lugarA([mezcla(q[0], ruta(i)[1]![0], (0.06 * total) / tramos[0]!), 0, mezcla(q[2], ruta(i)[1]![2], (0.06 * total) / tramos[0]!)])}`])
-        if (k === 2) pasos.push([f + (tramos[2]! * 0.6) / total, `opacity:1;${lugarA([1.6, MESA, 7], 0.12)}`])
+      camino.forEach((q, k) => {
+        const seg = d / PASO_A
+        pasos.push([seg, `opacity:${k ? 1 : 0};${lugarA(q)}`])
+        if (k === 0) pasos.push([0.18, `opacity:1;${lugarA([mezcla(q[0], camino[1]![0], (0.18 * PASO_A) / tramos[0]!), 0, mezcla(q[2], camino[1]![2], (0.18 * PASO_A) / tramos[0]!)])}`])
+        if (k === 2) pasos.push([seg + (tramos[2]! * 0.6) / PASO_A, `opacity:1;${lugarA([i === 2 ? -1.6 : 1.6, MESA, 7], 0.12)}`])
         d += tramos[k] ?? 0
       })
-      const ks = sale ? pasos.map(([f, x]): [number, string] => [1 - f, x]).reverse() : pasos
-      reglas.push(`.${clase}{animation:${clase} ${dur}s linear ${(-t).toFixed(2)}s 1 both}@keyframes ${clase}{${ks.map(([f, x]) => `${f1(f * 100)}%{${x}}`).join('')}}`)
+      const ks = sale ? pasos.map(([seg, x]): [number, string] => [dur - seg, x]).reverse() : pasos
+      una(`ka${i}`, ks.map(([seg, x], k) => `${k === 0 && en(seg) > 0 ? '0%,' : ''}${en(seg)}%${k === ks.length - 1 ? ',100%' : ''}{${x}}`).join(''))
+      // Al llegar baja lo que trae de la cabeza y empieza su tarea; al irse lo recoge.
+      const c = CARGA[i]
+      const [alto, medio, abajo] = c ? [`transform:${c[0]}`, `transform:${c[1]}`, sale ? 'transform:translate(-17.800px,0)' : 'transform:none'] : [EN_CABEZA, sale ? 'transform:translate(-3px,-2px)' : 'transform:translate(20px,-2px)', sale ? 'transform:translate(-9px,10px)' : EN_SUELO]
+      una(`ps${i}`, sale
+        ? `0%,${en(0)}%{${abajo};${SUAVE}}${en(0.22)}%{${c ? 'transform:translate(-15px,' + c[1].split(',')[1] : medio};${SUAVE}}${en(0.45)}%,100%{${alto}}`
+        : `0%,${en(dur)}%{${alto};${SUAVE}}${en(dur + 0.22)}%{${medio};${SUAVE}}${en(dur + 0.45)}%,100%{${abajo}}`)
+      if (entra) una(`hv${i}`, `0%,${en(dur + 0.3)}%{opacity:0}${en(dur + 0.45)}%,100%{opacity:1}`)
+      const pisa = (a: number) => (sale ? `0%,${en(0)}%{opacity:${1 - a}}${f1(en(0) + 0.1)}%,${en(dur)}%{opacity:${a}}100%{opacity:${a}}` : `0%,${en(dur)}%{opacity:${a}}${f1(en(dur) + 0.1)}%,100%{opacity:${1 - a}}`)
+      una(`kp${i}`, pisa(1))
+      una(`kq${i}`, pisa(0))
     }
-    const maceta = `<g transform="translate(8.500 .4)">${U('mt', 0, 0, 0, 0.1).replace(/scale\([^)]*\)/, 'scale(.085)')}<path d="M0-6.500C-3-7-4-9.500-3.500-11C-1-10.500 0-8.500 0-6.500C0-9 1.500-11 4-11C4-8.500 2.500-7 0-6.500z" fill="#69bd74"/></g>`
+    const [D, herramienta, efecto] = TAREAS[i]!
+    if (!sale) reglas.push(CSS_CUIDA, CSS_TAREAS[i]!, `.hb${i}{animation-duration:${D}s;animation-timing-function:ease-in-out;animation-iteration-count:infinite;animation-delay:-${((ahoraMs / 1000 + i * 0.7) % D).toFixed(2)}s}`)
+    const conLazo = (html: string) => (sale ? html.replace(/ class="h\w"/g, '') : html.replace(/class="h(\w)"/g, (_, c) => `class="h${c} hb${i}"`))
+    const trae = CARGA[i] !== undefined
+    const lleva = (html: string, quieto: string) => `<g${vivo ? ` class="ps${i}"` : ''} style="${quieto}">${html}</g>`
+    const brote = trae ? '' : lleva(`${BROTE_A}<g${sale ? '' : ` class="hj hb${i}"`}>${HOJAS_A}</g>`, sale ? EN_CABEZA : EN_SUELO)
+    const visible = (html: string) => (sale ? '' : `<g${entra && vivo ? ` class="hv${i}"` : ''}>${conLazo(html)}</g>`)
+    const enMano = trae ? lleva(conLazo(herramienta), sale ? `transform:${CARGA[i]![0]}` : '') : visible(herramienta)
     // Patas en bucle que se apagan al llegar: con una cuenta de vueltas finita costaban el doble de hilo principal.
-    const reloj = `${dur}s steps(1) ${(-t).toFixed(2)}s 1 both`
-    const [pasos1, torso] = sprite({ mira: sale ? -1 : 1, anda: true }).split(/(?=<g)/) as [string, string]
-    if (vivo) reglas.push('@keyframes kp{0%{opacity:1}100%{opacity:0}}@keyframes kq{0%{opacity:0}100%{opacity:1}}')
-    const patas = vivo ? `<g style="animation:kp ${reloj}">${pasos1}</g><g style="animation:kq ${reloj}"><use href="#k1"/></g>` : '<use href="#k1"/>'
-    const cuerpo = `<g transform="translate(-8.500-10)">${sombra()}${patas}${torso}${sale ? '' : maceta}</g>`
+    const [pasos1, torso] = sprite({ mira: 1, anda: true }).split(/(?=<g)/) as [string, string]
+    const patas = vivo ? `<g class="kp${i}">${pasos1}</g><g class="kq${i}"><use href="#k1"/></g>` : '<use href="#k1"/>'
+    const cuerpo = `${patas}<g${sale ? '' : ` class="hx hb${i}"`}>${torso}${enMano}</g>`
     const salta = ev === 'cometa' || ev === 'envio' ? `<g class="kb" style="animation-delay:${retrasoEvento(s, ahoraMs)()}">${cuerpo}</g>` : cuerpo
-    return `<g${vivo ? ` class="${clase}"` : ''} style="${sale ? `opacity:0;${lugarA(RUTA_A[0]!)}` : lugarA(PUESTOS[i]!)}">${salta}</g>`
+    const espejo = (i === 2) !== sale ? 'scale(-1 1)' : ''
+    return `<g${vivo ? ` class="ka${i}"` : ''} style="${sale ? `opacity:0;${lugarA(camino[0]!)}` : lugarA(puesto)}"><g transform="${espejo}translate(-8.500-10)">${sombra()}${salta}${brote}${visible(efecto)}</g></g>`
   }).join('')
 }
 
