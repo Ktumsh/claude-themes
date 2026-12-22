@@ -20,6 +20,7 @@ import { acuarela } from './acuarela.ts'
 import { servidores } from './servidores.ts'
 import { reloj } from './reloj.ts'
 import { abisal } from './abisal.ts'
+import { biblioteca } from './biblioteca.ts'
 import { makeColors } from './make-colors.js'
 import { TEXTOS } from './textos.ts'
 
@@ -418,6 +419,22 @@ export const TEMAS: Record<string, Tema> = Object.fromEntries([
           { wave: 'sine', notes: ['E6'], scatter: 0.045, gain: 0.035, attack: 0.02, release: 3.4 },
         ],
         reverb: 0.7,
+      },
+    },
+  }),
+  tema('biblioteca', biblioteca, {
+    letra: 'serif',
+    refuerzo: 0.15,
+    superficies: ['#06140f', '#0b1f18', '#112b21', '#18382c'], textos: ['#f3ecd6', '#cdd3ba', '#98a78e'], acento: '#e0b35c', tinte: '#06140f',
+    sonido: {
+      escala: ['G3', 'B3', 'D4', 'G4'],
+      ambiente: {
+        layers: [
+          { wave: 'brown', drone: true, gain: 0.3, filter: { type: 'lowpass', hz: 260 }, tremolo: { hz: 0.06, depth: 0.2 } },
+          { wave: 'pink', drone: true, gain: 0.05, filter: { type: 'bandpass', hz: 900, to: 1300 }, tremolo: { hz: 0.09, depth: 0.3 } },
+          { wave: 'pink', scatter: 0.05, gain: 0.05, attack: 0.5, release: 0.9, filter: { type: 'bandpass', hz: 2200, to: 3400 } },
+        ],
+        reverb: 0.5,
       },
     },
   }),
