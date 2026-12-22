@@ -66,5 +66,11 @@
   "acuarela|ktq": "patas de Clawd con steps(1): pisan solo mientras se desplaza; el ciclo empieza y termina quieto",
   "servidores|kw": "patas de Clawd con steps(1): alternar el par de patas es el paso",
   "servidores|kto": "mirada de Clawd con steps(1): los ojos cambian de lado al girar; el ciclo empieza y termina en su lugar de reposo",
-  "servidores|ktq": "patas de Clawd con steps(1): pisan solo mientras se desplaza; el ciclo empieza y termina quieto"
+  "servidores|ktq": "patas de Clawd con steps(1): pisan solo mientras se desplaza; el ciclo empieza y termina quieto",
+  "reloj|gi": "rotacion de 360deg exactos, lineal (ruedas y agujas del reloj)",
+  "reloj|gh": "rotacion de -360deg exactos, lineal, en las ruedas que giran al reves",
+  "reloj|es": "rueda de escape de 15 dientes y 5 radios: 72deg es su simetria, el dibujo final es igual al inicial",
+  "reloj|kw": "patas de Clawd con steps(1): alternar el par de patas es el paso",
+  "reloj|kto": "mirada de Clawd con steps(1): los ojos cambian de lado al girar; el ciclo empieza y termina en su lugar de reposo",
+  "reloj|ktq": "patas de Clawd con steps(1): pisan solo mientras se desplaza; el ciclo empieza y termina quieto"
 }

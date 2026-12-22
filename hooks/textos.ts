@@ -2,7 +2,7 @@ import type { Idioma } from './comun.ts'
 
 type Par = { nombre: string; descripcion: string }
 
-type Id = 'cordillera' | 'atacama' | 'aurora' | 'galaxia' | 'oceano' | 'neon' | 'volcan' | 'tormenta' | 'nevada' | 'bosque' | 'faro' | 'luna' | 'ocaso' | 'lavanda' | 'cerezos' | 'acuarela' | 'servidores'
+type Id = 'cordillera' | 'atacama' | 'aurora' | 'galaxia' | 'oceano' | 'neon' | 'volcan' | 'tormenta' | 'nevada' | 'bosque' | 'faro' | 'luna' | 'ocaso' | 'lavanda' | 'cerezos' | 'acuarela' | 'servidores' | 'reloj'
 
 type Campo = 'tema' | 'vidrio' | 'banda' | 'animaciones' | 'eventos' | 'indicador' | 'clawd' | 'hora' | 'inactivo'
 
@@ -66,6 +66,7 @@ export const TEXTOS: Record<Idioma, Textos> = {
       cerezos: { nombre: 'Cerezos', descripcion: 'Los cerezos florecen con el contexto, los faroles de papel se apagan uno a uno con tu límite, y la brisa suelta más pétalos y se enciende el farol de piedra cuando Claude trabaja' },
       acuarela: { nombre: 'Acuarela', descripcion: 'La acuarela del caballete avanza con el contexto, la hora azul se vuelve noche y se encienden las ventanas del pueblo con tu límite, y el farol del caballete se enciende cuando Claude trabaja' },
       servidores: { nombre: 'Sala de servidores', descripcion: 'Los racks se llenan de servidores con el contexto, las luces del techo se apagan una a una con tu límite, y los LEDs parpadean y la consola escribe cuando Claude trabaja' },
+      reloj: { nombre: 'Torre del reloj', descripcion: 'El tren de engranajes se completa con el contexto, la pesa que mueve el reloj baja con tu límite, y el péndulo y las ruedas van más rápido cuando Claude trabaja' },
     },
   },
   en: {
@@ -105,6 +106,7 @@ export const TEXTOS: Record<Idioma, Textos> = {
       cerezos: { nombre: 'Cherry Blossoms', descripcion: 'The cherry trees bloom with your context, the paper lanterns go out one by one as your limit fills, and the breeze sheds more petals and the stone lantern lights up while Claude works' },
       acuarela: { nombre: 'Watercolor', descripcion: 'The watercolor on the easel fills in with your context, the blue hour turns to night and the village windows light up as your limit fills, and the easel lantern lights up while Claude works' },
       servidores: { nombre: 'Server Room', descripcion: 'The racks fill with servers as your context grows, the ceiling lights go out one by one as your limit fills, and the LEDs blink and the console types while Claude works' },
+      reloj: { nombre: 'Clock Tower', descripcion: 'The gear train is completed as your context grows, the weight that drives the clock comes down as your limit fills, and the pendulum and the wheels go faster while Claude works' },
     },
   },
 }
@@ -126,6 +128,7 @@ export const ALIAS: Record<string, string> = {
   'cherry-blossoms': 'cerezos',
   watercolor: 'acuarela',
   'server-room': 'servidores',
+  'clock-tower': 'reloj',
 }
 
 export const textoTema = (i: Idioma, id: string): Par | undefined =>

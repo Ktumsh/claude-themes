@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for helping. This repository is a Claude Code mod: seventeen animated SVG backdrops for the desktop app that react to your session. The code, identifiers and some comments are in Spanish; everything you write for contributors can be in English or Spanish.
+Thanks for helping. This repository is a Claude Code mod: eighteen animated SVG backdrops for the desktop app that react to your session. The code, identifiers and some comments are in Spanish; everything you write for contributors can be in English or Spanish.
 
 A Spanish summary is at the end.
 
@@ -181,7 +181,7 @@ Every version is an annotated tag `vX.Y.Z` on `main` with a GitHub Release of th
 
 ## Resumen en español
 
-Este repositorio es un mod de Claude Code con diecisiete fondos SVG animados que reaccionan al contexto, al límite de 5 horas, a cuando Claude trabaja y a seis eventos (fin de turno, commit, push o PR, compactación, error, y tests que pasan o fallan).
+Este repositorio es un mod de Claude Code con dieciocho fondos SVG animados que reaccionan al contexto, al límite de 5 horas, a cuando Claude trabaja y a seis eventos (fin de turno, commit, push o PR, compactación, error, y tests que pasan o fallan).
 
 - **Desarrollo:** `npm install` y luego `claude --plugin-dir <repo>`, o un junction/enlace en `~/.claude/skills/themes`. Usa `/tema <id>` para probar y `/reload-plugins` tras editar.
 - **Un tema nuevo:** `hooks/<id>.ts` con `(s: Estado, ahoraMs) => string`, registro en `hooks/temas.ts` (paleta de 4 superficies, 3 textos, acento y tinte), `refuerzo` si la escena queda clara detrás del chat (opacidad extra de la banda), `horizonte` si tiene cielo (el resplandor del amanecer y del atardecer va justo después del primer `<rect>` tras `</style>`, que debe ser el cielo), textos en `hooks/textos.ts` (español e inglés) y su miniatura con `npm run miniaturas -- <id>`. Parte de `oceano.ts`.

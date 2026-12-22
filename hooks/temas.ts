@@ -18,6 +18,7 @@ import { lavanda } from './lavanda.ts'
 import { cerezos } from './cerezos.ts'
 import { acuarela } from './acuarela.ts'
 import { servidores } from './servidores.ts'
+import { reloj } from './reloj.ts'
 import { makeColors } from './make-colors.js'
 import { TEXTOS } from './textos.ts'
 
@@ -384,6 +385,23 @@ export const TEMAS: Record<string, Tema> = Object.fromEntries([
           { wave: 'brown', drone: true, gain: 0.035, filter: { type: 'bandpass', hz: 320 } },
         ],
         reverb: 0.08,
+      },
+    },
+  }),
+  tema('reloj', reloj, {
+    horizonte: 0.68,
+    refuerzo: 0.1,
+    superficies: ['#120b07', '#1d130c', '#291b11', '#372517'], textos: ['#f8ecd6', '#dcc6a4', '#b09874'], acento: '#e8ad52', tinte: '#120b07',
+    letra: 'serif',
+    sonido: {
+      escala: ['D4', 'G4', 'B4', 'D5'],
+      ambiente: {
+        layers: [
+          { wave: 'brown', drone: true, gain: 0.1, filter: { type: 'bandpass', hz: 260 }, tremolo: { hz: 1.25, depth: 0.45 } },
+          { wave: 'brown', drone: true, gain: 0.08, filter: { type: 'lowpass', hz: 160 } },
+          { wave: 'bell', notes: ['G3', 'D4'], scatter: 0.02, gain: 0.05, release: 3.6 },
+        ],
+        reverb: 0.35,
       },
     },
   }),
