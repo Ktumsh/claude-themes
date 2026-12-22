@@ -293,3 +293,52 @@ export function discoLunar(r: number, t: { mar: string; opMar: string; raya: str
   const escala = r === 44 ? '' : ` scale(${+(r / 44).toFixed(3)})`
   return `<circle r="${r}" fill="url(#lunag)"/><g transform="rotate(180)${escala}"><g fill="${t.mar}" fill-opacity="${t.opMar}" filter="url(#suave)">${MARES.map(d => `<path d="${d}"/>`).join('')}</g><g fill="none" stroke="${t.raya}" stroke-opacity=".35" stroke-width="${t.ancho}"><path d="M-2 30L-6 14M-2 30L8 16M-2 30L-16 26M-2 30L12 34"/></g><circle cx="-2" cy="30" r="2.2" fill="${t.brillo}"/><circle cx="-14" cy="-2" r="2" fill="none" stroke="${t.aro}" stroke-opacity=".7"/><circle cx="-3" cy="-33" r="1.6" fill="${t.crater}" fill-opacity=".5"/><circle cx="24" cy="24" r="2.4" fill="${t.crater}" fill-opacity=".4"/><circle cx="-26" cy="30" r="1.8" fill="${t.crater}" fill-opacity=".4"/></g>`
 }
+
+// Pasa los trazos a coordenadas relativas con el error de redondeo corregido punto a punto.
+const LARGO: Record<string, number> = { M: 2, L: 2, H: 1, V: 1, C: 6, Q: 4, T: 2, S: 4, A: 7, Z: 0 }
+function relativo(d: string, dec: number) {
+  const q = 10 ** dec
+  const num = (v: number) => String(Math.round(v * q) / q).replace(/^(-?)0\./, '$1.').replace(/^-0$/, '0')
+  let out = ''
+  let [x, y, rx, ry, ix, iy, rix, riy] = [0, 0, 0, 0, 0, 0, 0, 0]
+  let previo = ''
+  const pon = (c: string, ns: string[]) => {
+    const pega = c === previo && c !== 'z' && c !== 'm'
+    let t = pega ? '' : c
+    ns.forEach((n, i) => (t += (i === 0 && !pega) || n[0] === '-' ? n : ` ${n}`))
+    out += t
+    previo = c
+  }
+  for (const [, cmd, resto] of d.matchAll(/([a-zA-Z])([^a-zA-Z]*)/g)) {
+    const C = cmd!.toUpperCase()
+    const abs = cmd === C
+    const ns = (resto!.match(/-?(?:\d+\.?\d*|\.\d+)/g) ?? []).map(Number)
+    const k = LARGO[C]!
+    if (C === 'Z') {
+      pon('z', [])
+      ;[x, y, rx, ry] = [ix, iy, rix, riy]
+      continue
+    }
+    for (let i = 0; i < ns.length; i += k) {
+      const a = ns.slice(i, i + k)
+      const X = (v: number) => (abs ? v : x + v)
+      const Y = (v: number) => (abs ? v : y + v)
+      let [nx, ny] = [x, y]
+      if (C === 'H') nx = X(a[0]!)
+      else if (C === 'V') ny = Y(a[0]!)
+      else [nx, ny] = [X(a[k - 2]!), Y(a[k - 1]!)]
+      const [dx, dy] = [Math.round((nx - rx) * q) / q, Math.round((ny - ry) * q) / q]
+      if (C === 'M' && i === 0) pon('m', [num(dx), num(dy)])
+      else if (C === 'M' || C === 'L' || C === 'H' || C === 'V') {
+        if (C === 'H' && !abs && a[0] === 0) pon('h', ['0'])
+        else if (dx || dy) dy === 0 ? pon('h', [num(dx)]) : dx === 0 ? pon('v', [num(dy)]) : pon('l', [num(dx), num(dy)])
+      } else if (C === 'A') pon('a', [...a.slice(0, 5).map(v => num(v)), num(dx), num(dy)])
+      else pon(C.toLowerCase(), [...a.slice(0, k - 2).map((v, j) => num((j % 2 ? Y(v) - ry : X(v) - rx))), num(dx), num(dy)])
+      ;[x, y] = [nx, ny]
+      ;[rx, ry] = [rx + dx, ry + dy]
+      if (C === 'M' && i === 0) [ix, iy, rix, riy] = [x, y, rx, ry]
+    }
+  }
+  return out.replace(/^m/, 'M')
+}
+export const apretar = (html: string, dec = 1) => html.replace(/ d="([^"]+)"/g, (_, d: string) => ` d="${relativo(d, dec)}"`).replace(/(?<=[("\s])0\.(?=\d)/g, '.')

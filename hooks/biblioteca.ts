@@ -1,5 +1,5 @@
-import { AMBAR, azar, enCurso, enTarea, esquina, etiquetas, eventoVigente, luzEspera, mezcla, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, TRANS_MS, transcurrido, unidad, type Estado } from './comun.ts'
-import { CHISPAS_K, CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, CSS_TROPIEZO, DEFS_FIESTA, DEFS_SUENO, escala, faseAlParar, figura, GLOBO, type P, paseo, recorrido, retrasoTarea, sombra, sprite, zetas } from './clawd.ts'
+import { AMBAR, apretar, azar, enCurso, enTarea, esquina, etiquetas, eventoVigente, luzEspera, mezcla, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, TRANS_MS, transcurrido, unidad, type Estado } from './comun.ts'
+import { CHISPAS_K, CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, CSS_TROPIEZO, cuadrilla, DEFS_FIESTA, DEFS_SUENO, escala, faseAlParar, figura, GLOBO, type P, paseo, recorrido, retrasoTarea, sombra, sprite, type Tarea, zetas } from './clawd.ts'
 
 const { r: rnd, n: ent } = azar(18470613)
 const f1 = (v: number) => +v.toFixed(1)
@@ -9,16 +9,6 @@ const lin = (id: string, attrs: string, ps: Parada[]) => `<linearGradient id="${
 const radial = (id: string, ps: Parada[], attrs = '') => `<radialGradient id="${id}" ${attrs}>${paradas(ps)}</radialGradient>`
 const VERT = 'x1="0" y1="0" x2="0" y2="1"'
 const USO = 'gradientUnits="userSpaceOnUse"'
-// Encadena con m relativo los subtrazos cerrados, que vuelven a su punto de partida.
-const encadenar = (d: string) => {
-  let [a, b, cerrado] = [0, 0, false]
-  return d.replace(/M(-?[\d.]+)[ ]?(-?[\d.]+)([^M]*)/g, (_, x, y, resto: string) => {
-    const t = cerrado ? `m${f1(+x - a)} ${f1(+y - b)}` : `M${x} ${y}`
-    ;[a, b, cerrado] = [+x, +y, /z$/i.test(resto)]
-    return t + resto
-  })
-}
-const apretar = (html: string) => html.replace(/ d="[^"]+"/g, d => encadenar(d).replace(/ -/g, '-').replace(/(?<![\d.])0\./g, '.'))
 
 const poli = (p: P[]) => {
   let [a, b] = [0, 0]
@@ -50,6 +40,7 @@ class Lomos {
   sombra = ''
   luz = ''
   oro = ''
+  filete = ''
   tejuelo = ''
   canto = ''
   pone({ x, b, w, h, t, e }: Libro) {
@@ -59,7 +50,7 @@ class Lomos {
     this.tonos[t] += `M${f1(x)} ${f1(b)}v${f1(-h)}q${f1(w / 2)}-3 ${w} 0v${f1(h)}z`
     this.sombra += caja(j, y, f1(x + w - j), h)
     this.luz += caja(i, y, w > 14 ? 3 : 2, h)
-    if (e < 0.62) for (const k of e < 0.3 ? [0.12, 0.16, 0.8] : [0.09, 0.27, 0.72, 0.88]) this.oro += caja(x, y + Math.round(alto * k), w, 1.4)
+    if (e < 0.62) for (const k of e < 0.3 ? [0.12, 0.16, 0.8] : [0.09, 0.27, 0.72, 0.88]) this.filete += `M${f1(x)} ${f1(y + Math.round(alto * k) + 0.7)}h${w}`
     if (e > 0.42 && e < 0.86 && w > 12) this.tejuelo += caja(x + 1, y + Math.round(h * 0.3), w - 2, Math.round(h * 0.17))
     if (b > VY + 60) this.canto += `M${f1(x + 1)} ${f1(y - 1)}l1.5-${f1((y - VY) * 0.018 + 2)}h${f1(w - 2)}l-1 ${f1((y - VY) * 0.018 + 2)}z`
   }
@@ -81,7 +72,7 @@ class Lomos {
   }
   svg() {
     const p = (d: string, fill: string, o?: number) => (d ? `<path d="${d}" fill="${fill}"${o ? ` fill-opacity="${o}"` : ''}/>` : '')
-    return this.tonos.map((d, i) => p(d, TONOS[i]!)).join('') + p(this.canto, '#c2b088', 0.5) + p(this.tejuelo, '#140c0a', 0.5) + p(this.luz, '#fff', 0.12) + p(this.sombra, '#000', 0.34) + p(this.oro, '#e0b660', 0.72)
+    return this.tonos.map((d, i) => p(d, TONOS[i]!)).join('') + p(this.canto, '#c2b088', 0.5) + p(this.tejuelo, '#140c0a', 0.5) + p(this.luz, '#fff', 0.12) + p(this.sombra, '#000', 0.34) + p(this.oro, '#e0b660', 0.72) + (this.filete ? `<path d="${this.filete}" stroke="#e0b660" stroke-opacity=".72" stroke-width="1.4"/>` : '')
   }
 }
 
@@ -194,7 +185,9 @@ const costado = (tinte = 'url(#costado)') => {
 // Galería superior: baranda torneada y estantes en penumbra.
 function galeria(x0: number, paso: number) {
   let bal = ''
-  for (let x = 392; x > x0; x -= paso) bal += `M${x - 3} 108l-1-5h8l-1 5zM${x - 2} 103c-5-14 3-20 1-37h4c-2 17 6 23 1 37z`
+  const n = Math.ceil((392 - x0) / paso)
+  const mitad = n % 2 ? 0 : (n / 2) * paso
+  for (let x = 392; x > (mitad ? 392 - mitad : x0); x -= paso) bal += `M${x - 3} 108l-1-5h8l-1 5zM${x - 2} 103c-5-14 3-20 1-37h4c-2 17 6 23 1 37z`
   let libros = ''
   for (const y of [-52, 44]) for (let x = 376; x > x0; ) {
     const w = ent(9, 22)
@@ -205,7 +198,7 @@ function galeria(x0: number, paso: number) {
   return (
     `<path d="${caja(x0, -190, 400 - x0, 300)}" fill="#0a1d18"/><path d="${libros}" fill="#24403a"/><path d="${caja(x0, 44, 380 - x0, 8)}${caja(x0, -52, 380 - x0, 8)}" fill="#17332a"/><path d="${caja(376, -190, 24, 300)}" fill="#1b3a2f"/>` +
     `<path d="${poli([[400, -190], cant(400, -190), cant(400, 112), [400, 112]])}" fill="#0c211b"/>` +
-    `<path d="${bal}" fill="#3a6a54"/><path d="${caja(x0, 58, 406 - x0, 9)}" fill="#4a7a62"/><path d="${caja(x0, 58, 406 - x0, 2)}" fill="#d3a656" fill-opacity=".7"/>`
+    `<g fill="#3a6a54"><path${mitad ? ' id="bl"' : ''} d="${bal}"/>${mitad ? `<use href="#bl" x="${-mitad}"/>` : ''}</g><path d="${caja(x0, 58, 406 - x0, 9)}" fill="#4a7a62"/><path d="${caja(x0, 58, 406 - x0, 2)}" fill="#d3a656" fill-opacity=".7"/>`
   )
 }
 
@@ -567,7 +560,7 @@ const caida = (n: number) => {
     return [{ css, html: `<g class="ca${j}" style="transform-origin:${BANCO[0]}px ${f1(y + b.h / 2)}px;RET">${pila(...BANCO, P_BANCO, i + 1, i)}</g>` }]
   })
 }
-const POLVO = ([[400, 884, 74], [468, 890, 96], [350, 892, 62]] as P3[]).map(([x, y, w]) => `<g transform="translate(${x} ${y})"><g class="POL" style="RET"><path d="M${-w} 4C${-w * 0.9} -14 ${-w * 0.4} -10 ${-w * 0.3} -20S${w * 0.2} -30 ${w * 0.36} -18S${w * 0.95} -12 ${w} 4Z" fill="url(#polvo)"/></g></g>`)
+const POLVO = ([[400, 884, 74], [468, 890, 96], [350, 892, 62]] as P3[]).map(([x, y, w]) => apretar(`<g transform="translate(${x} ${y})"><g class="POL" style="RET"><path d="M${-w} 4C${-w * 0.9} -14 ${-w * 0.4} -10 ${-w * 0.3} -20S${w * 0.2} -30 ${w * 0.36} -18S${w * 0.95} -12 ${w} 4Z" fill="url(#polvo)"/></g></g>`))
 type P3 = [number, number, number]
 
 const CSS_EVENTO: Record<string, string> = {
@@ -628,28 +621,41 @@ function leer(s: Estado, ahoraMs: number, ev: string | null, reglas: string[]) {
   return figura(REPOSO, evento(escala(U, sombra() + patas + respira + (s.espera ? GLOBO : '') + (s.inactivo ? zetas(-((ahoraMs - s.inactivoMs) / 1000)) : ''))))
 }
 
-// Ayudantes: entran por el canto de la mesa con un libro a cuestas.
-const PUESTOS: P[] = [[1296, 713], [1478, 713], [1540, 713]]
-const SALIDA: P = [1660, 713]
-const CARGA = ['#2d4a69', '#a8752f', '#5a3350'].map(c => `<path d="M2-3H15V0H2z" fill="${c}"/><path d="M3-2.2H14.4V-.8H3z" fill="#e2d2a4"/>`)
-function ayudar(s: Estado, ahoraMs: number, ev: string | null, reglas: string[]) {
-  const retraso = retrasoEvento(s, ahoraMs)
-  return PUESTOS.map((puesto, i) => {
-    const entra = i >= s.ayudantesAntes && i < s.ayudantes
-    const sale = i >= s.ayudantes && i < s.ayudantesAntes
-    if (!entra && !sale && i >= s.ayudantes) return ''
-    const p = entra ? paseo(`kae${i}`, SALIDA, puesto, s.ayudantesMs, ahoraMs, i * 0.7) : sale ? paseo(`kas${i}`, puesto, SALIDA, s.ayudantesMs, ahoraMs, (PUESTOS.length - i) * 0.5) : null
-    if (sale && !p?.vivo) return ''
-    if (p?.vivo) reglas.push(p.css)
-    const cuerpo = escala(2.2, sombra() + sprite({ mira: sale ? 1 : -1, anda: p?.vivo ? p.restante : false }) + (sale ? '' : CARGA[i]))
-    const salta = ev === 'cometa' || ev === 'envio' ? `<g class="kxh" style="animation-delay:${retraso(i * 0.12)}">${cuerpo}</g>` : cuerpo
-    return figura(sale ? SALIDA : puesto, salta, p?.vivo ? `${entra ? 'kae' : 'kas'}${i}` : '')
-  }).join('')
-}
+// Ayudantes: entran por el canto de la mesa; uno sella un libro, otro desempolva el tintero y otro ordena una pila.
+const tomo = (x: number, y: number, w: number, c: string) => apretar(`<path d="M${x} ${y}h${w}v2.7h${-w}z" fill="${c}"/><path d="M${x + 1} ${y + 0.8}h${w - 1.5}v1.2h${1.5 - w}z" fill="#f3e4b8"/>`)
+const TOMOS = [tomo(-9.8, 7.3, 9, '#2f8a86'), tomo(-9.3, 4.6, 8.4, '#e0a53e'), tomo(-9.7, 1.9, 8.8, '#cf5a48')]
+const TAREAS: Tarea[] = [
+  {
+    sitio: [1268, 711],
+    ciclo: 3,
+    cabeza: [15.5, -10.4],
+    carga: '<use href="#yq0"/>',
+    faena: `<g id="yq0"><path d="M-15.2 9.6L-14 5.2H0L1.2 9.6V10.4H-15.2z" fill="#2c7089"/><path d="M-7 6C-9 4.8-12 4.8-13.6 5.2L-14.7 9.2C-12.5 8.7-9.2 8.7-7 9.9C-4.8 8.7-1.5 8.7 .7 9.2L-.4 5.2C-2 4.8-5 4.8-7 6z" fill="#f6eac8"/><path d="M-7 6V9.9M-12.7 6.3H-9.2M-13 7.5H-9.2M-1.3 6.3H-4.8M-1 7.5H-4.8" fill="none" stroke="#a88f5e" stroke-width=".5"/></g><g class="yh yb0" opacity="0"><path d="M-7 6C-5 4.8-2 4.8-.4 5.2L.7 9.2C-1.5 8.7-4.8 8.7-7 9.9z" fill="#f6eac8"/><path d="M-1.3 6.3H-4.8M-1 7.5H-4.8" fill="none" stroke="#a88f5e" stroke-width=".5"/><ellipse class="ys yb0" cx="-2.6" cy="7.2" rx="2.3" ry="1.2" fill="#c5322b"/></g>`,
+    mano: '<g id="yt0"><path d="M-4.6 5.5H.6V7H-4.6z" fill="#e0a860"/><path d="M-4.6 7H.6V7.9H-4.6z" fill="#b3322b"/><path d="M-3 3.5H-1V5.5H-3z" fill="#b57a3c"/><circle cx="-2" cy="2.3" r="2" fill="#e8b66c"/></g>',
+    css: '.yc0{animation-name:yc0;transform-origin:14px 10px}@keyframes yc0{0%,6%{transform:none}12%{transform:scaleY(.9);animation-timing-function:ease-out}22%{transform:translateY(-6px);animation-timing-function:ease-in}30%{transform:none}33%{transform:scaleY(.88)}38%,42%{transform:none}52%,84%{transform:rotate(17deg)}96%,100%{transform:none}}.yh{animation-name:yh;transform-origin:-7px 0}@keyframes yh{0%{opacity:0;transform:none}4%,58%{opacity:1;transform:none}67%{opacity:1;transform:scaleX(.12) skewY(-32deg)}78%{opacity:1;transform:scaleX(-1)}86%,100%{opacity:0;transform:scaleX(-1)}}.ys{animation-name:ys}@keyframes ys{0%,30%{opacity:0}31%,66%{opacity:1}68%,100%{opacity:0}}',
+  },
+  {
+    sitio: [1484, 711],
+    ciclo: 2.4,
+    mano: '<g class="yp yb1"><g id="yt1" transform="translate(.8 5)rotate(48)"><path d="M1-.5H-4V.5H1z" fill="#8f5230"/><path d="M-3.5-.9H-4.7V.9H-3.5z" fill="#e2b04e"/><path d="M-4.5-.9C-5.6-3-7-2.7-8-3.5C-9-2.4-10.6-3-11.3-1.6C-12.7-.9-12.5 .8-11.4 1.6C-10.7 3.1-9 2.6-8 3.5C-7 2.7-5.6 3-4.5 .9z" fill="#f4ead0"/><path d="M-5 0H-10.5M-6.5-1.3L-9.5-1.9M-6.5 1.3L-9.5 1.9" fill="none" stroke="#c3ae80" stroke-width=".6"/></g></g>',
+    efecto: '<g class="yn yb1" opacity="0"><path d="M-11-5h0M-9.5-8h0M-3.8-8.6h0M-2.2-5.6h0M-12-1.5h0" fill="none" stroke="#fbf0d2" stroke-width="1" stroke-linecap="round"/></g>',
+    css: '.yc1{animation-name:yc1;transform-origin:8.5px 10px}@keyframes yc1{0%,8%,88%,100%{transform:none}20%,80%{transform:rotate(-7deg)}}.yp{animation-name:yp;transform-origin:.8px 5px}@keyframes yp{0%,8%,92%,100%{transform:none}20%,44%,68%{transform:rotate(-32deg)}32%,56%,80%{transform:rotate(16deg)}}.yn{animation-name:yn}@keyframes yn{0%,18%{opacity:0;transform:translateY(3px)}32%{opacity:1}75%,100%{opacity:0;transform:translateY(-7px)}}',
+  },
+  {
+    sitio: [1550, 711],
+    ciclo: 4.4,
+    cabeza: [13.8, -10],
+    carga: TOMOS.join(''),
+    faena: `${TOMOS[0]}<g class="yk yb2">${TOMOS[1]}</g><g class="yl yb2">${TOMOS[2]}</g>`,
+    mano: '',
+    css: '.yc2{animation-name:yc2;transform-origin:8.5px 10px}@keyframes yc2{0%,15%,37%,63%,84%,100%{transform:none}7%,29%,71%,93%{transform:rotate(-11deg)}23%,46%,54%,77%{transform:rotate(11deg)}}.yl{animation-name:yl}@keyframes yl{0%,6%,94%,100%{transform:none}9%,91%{transform:translate(5px,-7px)}12%,19%,81%,88%{transform:translate(13.8px,-4.9px)}22%,78%{transform:translate(23px,-7px)}25%,75%{transform:translate(27.9px,5.4px)}}.yk{animation-name:yk}@keyframes yk{0%,28%,72%,100%{transform:none}31%,69%{transform:translate(5px,-9px)}34%,41%,59%,66%{transform:translate(13.8px,-7.6px)}44%,56%{transform:translate(23px,-9px)}47%,53%{transform:translate(27.5px,0)}}',
+  },
+]
+const SALIDA = 1660
 
 const ESQUINA = esquina('ind', 144)
 const TULIPA = 'M-9 27C-23 14-17-6-9-14L-8-27H8L9-14C17-6 23 14 9 27Z'
-const ESTATICO_FONDO = `<rect x="-20" y="-20" width="1640" height="1040" fill="url(#boveda)"/><path d="${NERVIOS}" stroke="#2f6a55" stroke-opacity=".28" stroke-width="3"/>${PISO}${VENTANAL}${NAVE}`
+const ESTATICO_FONDO = apretar(`<rect x="-20" y="-20" width="1640" height="1040" fill="url(#boveda)"/><path d="${NERVIOS}" stroke="#2f6a55" stroke-opacity=".28" stroke-width="3"/>${PISO}${VENTANAL}${NAVE}`)
 const DEFS_FIJOS = apretar(DEFS)
 
 export function biblioteca(s: Estado, ahoraMs: number): string {
@@ -759,19 +765,19 @@ export function biblioteca(s: Estado, ahoraMs: number): string {
   if (fundeL) reglas.push(textoL('xi1', 'opacity:0'), textoL('xo1', 'opacity:1'))
   const cifra = (y: number, i: 0 | 1, etiqueta: string, v: number | null, previo: number | null, funde: boolean) =>
     `<text x="16" y="${y}" class="et">${etiqueta}</text><text x="160" y="${y + 1}" class="va${funde ? ` xi${i}` : ''}">${pct(v)}</text>${funde ? `<text x="160" y="${y + 1}" class="va xo${i}" opacity="0">${pct(previo)}</text>` : ''}`
-  const barra = (a: number, b: number) => lomosInd.slice(a, b).map(q => caja(16 + q.x, 52 - q.h, q.w, q.h)).join('')
+  const barra = (a: number, b: number) => apretar(` d="${lomosInd.slice(a, b).map(q => caja(16 + q.x, 52 - q.h, q.w, q.h)).join('')}"`)
   const [nI, nIA] = [c, unidad(antesC, 3)].map(v => Math.round(lomosInd.length * v)) as [number, number]
   const [i0, i1] = [Math.min(nI, nIA), Math.max(nI, nIA)]
   if (i1 > i0) reglas.push(pasada(s.contextoMs, ahoraMs)('xr0', `opacity:${+(nIA > nI)}`))
   const corre = (v: number) => `transform:translateX(${f1(144 * v)}px)`
   const indicador =
     `<g class="ind"><rect x="4" y="6" width="176" height="116" rx="5" fill="#020705" fill-opacity=".5"/><rect width="176" height="116" rx="5" fill="#b98c45"/><rect x="2" y="2" width="172" height="112" rx="4" fill="url(#indic)"/><path d="M7 7h162v102H7zM8.2 8.2v99.6h159.6V8.2z" fill="#d3a656" fill-opacity=".45" fill-rule="evenodd"/>` +
-    `${cifra(29, 0, etq.contexto, s.contexto, s.contextoTxt, fundeC)}<path d="${barra(0, lomosInd.length)}" fill="#071610"/>${i0 ? `<path d="${barra(0, i0)}" fill="#d9a94f"/>` : ''}${i1 > i0 ? `<path class="xr0" opacity="${+(nI > nIA)}" d="${barra(i0, i1)}" fill="#d9a94f"/>` : ''}<path d="${caja(16, 52, 144, 1.6)}" fill="#6f9a82"/>` +
+    `${cifra(29, 0, etq.contexto, s.contexto, s.contextoTxt, fundeC)}<path${barra(0, lomosInd.length)} fill="#071610"/>${i0 ? `<path${barra(0, i0)} fill="#d9a94f"/>` : ''}${i1 > i0 ? `<path class="xr0" opacity="${+(nI > nIA)}"${barra(i0, i1)} fill="#d9a94f"/>` : ''}<path d="${caja(16, 52, 144, 1.6)}" fill="#6f9a82"/>` +
     `${cifra(79, 1, etq.limite, s.limite, s.limiteTxt, fundeL)}<g transform="translate(16 92)"><path d="${caja(0, 0, 144, 8)}" fill="#071610"/><g clip-path="url(#barra)"><path ${enLimite('xr1', corre)} d="${caja(0, 0, 144, 8)}" fill="#f3e2b6"/></g><path d="${[1, 2, 3, 4].map(i => caja(i * 28.8 - 0.8, 0, 1.6, 8)).join('')}" fill="#8c2f27"/></g></g>`
 
   const festeja = ev === 'cometa' || manda
   const clawd = s.clawd ? leer(s, ahoraMs, ev, reglas) : ''
-  const ayuda = s.clawd ? ayudar(s, ahoraMs, ev, reglas) : ''
+  const ayuda = s.clawd ? cuadrilla(s, ahoraMs, reglas, TAREAS, SALIDA, 2.2, festeja ? retraso() : '') : ''
   if (s.clawd && festeja) reglas.push(CSS_FIESTA)
   if (s.clawd && cae) reglas.push(CSS_TROPIEZO)
   const defs =

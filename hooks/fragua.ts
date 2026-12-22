@@ -1,5 +1,5 @@
-import { AMBAR, azar, enCurso, enTarea, esquina, etiquetas, eventoVigente, fundidoFijo, luzEspera, mezcla, muestreada, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, transcurrido, unidad, type Estado } from './comun.ts'
-import { CHISPAS_K, CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, DEFS_FIESTA, DEFS_SUENO, escala, figura, GLOBO, type P, paseo, sombra, sprite, zetas } from './clawd.ts'
+import { AMBAR, apretar, azar, enCurso, enTarea, esquina, etiquetas, eventoVigente, fundidoFijo, luzEspera, mezcla, muestreada, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, transcurrido, unidad, type Estado } from './comun.ts'
+import { CHISPAS_K, CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, cuadrilla, DEFS_FIESTA, DEFS_SUENO, escala, figura, GLOBO, type P, paseo, sombra, sprite, type Tarea, zetas } from './clawd.ts'
 
 const { r: rnd, n: ent } = azar(11930417)
 const f1 = (v: number) => +v.toFixed(1)
@@ -10,7 +10,8 @@ const lin = (id: string, attrs: string, ps: Parada[]) => `<linearGradient id="${
 const radial = (id: string, ps: Parada[], attrs = '') => `<radialGradient id="${id}" ${attrs}>${paradas(ps)}</radialGradient>`
 const VERT = 'x1="0" y1="0" x2="0" y2="1"'
 const USO = 'gradientUnits="userSpaceOnUse"'
-const apretar = (html: string) => html.replace(/ d="[^"]+"/g, d => d.replace(/ -/g, '-').replace(/(?<![\d.])0\./g, '.'))
+// Quita los fotogramas iguales a sus dos vecinos: no cambian la animación.
+const sinRepetir = (css: string) => css.replace(/(\{[^{}]+\})(?:[\d.]+%\1)+(?=[\d.]+%\1)/g, '$1')
 const suave = (a: number, b: number, v: number) => {
   const t = Math.min(1, Math.max(0, (v - a) / (b - a)))
   return t * t * (3 - 2 * t)
@@ -264,11 +265,11 @@ const HOGAR = (() => {
   const ladrillos = Array.from({ length: 11 }, (_, i) => {
     const y = MESA - 22 - i * 21.4
     let d = ''
-    for (let x = 136 - (i % 2) * 21; x < 368; x += 42) d += caja(Math.max(134, x + 1), y + 1, Math.min(40, 368 - x - 1, x + 41 - 134), 19.4)
+    for (let x = 136 - (i % 2) * 21; x < 368; x += 42) d += `M${Math.max(134, x + 1)} ${f1(y + 10.7)}h${Math.min(40, 368 - x - 1, x + 41 - 134)}`
     return d
   })
   return {
-    fondo: `<path d="${caja(130, 340, 242, MESA - 340)}" fill="#0a0e18"/><path d="${ladrillos.filter((_, i) => i % 3 !== 1).join('')}" fill="#1d2434"/><path d="${ladrillos.filter((_, i) => i % 3 === 1).join('')}" fill="#232b3d"/>`,
+    fondo: `<path d="${caja(130, 340, 242, MESA - 340)}" fill="#0a0e18"/><path d="${ladrillos.filter((_, i) => i % 3 !== 1).join('')}" stroke="#1d2434" stroke-width="19.4"/><path d="${ladrillos.filter((_, i) => i % 3 === 1).join('')}" stroke="#232b3d" stroke-width="19.4"/>`,
     frente:
       `<path d="M160 60H342L418 334V366H82V334Z" fill="#0d1422"/>${sillares(60, 330, 31, 54, lados)}<path d="M74 332H426V368H74Z" fill="url(#dintel)"/><path d="${veta(80, 420, 340, 362, 8)}" fill="#0a101c" fill-opacity=".6"/><path d="M74 332H426v2.6H74z" fill="#8fa9d0" fill-opacity=".35"/>` +
       `<path d="${caja(100, 368, 34, 236)}${caja(368, 368, 34, 236)}" fill="#0d1422"/>${sillares(368, 602, 38, 40, () => [101, 134])}${sillares(368, 602, 38, 40, () => [368, 401])}`,
@@ -374,7 +375,7 @@ const [TINA, TINA_FRENTE] = (() => {
     `<path d="M1434 890C1380 896 1320 908 1290 918C1370 926 1500 922 1580 898Z" fill="#03060d" fill-opacity=".55"/>${cuerpo('')}<ellipse cx="${cx}" cy="${y0}" rx="${r0}" ry="17" fill="#4a5976"/><ellipse cx="${cx}" cy="${y0 + 1}" rx="${r0 - 8}" ry="13" fill="#0a1120"/>` +
     `<path d="M${cx - 70} ${y0 + 5}C${cx - 40} ${y0 - 2} ${cx + 40} ${y0 - 2} ${cx + 70} ${y0 + 5}C${cx + 50} ${y0 + 17} ${cx - 50} ${y0 + 17} ${cx - 70} ${y0 + 5}Z" fill="url(#agua)"/><path d="${brillo}" fill="#dbe9ff" fill-opacity=".7"/>`,
     `<path d="M${cx - r0 + 8} ${y0 + 1}A${r0 - 8} 13 0 0 0 ${cx + r0 - 8} ${y0 + 1}Z" fill="url(#agua)"/><path d="${brillo}" fill="#dbe9ff" fill-opacity=".7"/>${cuerpo(`A${r0} 17 0 0 1 ${cx - r0} ${y0}`)}<path d="M${cx - r0} ${y0}A${r0} 17 0 0 0 ${cx + r0} ${y0}L${cx + r0 - 8} ${y0 + 1}A${r0 - 8} 13 0 0 1 ${cx - r0 + 8} ${y0 + 1}Z" fill="#4a5976"/>`,
-  ].map(apretar) as [string, string]
+  ].map(h => apretar(h)) as [string, string]
 })()
 
 // Farol colgado de la viga: apagado; después late en ámbar cuando Claude espera.
@@ -425,7 +426,7 @@ function espada(c: number, k: number, conFuego: (html: string) => string) {
   const cascarilla = c < 0.62 ? `<path d="M-14 ${f1(-B * 0.86)}l7-5 5 4-6 6zM4 ${f1(-B * 0.7)}l6-3 3 7-7 2zM-17 ${f1(-B * 0.55)}l4-4 5 6-6 5zM-3 ${f1(-B * 0.93)}l8 2-3 6-7-3zM-9 ${f1(-B * 0.38)}l6-3 2 5-5 3zM8 ${f1(-B * 0.46)}l5-4 1 9-5 1z" fill="#0b0f18" fill-opacity="${o3(0.34 * (1 - suave(0.4, 0.62, c)))}"/>` : ''
   const brilla = pulido > 0 ? `<path d="M${f1(-w)} ${-B}L${-wp} ${-p}C${f1(-wp * 0.88)} ${f1(-p * 0.6)} ${f1(-wp * 0.4)} ${f1(-p * 0.24)} 0 0C${f1(-wp * 0.3)} ${f1(-p * 0.28)} ${f1(-wp * 0.76)} ${f1(-p * 0.64)} ${f1(-wp + 2.6)} ${-p}L${f1(-w + 3)} ${-B}Z" fill="#fff" fill-opacity="${o3(pulido * 0.85)}"/><path d="M${f1(-w + 3)} ${f1(-B * 0.8)}L-6 ${f1(-B * 0.88)}V${f1(-B * 0.74)}L${f1(-w + 4)} ${f1(-B * 0.66)}ZM${f1(-w + 4)} ${f1(-B * 0.62)}L-6 ${f1(-B * 0.7)}V${f1(-B * 0.67)}L${f1(-w + 4)} ${f1(-B * 0.59)}Z" fill="#fff" fill-opacity="${o3(pulido * 0.5)}"/>` : ''
   const reflejo = pulido > 0.02 ? conFuego(`<path d="M${f1(-mezcla(wp, w, (B * 0.86 - p) / (B - p)))} ${f1(-B * 0.86)}L${-wp} ${-p}C${f1(-wp * 0.88)} ${f1(-p * 0.6)} ${f1(-wp * 0.4)} ${f1(-p * 0.24)} 0 0L-3 ${f1(-B * 0.24)}Z" fill="url(#reflejo)" fill-opacity="${o3(pulido * 0.62)}"/>`) : ''
-  const rojo = calor > 0.01 ? `<g fill="url(#calorHoja${k})" fill-opacity="${o3(calor)}">${hombro && `<path d="${hombro}"/>`}<path d="${contorno}"/></g><path d="${cara}" fill="#8e1d0c" fill-opacity="${o3(0.34 * calor)}"/>` : ''
+  const rojo = calor > 0.01 ? `<use href="#hj${k}" fill="url(#calorHoja${k})" fill-opacity="${o3(calor)}"/><path d="${cara}" fill="#8e1d0c" fill-opacity="${o3(0.34 * calor)}"/>` : ''
   const cruz = c >= 0.62 ? `<use href="#cruz" y="${-B}"/>` : ''
   const mango = c >= 0.68 ? `<use href="#mango" y="${-B - 8}"/>` : ''
   const bola = c >= 0.74 ? `<use href="#pomo" y="${-B - 96}"/>` : ''
@@ -434,7 +435,7 @@ function espada(c: number, k: number, conFuego: (html: string) => string) {
   const defs =
     lin(`acero${k}`, `${USO} x1="${-w}" y1="0" x2="${w}" y2="0"`, [[0, claro], [0.5, tinte(claro, oscuro, 0.25)], [1, claro]]) +
     (rojo && lin(`calorHoja${k}`, `${USO} x1="0" y1="0" x2="0" y2="${f1(-B - T)}"`, [[0, frio('#ffeaa8', '#d8431a')], [mezcla(0.3, 0.12, av), frio('#ffc04e', '#c23516')], [mezcla(0.6, 0.32, av), frio('#ff7a22', '#8f2716')], [mezcla(0.86, 0.54, av), frio('#cf3a18', '#5a2024'), mezcla(1, 0.75, av)], [mezcla(1, 0.8, av), '#5a1d20', mezcla(0.9, 0, suave(0.05, 0.4, c))]]))
-  const html = `<g fill="url(#acero${k})">${hombro && `<path d="${hombro}"/>`}<path d="${contorno}"/></g><path d="${cara}" fill="${oscuro}"/>${surco}${reflejo}${brilla}${rojo}${cascarilla}${mango}${cruz}${bola}`
+  const html = `<g fill="url(#acero${k})"><g id="hj${k}">${hombro && `<path d="${hombro}"/>`}<path d="${contorno}"/></g></g><path d="${cara}" fill="${oscuro}"/>${surco}${reflejo}${brilla}${rojo}${cascarilla}${mango}${cruz}${bola}`
   return { ...g, defs, html: apretar(html) }
 }
 const DEFS_ESPADA =
@@ -446,7 +447,7 @@ const DEFS_ESPADA =
 const brazos = (m: number) =>
   `<path d="M${-m} 16C${f1(-m - 11)} 2 ${f1(-m - 7)}-14 0-28C8-38 9-46 1-60" fill="none" stroke="#2a354c" stroke-width="7.5" stroke-linecap="round"/><path d="M${m} 16C${f1(m + 11)} 2 ${f1(m + 7)}-14 0-28C-8-38-9-46-1-60" fill="none" stroke="#46546f" stroke-width="7.5" stroke-linecap="round"/><path d="M${m + 2} 14C${f1(m + 11)} 1 ${f1(m + 7)}-15 3-28" fill="none" stroke="#a9c1e6" stroke-opacity=".55" stroke-width="2" stroke-linecap="round"/><path d="M${f1(-m - 4)} 10h7v11h-7zM${f1(m - 3)} 10h7v11h-7z" fill="#1c2539"/>`
 const REMACHE = '<circle cy="-28" r="6" fill="#8297bb"/><circle cy="-67" r="8" fill="none" stroke="#5a6a89" stroke-width="4.4"/>'
-const CADENA = `<path d="M0-470V0" stroke="#51607e" stroke-width="3.4"/><path d="${Array.from({ length: 27 }, (_, i) => `M-5 ${-5 - i * 17}v-7a5 5 0 0 1 10 0v7a5 5 0 0 1-10 0z`).join('')}" fill="none" stroke="#6f82a6" stroke-width="3"/>`
+const CADENA = `<path d="M0-470V0" stroke="#51607e" stroke-width="3.4"/><g fill="none" stroke="#6f82a6" stroke-width="3"><path id="es" d="${Array.from({ length: 9 }, (_, i) => `M-5 ${-5 - i * 17}v-7a5 5 0 0 1 10 0v7a5 5 0 0 1-10 0z`).join('')}"/><use href="#es" y="-153"/><use href="#es" y="-306"/></g>`
 const ROLDANA = '<path d="M-22 104h44l-5 18h-34z" fill="#26314a"/><circle cy="114" r="12" fill="#46546f"/><circle cy="114" r="4" fill="#111827"/>'
 const enPx = ([x, y]: P) => `transform:translate(${f1(x)}px,${f1(y)}px)`
 
@@ -480,7 +481,7 @@ const abanico = (n: number, r0: number, r1: number, l0: number, l1: number, a0 =
     const [a, r, l] = [((a0 + (a1 - a0) * rnd2()) * Math.PI) / 180, mezcla(r0, r1, Math.sqrt(rnd2())), ent2(l0, l1)]
     return `M${f1(Math.cos(a) * r)} ${f1(Math.sin(a) * r)}l${f1(Math.cos(a) * l)} ${f1(Math.sin(a) * l)}`
   }).join('')
-const trazos = (d: string, color: string, ancho: number) => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${ancho}" stroke-linecap="round"/>`
+const trazos = (d: string, color: string, ancho: number) => apretar(`<path d="${d}" fill="none" stroke="${color}" stroke-width="${ancho}" stroke-linecap="round"/>`)
 const CHISPAS = trazos(abanico(9, 26, 74, 5, 12), '#ffd27a', 2.6) + trazos(abanico(7, 18, 50, 4, 9), '#fff3cf', 2.2)
 const LLUVIA = [trazos(abanico(26, 70, 210, 9, 20), '#ffc65a', 3.6) + trazos(abanico(12, 40, 150, 7, 15), '#fff4d2', 3.2), trazos(abanico(28, 100, 300, 9, 22), '#ff9a34', 3.4) + trazos(abanico(8, 90, 240, 8, 14), '#ffe39a', 3), trazos(abanico(24, 60, 260, 5, 11, -200, 20), '#ff7a22', 3)]
 const PAVESAS = [0, 1].map(() => trazos(Array.from({ length: 6 }, () => `M${ent2(-62, 62)} ${ent2(-46, 10)}h0`).join(''), '#ffb14a', 3.2))
@@ -589,35 +590,50 @@ const [FONDO_A, FONDO_B, FONDO_C] = [
   `${MURO}<rect x="-20" y="90" width="900" height="620" fill="url(#techo)"/>${AFUERA[0]}`,
   AFUERA[1]!,
   `</g>${PISO}${LUZ_PISO}${HOJA}${PORTON}${BARRA_MURO}${herradura(36, 226, 6)}${herradura(34, 292, -8)}${tenaza(74, 206, 120, 1)}${HOGAR.fondo}${HOGAR.frente}${HOGAR.mesa}`,
-].map(apretar) as [string, string, string]
-const TRINEO_FIJO = apretar(TRINEO)
+].map(h => apretar(h)) as [string, string, string]
+const [TRINEO_FIJO, TRINEO_FIJO_LOCAL] = [TRINEO, TRINEO_LOCAL].map(h => apretar(h)) as [string, string]
 // Aristas de la obra que miran al fuego.
 const LUMBRE = `<path d="M100 372H134V602H100z" fill="url(#lumbreI)"/><path d="M368 372H402V602H368z" fill="url(#lumbreD)"/><path d="M80 334H420V368H80z" fill="url(#lumbreA)"/><path d="M134 368H368V602H134z" fill="url(#lumbreF)"/><path d="M88 604H414L446 624H56Z" fill="url(#lumbreM)"/><path d="M56 624H446V627H56z" fill="url(#lumbreM)"/>`
-const [FUELLE_PIE, FUELLE_CUERO, FUELLE_TAPA, FUELLE_BASE, FUELLE_PALANCA, FUELLE_SOPORTE] = FUELLE.map(apretar) as [string, string, string, string, string, string]
+const [FUELLE_PIE, FUELLE_CUERO, FUELLE_TAPA, FUELLE_BASE, FUELLE_PALANCA, FUELLE_SOPORTE] = FUELLE.map(h => apretar(h)) as [string, string, string, string, string, string]
 const VIGA_FIJA = apretar(VIGA_CERCA)
 const FIJO_CERCA = apretar(TINA + YUNQUE)
 const DEFS_FIJOS = apretar(DEFS + DEFS_ESPADA)
 const TROZOS = [0, 1, 2, 3, 4].map(i => `<path transform="translate(${f1(16 + i * 29.6)} 92)" d="M2 9L0 4L6 0L15 1L23 0L26 5L23 11L12 12Z"`)
 const ESQUINA = esquina('ind', 144)
 
-// Ayudantes: llegan por la nieve desde detrás del poste, cada uno con un canasto de carbón.
-const PUESTOS: P[] = [[1446, 687], [1489, 671], [1530, 661]]
-const SALIDA: P = [1612, 672]
-const CANASTO = '<path d="M3-5H14L13 0H4z" fill="#6d5644"/><path d="M3-5H14L13.8-4H3.2z" fill="#a98d70"/><path d="M4-5L5-7L7-6.4L8.6-8L10.6-6.6L12.4-7L13-5z" fill="#141a28"/>'
-function ayudar(s: Estado, ahoraMs: number, ev: string | null, reglas: string[]) {
-  const retraso = retrasoEvento(s, ahoraMs)
-  return PUESTOS.map((puesto, i) => {
-    const entra = i >= s.ayudantesAntes && i < s.ayudantes
-    const sale = i >= s.ayudantes && i < s.ayudantesAntes
-    if (!entra && !sale && i >= s.ayudantes) return ''
-    const p = entra ? paseo(`kae${i}`, SALIDA, puesto, s.ayudantesMs, ahoraMs, i * 0.7) : sale ? paseo(`kas${i}`, puesto, SALIDA, s.ayudantesMs, ahoraMs, (PUESTOS.length - i) * 0.5) : null
-    if (sale && !p?.vivo) return ''
-    if (p?.vivo) reglas.push(p.css)
-    const cuerpo = escala(2.3, sombra() + sprite({ mira: sale ? 1 : -1, anda: p?.vivo ? p.restante : false }) + (sale ? '' : CANASTO))
-    const salta = ev === 'cometa' || ev === 'envio' ? `<g class="kxh" style="animation-delay:${retraso(i * 0.12)}">${cuerpo}</g>` : cuerpo
-    return figura(sale ? SALIDA : puesto, salta, p?.vivo ? `${entra ? 'kae' : 'kas'}${i}` : '')
-  }).join('')
-}
+// Ayudantes: llegan por la nieve desde detrás del poste; uno aviva un brasero, otro palea nieve y otro afila una espada.
+const LLAMA_A = '<path d="M-14.5 3.8C-15.4 1-13-.5-13-3C-11.8-2-11.7-5-11-6.8C-9.4-4.6-10.2-2.6-9.2-1.4C-9-2-8.7-2.4-8.5-2.8C-7.3-.6-7.6 2-8.4 3.8z" fill="#ff7a22"/><path d="M-13 3.8C-13.4 1.6-11.6 .8-11.4-1.6C-10 0-9.3 2-10 3.8z" fill="#ffd15c"/>'
+const TAREAS: Tarea[] = [
+  {
+    sitio: [1477, 684],
+    ciclo: 3.2,
+    cabeza: [20, -10.5],
+    carga: '<use href="#yq0"/>',
+    faena: `<circle class="yg yb0" cx="-11.5" cy="2" r="19" fill="url(#calor)" opacity=".35"/><g id="yq0"><path d="M-14 7L-15.2 10.5H-14.1L-12.8 7zM-9 7L-7.8 10.5H-8.9L-10.2 7z" fill="#1a2337"/><path d="M-15.3 4C-14.6 2.6-13.6 3-12.8 2.3C-12 1.5-11 2.3-10.3 2.2C-9.4 2.1-8.6 2.9-7.7 4z" fill="#ff8a2a"/><path d="M-14.2 4L-13.6 3L-12.7 4zM-11.7 4L-10.9 2.7L-10 4z" fill="#3a1a18"/><path d="M-15.7 3.7H-7.3L-8.7 7.5H-14.3z" fill="#28334b"/><path d="M-16 3.5H-7V4.5H-16z" fill="#7387aa"/></g><g class="yf yb0" opacity="0">${LLAMA_A}</g>`,
+    mano: '<g class="ya yb0"><g id="yt0" transform="translate(.8 5)rotate(68)"><path d="M1-.5H-3V.5H1z" fill="#6d4a33"/><path d="M-2.6-.8C-4.2-3.8-8.6-4-9.6-1.8C-10-.8-10 .8-9.6 1.8C-8.6 4-4.2 3.8-2.6 .8z" fill="#ecc985"/><path d="M-3.2 0H-9.5M-3.8-1L-8.7-2.2M-3.8 1L-8.7 2.2" fill="none" stroke="#a87b3e" stroke-width=".6"/></g></g>',
+    efecto: '<g class="yn yb0" opacity="0"><path d="M-13.5-6h0M-10-8.5h0M-8-5h0M-12-11h0" fill="none" stroke="#ffd777" stroke-width="1.1" stroke-linecap="round"/></g>',
+    css: '.yc0{animation-name:yc0;transform-origin:8.5px 10px}@keyframes yc0{0%,8%,28%,48%,72%,100%{transform:none}18%,38%,58%{transform:rotate(-8deg)}}.ya{animation-name:ya;transform-origin:.8px 5px}@keyframes ya{0%,8%,28%,48%,72%,100%{transform:none}18%,38%,58%{transform:rotate(-42deg)}}.yf{animation-name:yf;transform-origin:-11.5px 3.8px}@keyframes yf{0%,14%,100%{opacity:0;transform:scale(.5,.1)}22%{opacity:1;transform:scale(.8,.5)}30%{transform:scale(.75,.4)}42%{transform:scale(.95,.85)}50%{transform:scale(.9,.7)}62%{transform:scale(1.05,1.12)}72%{transform:scale(1,1)}80%{transform:scale(1,1.08)}92%{opacity:1;transform:scale(.8,.45)}}.yg{animation-name:yg}@keyframes yg{0%,14%,100%{opacity:.35}42%{opacity:.7}62%,80%{opacity:1}}.yn{animation-name:yn}@keyframes yn{0%,40%{opacity:0;transform:translateY(7px)}58%{opacity:1}84%,100%{opacity:0;transform:translateY(-9px)}}',
+  },
+  {
+    sitio: [1543, 684],
+    ciclo: 2.8,
+    mano: '<g class="yp yb1"><g id="yt1" transform="translate(.8 5)rotate(-21)"><path d="M1-.5H-6V.5H1z" fill="#5b4030"/><path d="M-5.5-2.2H-10.5L-12.2 0L-10.5 2.2H-5.5z" fill="#33425f"/><path d="M-10.5-2.2L-12.2 0L-10.5 2.2L-10 1.7L-11.2 0L-10-1.7z" fill="#a3bade"/></g><path class="yv yb1" opacity="0" transform="translate(.8 5)rotate(-21)" d="M-12 0C-12.5-2.6-10.8-4.8-8.8-4.3C-7-5-5-3-5.4 0z" fill="#f4f9ff"/></g>',
+    efecto: '<path class="yw yb1" opacity="0" d="M6-9.5C5.5-11.5 7.5-13 9.3-12C11-13 12.8-11.3 12-9.5C11.5-8 7-8 6-9.5zM3.5-7.5h1.5v1.5H3.5zM13-13h1.3v1.3H13z" fill="#f4f9ff"/>',
+    css: '.yc1{animation-name:yc1;transform-origin:8.5px 10px}@keyframes yc1{0%,8%,90%,100%{transform:none}22%{transform:translate(-1.6px,0) rotate(-9deg)}36%{transform:rotate(-3deg)}50%,60%{transform:rotate(11deg)}}.yp{animation-name:yp;transform-origin:.8px 5px}@keyframes yp{0%,10%,88%,100%{transform:none}22%{transform:translate(-1px,.5px) rotate(-3deg)}36%{transform:rotate(24deg);animation-timing-function:ease-in}50%{transform:rotate(112deg);animation-timing-function:ease-out}60%{transform:rotate(118deg)}}.yv{animation-name:yv}@keyframes yv{0%,17%,49%,100%{opacity:0}23%,48%{opacity:1}}.yw{animation-name:yw;animation-timing-function:linear}@keyframes yw{0%,47%{opacity:0;transform:translate(-6px,3px)}49%{opacity:1;transform:translate(-5px,2px);animation-timing-function:ease-out}60%{opacity:1;transform:translate(3px,-3px);animation-timing-function:ease-in}78%{opacity:1;transform:translate(7px,18px) scale(1,.8)}86%,100%{opacity:0;transform:translate(7px,19px) scale(1.4,.3)}}',
+  },
+  {
+    sitio: [1506, 647],
+    ciclo: 2.4,
+    cabeza: [16, -10.6],
+    carga: '<use href="#yq2"/>',
+    faena: '<g id="yq2"><path d="M-11.5 10.4L-8.3 3.5H-6.7L-3.5 10.4H-5L-7.5 5L-10 10.4z" fill="#4a3427"/><circle cx="-7.5" cy="3.8" r="4.6" fill="#8f98a8"/><circle cx="-7.5" cy="3.8" r="3.5" fill="#aab4c4"/><circle cx="-7.5" cy="3.8" r="1" fill="#2b3750"/></g><path class="yr yb2" opacity="0" d="M-7.5 .3V2.8M-7.5 4.8V7.3M-11 3.8H-8.5M-6.5 3.8H-4" fill="none" stroke="#66718a" stroke-width=".9"/>',
+    mano: '<g id="yt2" transform="translate(.8 5)rotate(36)"><path d="M2-.6H-1.6V.6H2z" fill="#6b2f3a"/><path d="M-1.5-2H-2.6V2H-1.5z" fill="#e2b04e"/><path d="M-2.6-1H-12L-13.8 0L-12 1H-2.6z" fill="#e4eeff"/><path d="M-2.6 0H-13.8L-12 1H-2.6z" fill="#93a9cf"/></g>',
+    efecto: '<g class="yj yb2" opacity="0"><path d="M-8-2.2L-10-3.4M-9.5-1L-12.2-1.2M-7-3.2L-8-5.6M-10 .6L-12.6 1.6M-12.5-3.2L-14-4" fill="none" stroke="#ffd777" stroke-width=".9" stroke-linecap="round"/></g>',
+    css: '.yc2{animation-name:yc2;transform-origin:8.5px 10px}@keyframes yc2{0%,10%,92%,100%{transform:none}24%,56%{transform:translateX(-1.5px) rotate(-6deg)}40%,72%{transform:translateX(.5px)}}.yr{animation-name:yr;transform-origin:-7.5px 3.8px}@keyframes yr{0%{opacity:0;transform:none}8%{opacity:1}92%{opacity:1}100%{opacity:0;transform:rotate(-720deg)}}.yj{animation-name:yj;transform-origin:-5px 0}@keyframes yj{0%,16%,40%,48%,72%,100%{opacity:0;transform:scale(.4)}26%,58%{opacity:1;transform:none}36%,68%{opacity:.6;transform:scale(1.3)}}',
+  },
+]
+const SALIDA = 1612
+for (const q of TAREAS) for (const k of ['faena', 'mano', 'efecto'] as const) if (q[k]) q[k] = apretar(q[k])
 
 export function fragua(s: Estado, ahoraMs: number): string {
   const etq = etiquetas(s)
@@ -692,7 +708,15 @@ export function fragua(s: Estado, ahoraMs: number): string {
     : ''
   const nCarbon = lA === l ? 0 : Math.min(2, Math.ceil(Math.abs(l - lA) / 0.3))
   if (nCarbon) reglas.push(fundidoFijo('cb', nCarbon, transcurrido(s.limiteMs, ahoraMs)))
-  const brasas = nCarbon ? `<g class="cb" style="isolation:isolate">${Array.from({ length: nCarbon + 1 }, (_, i) => `<g class="cb${i}"${i < nCarbon ? ' opacity="0"' : ''}>${apretar(carbon(mezcla(lA, l, i / nCarbon)))}</g>`).join('')}</g>` : apretar(carbon(l))
+  const copias = nCarbon ? `<g class="cb" style="isolation:isolate">${Array.from({ length: nCarbon + 1 }, (_, i) => `<g class="cb${i}"${i < nCarbon ? ' opacity="0"' : ''}>${apretar(carbon(mezcla(lA, l, i / nCarbon)))}</g>`).join('')}</g>` : apretar(carbon(l))
+  // Las copias del fundido repiten casi todos los trazos: van una sola vez en defs.
+  const trozosC: string[] = []
+  const brasas = copias.replace(/<path d="([^"]{50,})"/g, (m, d: string) => {
+    if (copias.split(d).length < 3) return m
+    if (!trozosC.includes(d)) trozosC.push(d)
+    return `<use href="#qc${trozosC.indexOf(d)}"`
+  })
+  defsPieza.push(...trozosC.map((d, i) => `<path id="qc${i}" d="${d}"/>`))
   const sopla = (clase: string, valor: (a: number) => string, html: string) => {
     const dentro = `<g ${conTarea(clase, D_FUELLE, FASES_FUELLE, f => valor(soplo(f)), 0)}>${html}</g>`
     if (ev !== 'fugaz') return dentro
@@ -785,7 +809,7 @@ export function fragua(s: Estado, ahoraMs: number): string {
     const zig = (k: number) => `M${f1(-a)} ${-h - 4}L${f1(-a * 0.45)} ${-h + 7}L${f1(-a * 0.1)} ${-h - 9}L${f1(a * 0.4)} ${-h + 5}L${f1(a)} ${-h - 12}L${f1(a)} ${f1(-h - 12 + k * 1.3)}L${f1(a * 0.42)} ${f1(-h + 5 + k * 1.6)}L${f1(-a * 0.08)} ${f1(-h - 9 + k * 1.9)}L${f1(-a * 0.43)} ${f1(-h + 7 + k * 1.6)}L${f1(-a)} ${f1(-h - 4 + k)}Z`
     const ramas = `M${f1(-a * 0.1)} ${-h - 7}L${f1(-a * 0.36)} ${-h - 34}L${f1(a * 0.02)} ${-h - 58}L${f1(-a * 0.2)} ${-h - 86}L${f1(a * 0.16)} ${-h - 57}L${f1(-a * 0.16)} ${-h - 34}L${f1(a * 0.14)} ${-h - 5}ZM${f1(a * 0.34)} ${-h + 6}L${f1(a * 0.5)} ${-h + 30}L${f1(a * 0.12)} ${-h + 52}L${f1(a * 0.3)} ${-h + 78}L${f1(-a * 0.06)} ${-h + 51}L${f1(a * 0.28)} ${-h + 29}L${f1(a * 0.12)} ${-h + 8}Z`
     const raja = zig(4.6) + ramas
-    grieta = plantada(final, `<g class="gf" style="${ret}"><path d="${raja}" transform="translate(1.6 1.8)" fill="#eaf2ff" fill-opacity=".85"/><path d="${raja}" fill="#05070d"/><path class="gs" style="${ret}" d="${raja}" fill="#ffb04a"/></g>`)
+    grieta = plantada(final, `<g class="gf" style="${ret}"><use href="#rj" transform="translate(1.6 1.8)" fill="#eaf2ff" fill-opacity=".85"/><g fill="#05070d">${apretar(`<path id="rj" d="${raja}"/>`)}</g><use class="gs" style="${ret}" href="#rj" fill="#ffb04a"/></g>`)
     const [gx, gy] = [f1(final.pie[0] + h * seno(GIRO)), f1(final.pie[1] - h * coseno(GIRO))]
     grieta += `<g transform="translate(${gx} ${gy})"><circle class="al" style="${ret}" r="230" fill="url(#alerta)"/>${['M-7-3L5-7L2 6Z', 'M-5 4L-2-8L7 1Z', 'M-4-4L5-2L-1 5Z'].map((d, i) => `<path class="eq${i}" style="${ret}" d="${d}" fill="#c3d6ef"/>`).join('')}<g class="cs" style="${ret}">${CHISPAS}</g></g>`
     reglas.push(
@@ -801,8 +825,8 @@ export function fragua(s: Estado, ahoraMs: number): string {
 
   const manda = ev === 'envio'
   if (manda) reglas.push(CSS_TRINEO)
-  const trineo = manda ? `<g class="tn" style="${ret}">${TRINEO_FIJO}</g><g class="ta" style="${ret}">${TRINEO_LOCAL}<g class="tp" style="${ret}">${ESTELA}</g></g>` : TRINEO_FIJO
-  const trasLoma = manda ? `<g class="tb2" style="${ret}">${TRINEO_LOCAL}</g>` : ''
+  const trineo = manda ? `<g class="tn" style="${ret}"><g transform="translate(${TX} ${TY}) scale(.86)"><use href="#tl"/></g></g><g class="ta" style="${ret}"><g id="tl">${TRINEO_FIJO_LOCAL}</g><g class="tp" style="${ret}">${ESTELA}</g></g>` : TRINEO_FIJO
+  const trasLoma = manda ? `<g class="tb2" style="${ret}"><use href="#tl"/></g>` : ''
 
   // Clawd martilla, y su martillo gira en la mano.
   const celebra = ev === 'cometa' || manda
@@ -840,7 +864,7 @@ export function fragua(s: Estado, ahoraMs: number): string {
     const salta = (html: string) => (celebra ? `<g class="kh" style="${ret}">${html}</g>` : html)
     const cae = quiebra ? `<g class="kc" style="${ret}">${cuerpo}</g>` : cuerpo
     const estrellas = manda ? `<g transform="translate(0 -30)">${CHISPAS_K.map(([x, y]) => `<g class="kxs" style="--x:${x}px;--y:${y}px;animation-delay:${retraso(0.3)}"><use href="#ks" transform="scale(2)"/></g>`).join('')}</g>` : ''
-    if (celebra) reglas.push(CSS_FIESTA, guion('kh', ev === 'cometa' ? [[0.55, `transform:none;${SUBE}`], [0.76, `transform:translateY(-17px);${BAJA}`], [0.97, `transform:none;${SUBE}`], [1.18, `transform:translateY(-17px);${BAJA}`], [1.39, 'transform:none']] : [[0.25, `transform:none;${SUBE}`], [0.46, `transform:translateY(-17px);${BAJA}`], [0.67, `transform:none;${SUBE}`], [0.88, `transform:translateY(-17px);${BAJA}`], [1.09, 'transform:none']]))
+    if (celebra) reglas.push(CSS_FIESTA.slice(CSS_FIESTA.indexOf('.kxs{')), guion('kh', ev === 'cometa' ? [[0.55, `transform:none;${SUBE}`], [0.76, `transform:translateY(-17px);${BAJA}`], [0.97, `transform:none;${SUBE}`], [1.18, `transform:translateY(-17px);${BAJA}`], [1.39, 'transform:none']] : [[0.25, `transform:none;${SUBE}`], [0.46, `transform:translateY(-17px);${BAJA}`], [0.67, `transform:none;${SUBE}`], [0.88, `transform:translateY(-17px);${BAJA}`], [1.09, 'transform:none']]))
     if (quiebra) reglas.push(guion('ks0', [[0.14, 'opacity:1;transform:none'], [0.34, 'transform:translateX(6px) scaleX(.7)'], [1.3, 'transform:translateX(6px) scaleX(.7)'], [1.65, 'transform:none']]), guion('kc', [[0.12, 'transform:none'], [0.22, 'transform:rotate(14deg);animation-timing-function:cubic-bezier(.5,0,.9,.6)'], [0.4, 'transform:translate(8px,-32px) rotate(90deg)'], [0.47, 'transform:translate(9px,-36px) rotate(86deg)'], [0.54, 'transform:translate(9px,-32px) rotate(90deg)'], [1.3, 'transform:translate(9px,-32px) rotate(90deg);animation-timing-function:ease-out'], [1.52, 'transform:translate(4px,-14px) rotate(20deg)'], [1.7, 'transform:none']]))
     clawd = figura(tarea ? PUESTO : REPOSO, `${escala(U, quiebra ? `<g class="ks0" style="${ret};transform-origin:8.5px 10px">${sombra()}</g>` : sombra())}${salta(cae + mazo)}${estrellas}`, camina?.vivo ? 'kv' : '')
     if (tarea) {
@@ -898,7 +922,7 @@ export function fragua(s: Estado, ahoraMs: number): string {
     `${cifra(32, 0, etq.contexto, s.contexto, s.contextoTxt, fundeC)}<path d="${HOJA_IND}" fill="#0a101c"/><g clip-path="url(#hojaInd)"><g ${enC('ba', avance)}><path d="M16 48h144v18H16z" fill="#ff8f3a"/><path ${enC('bf', v => `opacity:${o3(suave(0.4, 0.75, v))}`)} d="M16 48h144v18H16z" fill="#c9daf3"/></g></g>` +
     `${cifra(83, 1, etq.limite, s.limite, s.limiteTxt, fundeL)}${TROZOS.map((p, i) => `${p} fill="#0a101c"/>${p} fill="#ff8f3a" ${enL(`tz${i}`, trozo(i))}/>`).join('')}</g>`
 
-  const ayuda = s.clawd ? ayudar(s, ahoraMs, ev, reglas) : ''
+  const ayuda = s.clawd ? cuadrilla(s, ahoraMs, reglas, TAREAS, SALIDA, 2.3, ev === 'cometa' || ev === 'envio' ? retraso() : '') : ''
   const defs =
     DEFS_FIJOS + defsPieza.join('') + `<clipPath id="hojaInd"><path d="${HOJA_IND}"/></clipPath>` +
     (s.clawd ? CLAWD_DEFS + (s.inactivo ? DEFS_SUENO : '') + (celebra ? DEFS_FIESTA : '') : '') +
@@ -919,7 +943,7 @@ ${cadena}${VIGA_FIJA}${roldana}${FIJO_CERCA}${luzHoja}${tiembla(hoja + grieta + 
 .fv{animation:fv ease-in-out infinite alternate}@keyframes fv{from{transform:rotate(-.9deg)}to{transform:rotate(.9deg)}}
 .tw{animation:tw ease-in-out infinite alternate;${fase(4.2, 1, 0, 2)}}.tx{${fase(4.2, 1, 2.1, 2)}}@keyframes tw{from{opacity:.35}to{opacity:1}}
 .et{font:600 11px 'Trebuchet MS','Segoe UI',sans-serif;letter-spacing:1.3px;fill:#b3c3dc}.va{font:700 20px 'Trebuchet MS','Segoe UI',sans-serif;fill:#f3f7ff;text-anchor:end}
-${[...new Set(reglas)].join('')}
+${sinRepetir([...new Set(reglas)].join(''))}
 ${ESQUINA}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>${cuerpo}</svg>`
