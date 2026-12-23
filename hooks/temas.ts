@@ -140,7 +140,7 @@ const tema = (id: keyof typeof TEXTOS.en.temas, escena: Tema['escena'], p: Palet
 export const TEMAS: Record<string, Tema> = Object.fromEntries([
   tema('cordillera', cordillera, {
     horizonte: 0.5,
-    refuerzo: 0.15,
+    refuerzo: 0.25,
     superficies: ['#0f1424', '#151b2e', '#1b2238', '#212942'], textos: ['#eef1f8', '#c3cadb', '#9aa3ba'], acento: '#7aa7e8', tinte: '#0f1424',
     sonido: {
       escala: ['E5', 'G#5', 'B5', 'E6'],

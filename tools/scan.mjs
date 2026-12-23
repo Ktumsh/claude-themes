@@ -138,6 +138,8 @@ function revisar(svg) {
   const bloques = keyframes(css)
   const conVariable = bloques.filter(([, c]) => /(?<![\w(])--[\w-]+\s*:/.test(c)).map(([n]) => n)
   if (conVariable.length > 0) fallos.push(`@keyframes animates a custom property (${conVariable.join(', ')})`)
+  const repetidos = [...new Set(bloques.filter(([n, c]) => bloques.some(([m, d]) => m === n && d !== c)).map(([n]) => n))]
+  if (repetidos.length > 0) fallos.push(`two different @keyframes share a name (${repetidos.join(', ')}); the last one wins for both`)
   const fijos = bloques.filter(([, c]) => sinCambio(c)).map(([n]) => n)
   if (fijos.length > 0) fallos.push(`@keyframes never changes value (${fijos.join(', ')}); set that value without an animation`)
   if (/\bd\s*:\s*path\(/.test(css)) fallos.push('d:path() repaints every frame; crossfade fixed shapes (fundidoFijo)')
