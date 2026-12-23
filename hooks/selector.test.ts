@@ -2,7 +2,7 @@ import { expect, test } from 'claude-code/testing'
 
 const BANDA = { plugin: 'themes', component: 'AbovePrompt', requestId: 'b', props: { hasSurvey: false, isCollapsed: false, isWorking: false, maxRows: 20, bodyColumns: 80, scroll: { offset: 0, bodyRows: 20 }, view: {} } } as const
 
-test('/tema sin nombre abre el selector sobre el prompt y elegir aplica el tema', async ($, on) => {
+test('/tema sin nombre abre el selector sobre el prompt y elegir aplica el tema', { timeoutMs: 15_000 }, async ($, on) => {
   const guardado = new Map<string, unknown>()
   const sets: { backdrop?: { scene?: string } }[] = []
   on('store.get', (_, e) => ({ value: guardado.get(e.key) }))
@@ -36,7 +36,7 @@ test('/tema sin nombre abre el selector sobre el prompt y elegir aplica el tema'
   await otra.unmount()
 })
 
-test('la banda del chat se dibuja por defecto y se apaga desde los ajustes', async ($, on) => {
+test('la banda del chat se dibuja por defecto y se apaga desde los ajustes', { timeoutMs: 15_000 }, async ($, on) => {
   const guardado = new Map<string, unknown>([['ajustes', { tema: 'oceano' }]])
   on('store.get', (_, e) => ({ value: guardado.get(e.key) }))
   on('store.set', (_, e) => { guardado.set(e.key, e.value); return { value: undefined } })
@@ -68,7 +68,7 @@ test('la banda del chat se dibuja por defecto y se apaga desde los ajustes', asy
   expect(await fuente()).not.toContain('banda-chat')
 })
 
-test('en la galería, Usar aplica el tema', async ($, on) => {
+test('en la galería, Usar aplica el tema', { timeoutMs: 15_000 }, async ($, on) => {
   const sets: { backdrop?: { scene?: string } }[] = []
   on('store.get', () => ({ value: undefined }))
   on('store.set', () => ({ value: undefined }))

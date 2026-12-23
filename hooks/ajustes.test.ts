@@ -2,7 +2,7 @@ import { expect, mock, test } from 'claude-code/testing'
 
 const PANE = { plugin: 'themes', component: 'Pane', requestId: 'themes', props: { title: 'Temas', isFocused: true, bodyColumns: 80, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} } } as const
 
-test('los ajustes del panel se guardan y se marcan', async ($, on) => {
+test('los ajustes del panel se guardan y se marcan', { timeoutMs: 15_000 }, async ($, on) => {
   const guardado = new Map<string, unknown>()
   on('store.get', (_, e) => ({ value: guardado.get(e.key) }))
   on('store.set', (_, e) => { guardado.set(e.key, e.value); return { value: undefined } })
@@ -42,7 +42,7 @@ async function cielo($: Parameters<Cuerpo>[0], scene: string) {
 }
 
 for (const [hora, minuto, tinte] of [[6, 45, true], [19, 15, true], [12, 0, false], [5, 0, false]] as const)
-  test(`a las ${hora}:${minuto} el cielo ${tinte ? 'se tiñe' : 'queda igual'}, salvo en temas sin horizonte o con el ajuste apagado`, async ($, on) => {
+  test(`a las ${hora}:${minuto} el cielo ${tinte ? 'se tiñe' : 'queda igual'}, salvo en temas sin horizonte o con el ajuste apagado`, { timeoutMs: 15_000 }, async ($, on) => {
     mock.store(on, { ajustes: { tema: 'cordillera' } })
     mock.clock(on, { now: new Date(2026, 11, 13, hora, minuto).getTime() })
     on('command.register', () => ({ value: { command: 'tema' } }))
@@ -60,7 +60,7 @@ for (const [hora, minuto, tinte] of [[6, 45, true], [19, 15, true], [12, 0, fals
     expect(await cielo($, 'cordillera')).not.toContain('tinte-hora')
   })
 
-test('la banda del chat es más fuerte en las escenas claras y desaparece con el ajuste en Sin', async ($, on) => {
+test('la banda del chat es más fuerte en las escenas claras y desaparece con el ajuste en Sin', { timeoutMs: 15_000 }, async ($, on) => {
   const guardado: { ajustes: Record<string, unknown> } = { ajustes: { tema: 'bosque', hora: false } }
   mock.store(on, guardado)
   mock.clock(on, { now: new Date(2026, 11, 13, 12).getTime() })

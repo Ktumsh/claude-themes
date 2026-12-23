@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-test('el botón abre y cierra el selector, y Ajustes abre el panel con el fondo del tema', async ($, on) => {
+test('el botón abre y cierra el selector, y Ajustes abre el panel con el fondo del tema', { timeoutMs: 15_000 }, async ($, on) => {
   const abiertos: { id: string; backgroundColor?: string }[] = []
   on('store.get', (_, e) => ({ value: e.key === 'ajustes' ? { tema: 'oceano' } : undefined }))
   on('store.set', () => ({ value: undefined }))

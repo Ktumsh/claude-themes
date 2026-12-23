@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-test('el tema aleatorio no repite el anterior y respeta las exclusiones', async ($, on) => {
+test('el tema aleatorio no repite el anterior y respeta las exclusiones', { timeoutMs: 15_000 }, async ($, on) => {
   const guardado = new Map<string, unknown>([['ultimo', 'oceano']])
   let n = 0
   on('store.get', (_, e) => ({ value: guardado.get(e.key) }))

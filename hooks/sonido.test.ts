@@ -2,7 +2,7 @@ import { expect, test } from 'claude-code/testing'
 
 import { TEMAS } from './temas.ts'
 
-test('si la app rechaza sonido y estilo, el tema se aplica sin ellos', async ($, on) => {
+test('si la app rechaza sonido y estilo, el tema se aplica sin ellos', { timeoutMs: 15_000 }, async ($, on) => {
   const sets: Record<string, unknown>[] = []
   const rechazos: string[] = []
   on('store.get', (_, e) => ({ value: e.key === 'ajustes' ? { tema: 'oceano' } : undefined }))

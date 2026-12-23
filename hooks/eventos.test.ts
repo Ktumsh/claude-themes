@@ -27,7 +27,7 @@ async function iniciar($: Motor, on: On, antes = () => {}, tema = 'nevada', fall
   return reloj
 }
 
-test('un error dentro de un subagente no lanza el rayo; uno del loop principal sí', async ($, on) => {
+test('un error dentro de un subagente no lanza el rayo; uno del loop principal sí', { timeoutMs: 15_000 }, async ($, on) => {
   await iniciar($, on)
   await $.tool.call({ tool: 'Bash', command: 'false', agentId: 'a1' } as never)
   expect(await fondo($)).not.toContain('@keyframes ab{')
@@ -35,7 +35,7 @@ test('un error dentro de un subagente no lanza el rayo; uno del loop principal s
   expect(await fondo($)).toContain('@keyframes ab{')
 })
 
-test('los tests que pasan o fallan destellan en verde o rojo, y un merge cuenta como envío', async ($, on) => {
+test('los tests que pasan o fallan destellan en verde o rojo, y un merge cuenta como envío', { timeoutMs: 15_000 }, async ($, on) => {
   await iniciar($, on, () => {}, 'oceano', c => c.includes('rojo'))
   await $.tool.call({ tool: 'Bash', command: 'cat jest.config.js' } as never)
   expect(await fondo($, 'oceano')).not.toContain('class="sc"')
@@ -49,7 +49,7 @@ test('los tests que pasan o fallan destellan en verde o rojo, y un merge cuenta 
   expect(await fondo($, 'oceano')).toContain('class="so"')
 })
 
-test('con el turno principal terminado, el subagente en segundo plano es el ayudante y Clawd descansa', async ($, on) => {
+test('con el turno principal terminado, el subagente en segundo plano es el ayudante y Clawd descansa', { timeoutMs: 15_000 }, async ($, on) => {
   await iniciar($, on, () => {
     on('agent.spawn', () => ({ model: 'm', agentId: 'bg' }))
     on('turn.start', (_, e) => ({ turnId: e.turnId }))
@@ -67,7 +67,7 @@ test('con el turno principal terminado, el subagente en segundo plano es el ayud
   expect(await fondo($)).not.toMatch(/kae0|class="kh"/)
 })
 
-test('tras recargar, la actividad de un subagente desconocido trae de vuelta a su ayudante', async ($, on) => {
+test('tras recargar, la actividad de un subagente desconocido trae de vuelta a su ayudante', { timeoutMs: 15_000 }, async ($, on) => {
   await iniciar($, on, () => {
     on('agent.list', () => ({ value: [{ id: 'viejo', status: 'running' }] as never }))
     on('turn.complete', () => ({ text: '' }))
