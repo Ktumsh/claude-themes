@@ -83,6 +83,31 @@ test('tras recargar, la actividad de un subagente desconocido trae de vuelta a s
   expect(await fondo($)).not.toContain(LLEGA(0))
 })
 
+test('al compactar, el evento y el contexto nuevo salen cuando la conversación ya cambió', { timeoutMs: 15_000 }, async ($, on) => {
+  let instalada = false
+  const mensaje = { role: 'user', text: 'x', toolUses: [], toolResults: [] } as never
+  const reloj = await iniciar($, on, () => {
+    on('ui.panes', () => ({ value: [] }))
+    on('session.compact', () => ({ messages: [mensaje] }))
+    on('session.usage', (_, e) => ({
+      value: { context: instalada ? { window: 1000, ...((e as { breakdown?: string }).breakdown ? { breakdown: { totalTokens: 140 } } : {}) } : { window: 1000, percent: 72 }, rateLimits: [] } as never,
+    }))
+  }, 'cordillera')
+  const ver = async () => {
+    const svg = await fondo($, 'cordillera')
+    return { evento: svg.includes('class="pe '), contexto: [...svg.matchAll(/>(\d+)%/g)].map(m => m[1]) }
+  }
+  await reloj.advance(10_000)
+  expect(await ver()).toEqual({ evento: false, contexto: ['72'] })
+  await $.session.compact({ trigger: 'manual', messages: [mensaje] })
+  expect((await ver()).evento).toBe(false)
+  instalada = true
+  await reloj.advance(2_000)
+  expect((await ver()).evento).toBe(true)
+  await reloj.advance(5_000)
+  expect(await ver()).toEqual({ evento: false, contexto: ['14'] })
+})
+
 test('la escena reacciona a la espera, a la inactividad y a los subagentes', () => {
   const t = 10_000
   const base = siguiente(ESTADO_INICIAL, 0, { contexto: 45, limite: 50 })

@@ -107,6 +107,19 @@ async function lanzar($: EngineInterface, evento: Evento, extra: Cambios = {}) {
   programarApagado($)
 }
 
+// `session.compact` responde antes de que la conversación cambie; el evento y la medida esperan a que se asiente.
+const ASENTAR_MS = 1500
+
+// Recién compactada no hay porcentaje hasta la próxima respuesta; se estima como /context.
+async function trasCompactar($: EngineInterface) {
+  const m = await medida($)
+  if (m.contexto === undefined) {
+    const c = await $.session.usage({ breakdown: 'summary' }).then(u => u.context, () => undefined)
+    if (c?.breakdown !== undefined) m.contexto = Math.round((c.breakdown.totalTokens / c.window) * 100)
+  }
+  await lanzar($, 'compacta', m)
+}
+
 let dormir: Timer | undefined
 function programarInactivo($: EngineInterface) {
   dormir?.cancel()
@@ -355,7 +368,7 @@ export const register: Register = (on, options) => {
 
   on('session.compact', async ($, e, next) => {
     const res = await next(e)
-    if (e.agentId === undefined && e.trigger !== 'precompute' && res.skip === undefined) await lanzar($, 'compacta', await medida($))
+    if (e.agentId === undefined && e.trigger !== 'precompute' && res.skip === undefined) $.clock.after(ASENTAR_MS, () => void trasCompactar($))
     return res
   })
 
