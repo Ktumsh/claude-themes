@@ -108,7 +108,8 @@ const CSS_BRINCO = '@keyframes yj{0%,32%,64%{transform:none;animation-timing-fun
 export function cuadrilla(s: Estado, ahoraMs: number, reglas: string[], tareas: Tarea[], salida: number, u: number, salto = '') {
   const t = transcurrido(s.ayudantesMs, ahoraMs) / 1000
   const sale = s.ayudantes < s.ayudantesAntes
-  const dura = (i: number) => (salida - tareas[i]!.sitio[0]) / PASO
+  const lado = salida < tareas[0]!.sitio[0] ? -1 : 1
+  const dura = (i: number) => (lado * (salida - tareas[i]!.sitio[0])) / PASO
   // Salen de a uno, sin alcanzarse, y cada uno espera a que su bucle pase por el reposo: así no hay saltos de pose.
   const parte: number[] = []
   let [libre, total] = [0, 0]
@@ -145,7 +146,7 @@ export function cuadrilla(s: Estado, ahoraMs: number, reglas: string[], tareas: 
     const carga = q.carga
       ? `<g ${una('q', sale ? `0%,${en(a)}${suelo}${en(a + 0.25)}${medio}${en(a + 0.5)},100%${alto}` : `0%,${en(cambia - 0.5)}${alto}${en(cambia - 0.25)}${medio}${en(cambia)},100%${suelo}`)}${sale ? ` style="transform:translate(${cx}px,${cy}px)"` : ''}>${q.carga}</g>`
       : ''
-    const camina = brinca(`<use class="kw1" href="#k1"/><use class="kw2" href="#k2" opacity="0"/><use href="#kb"/><use href="#ko" x="${sale ? 1 : -1}"/>${q.mano && `<use href="#yt${i}"/>`}${carga}`)
+    const camina = brinca(`<use class="kw1" href="#k1"/><use class="kw2" href="#k2" opacity="0"/><use href="#kb"/><use href="#ko" x="${sale ? lado : -lado}"/>${q.mano && `<use href="#yt${i}"/>`}${carga}`)
     return `<g ${una('p', `0%,${en(a)}${mueve(desde)}${en(a + dura(i))},100%${mueve(hasta)}`)} style="transform:translate(${hasta[0]}px,${hasta[1]}px)">${escala(u, `${sombra()}<g ${una('w', ve(sale ? 0 : 1))}${sale ? '' : ' opacity="0"'}>${camina}</g><g ${una('o', ve(sale ? 1 : 0))}${sale ? ' opacity="0"' : ''}>${obra}</g>`)}</g>`
   }).join('')
 }
