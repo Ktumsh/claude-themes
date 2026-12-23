@@ -102,7 +102,7 @@ export function paseo(nombre: string, desde: P, hasta: P, desdeMs: number, ahora
 
 // Cuadrilla de ayudantes: cada uno llega con su herramienta y su carga, trabaja en bucle y se lo lleva todo al irse.
 // `mano` lleva id="yt<i>" en su pose de reposo y `faena` es la carga ya en uso; los bucles usan la clase yb<i> y parten y terminan en reposo.
-export interface Tarea { sitio: P; ciclo: number; mano: string; css: string; carga?: string; faena?: string; cabeza?: P; efecto?: string }
+export interface Tarea { sitio: P; ciclo: number; mano: string; css: string; carga?: string; faena?: string; cabeza?: P; efecto?: string; espejo?: boolean }
 const PASO = 80
 const CSS_BRINCO = '@keyframes yj{0%,32%,64%{transform:none;animation-timing-function:cubic-bezier(.2,.7,.4,1)}16%,48%,80%{transform:translateY(-7px);animation-timing-function:cubic-bezier(.6,0,.8,.3)}96%,100%{transform:none}}'
 export function cuadrilla(s: Estado, ahoraMs: number, reglas: string[], tareas: Tarea[], salida: number, u: number, salto = '') {
@@ -129,10 +129,12 @@ export function cuadrilla(s: Estado, ahoraMs: number, reglas: string[], tareas: 
   return tareas.map((q, i) => {
     const a = vivo ? parte[i] : undefined
     if (i >= s.ayudantes && a === undefined) return ''
+    const gira = (html: string) => (q.espejo ? `<g transform="matrix(-1 0 0 1 17 0)">${html}</g>` : html)
     const brinca = (html: string) => (salto ? `<g class="yj">${html}</g>` : html)
     reglas.push(`.yb${i}{animation:${q.ciclo}s ease-in-out -${((ahoraMs / 1000) % q.ciclo).toFixed(2)}s infinite}`, q.css)
     const puesto = brinca(`<g class="yc${i} yb${i}">${i ? '<use href="#yu"/>' : '<g id="yu"><use href="#k1"/><use href="#kb"/><use href="#ko" x="-1"/></g>'}${q.mano}</g>`)
-    const obra = `${q.faena ?? ''}${puesto}${q.efecto ?? ''}`
+    const labor = `${q.faena ?? ''}${puesto}${q.efecto ?? ''}`
+    const obra = gira(labor)
     if (a === undefined) return figura(q.sitio, escala(u, sombra() + obra))
     const en = (seg: number) => `${+((seg / total) * 100).toFixed(2)}%`
     const cambia = sale ? a : a + dura(i)
@@ -146,7 +148,7 @@ export function cuadrilla(s: Estado, ahoraMs: number, reglas: string[], tareas: 
     const carga = q.carga
       ? `<g ${una('q', sale ? `0%,${en(a)}${suelo}${en(a + 0.25)}${medio}${en(a + 0.5)},100%${alto}` : `0%,${en(cambia - 0.5)}${alto}${en(cambia - 0.25)}${medio}${en(cambia)},100%${suelo}`)}${sale ? ` style="transform:translate(${cx}px,${cy}px)"` : ''}>${q.carga}</g>`
       : ''
-    const camina = brinca(`<use class="kw1" href="#k1"/><use class="kw2" href="#k2" opacity="0"/><use href="#kb"/><use href="#ko" x="${sale ? lado : -lado}"/>${q.mano && `<use href="#yt${i}"/>`}${carga}`)
+    const camina = brinca(`<use class="kw1" href="#k1"/><use class="kw2" href="#k2" opacity="0"/><use href="#kb"/><use href="#ko" x="${sale ? lado : -lado}"/>${q.mano && gira(`<use href="#yt${i}"/>`)}${carga}`)
     return `<g ${una('p', `0%,${en(a)}${mueve(desde)}${en(a + dura(i))},100%${mueve(hasta)}`)} style="transform:translate(${hasta[0]}px,${hasta[1]}px)">${escala(u, `${sombra()}<g ${una('w', ve(sale ? 0 : 1))}${sale ? '' : ' opacity="0"'}>${camina}</g><g ${una('o', ve(sale ? 1 : 0))}${sale ? ' opacity="0"' : ''}>${obra}</g>`)}</g>`
   }).join('')
 }
