@@ -377,4 +377,5 @@ function relativo(d: string, dec: number) {
   }
   return out.replace(/^m/, 'M')
 }
+export const compacto = (d: string) => relativo(d, 1)
 export const apretar = (html: string, dec = 1) => html.replace(/ d="([^"]+)"/g, (_, d: string) => ` d="${relativo(d, dec)}"`).replace(/(?<=[("\s])0\.(?=\d)/g, '.')

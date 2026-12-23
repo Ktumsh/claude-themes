@@ -1,4 +1,4 @@
-import { CHISPAS_K, CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_RESPIRA, CSS_SUENO, DEFS_FIESTA, DEFS_SUENO, enFase, escala, faseAlParar, figura, GLOBO, paseo, recorrido, retrasoTarea, sombra, sprite, VELOCIDAD, zetas } from './clawd.ts'
+import { CHISPAS_K, CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_RESPIRA, CSS_SUENO, DEFS_FIESTA, DEFS_SUENO, escala, faseAlParar, figura, GLOBO, recorrido, retrasoTarea, sombra, VELOCIDAD, zetas, cuadrilla, type Tarea } from './clawd.ts'
 import { AMBAR, azar, enCurso, enTarea, esquina, etiquetas, eventoVigente, luzEspera, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, transcurrido, unidad, unionItems, type Estado, unCompas } from './comun.ts'
 
 const { r } = azar(6113)
@@ -346,19 +346,31 @@ const cuadros = (nombre: string, ks: K[], decl: (v: K) => string, anim: string) 
   `.${nombre}{animation:${nombre} ${anim}}@keyframes ${nombre}{${ks.map(k => `${+(k[0]! * 100).toFixed(2)}%{${decl(k.slice(1))}}`).join('')}}`
 const CSS_TAREA =
   TAREA.css + cuadros('ktb', BOTE_K, mover, `${D_TAREA}s linear infinite`) + cuadros('kts', PIE_K, pisa, `${D_TAREA}s linear infinite`) + cuadros('ktr', REMO_K, remar, `${D_TAREA}s linear infinite`)
-const ESTACIONES: P[] = [[1330, 766], [1372, 766], [1414, 766]]
-const SALIDA_X = 1690
-// Ciclo del ayudante: avanza un paso, alza el farol y lo mece para guiar al bote, la luz tiembla en el agua, lo baja y vuelve.
-const D_AYUDA = 8
-const FAENA = recorrido('kh', [[0, 0, 0, 0], [0.12, 0, 0, 0], [0.17, -3, 0, 0], [0.68, -3, 0, 0], [0.69, -3, 0, 2], [0.74, 0, 0, 2], [0.75, 0, 0, 0], [1, 0, 0, 0]], D_AYUDA)
-const CSS_AYUDA =
-  FAENA.css +
-  `.khc{animation:khc ${D_AYUDA}s ease-in-out infinite}@keyframes khc{0%,16%{transform:none}19.5%{transform:scale(1.05,.92)}23%{transform:scale(.97,1.04)}27%,58%{transform:none}62%{transform:scale(1.04,.94)}66%,100%{transform:none}}` +
-  `.khl{animation:khl ${D_AYUDA}s ease-in-out infinite}@keyframes khl{0%,19%{transform:none}22%{transform:translate(-1.6px,-4.5px)}25%,58%{transform:translate(-1px,-8.5px)}61%{transform:translate(-1.6px,-4.5px)}64%,100%{transform:none}}` +
-  `.khs{animation:khs ${D_AYUDA}s ease-in-out infinite}@keyframes khs{0%,26%{transform:none}30%{transform:rotate(24deg)}35%{transform:rotate(-22deg)}40%{transform:rotate(20deg)}45%{transform:rotate(-17deg)}50%{transform:rotate(11deg)}55%,100%{transform:none}}` +
-  `.khg{animation:khg ${D_AYUDA}s ease-in-out infinite}@keyframes khg{0%,20%{opacity:0}26%,57%{opacity:.9}63%,100%{opacity:0}}` +
-  `.khw{animation:khw ${D_AYUDA}s ease-in-out infinite}@keyframes khw{0%,20%{opacity:0;transform:none}26%{opacity:.8}30%{transform:translateX(-1.6px)}35%{transform:translateX(1.5px)}40%{transform:translateX(-1.3px)}45%{transform:translateX(1.1px)}50%{transform:translateX(-.7px)}55%{transform:none}57%{opacity:.8}63%,100%{opacity:0;transform:none}}`
+const SALIDA = 1690
 const REFLEJO_FAROL = `<ellipse cy="9" rx="11" ry="4" fill="url(#kfg)"/><path d="M-6 0h12M-4.5 5h9M-5.5 10h11M-3 15h6M-1.8 20h3.6" stroke="#ffc56c" stroke-opacity=".75" stroke-width="1.3" stroke-linecap="round"/>`
+const TAREAS: Tarea[] = [
+  {
+    sitio: [1432, 766],
+    ciclo: 4.2,
+    mano: '<g class="wa yb0"><g id="yt0"><circle cx="-3.4" cy="-6" r="20" fill="url(#kfg)"/><path d="M.4 8V-12.4H-4V-11.4H-.6V8Z" fill="#6f5140"/><path d="M-6-8.4L-4.8-10.4H-2L-.8-8.4V-2.8H-6Z" fill="#ffdf9a"/><path d="M-4.4-7.6h2v4h-2z" fill="#fff6d8"/><path d="M-6.4-8.8H-.4L-1.8-10.8H-5ZM-6.4-3.2H-.4V-2H-6.4Z" fill="#2a2a30"/></g></g>',
+    efecto: `<g class="wb yb0"><g transform="translate(-3.4 21)scale(.44)">${REFLEJO_FAROL}</g></g>`,
+    css: '.yc0{animation-name:yc0;transform-origin:8.5px 10px}@keyframes yc0{0%,8%,94%,100%{transform:none}26%,40%{transform:translateX(-1px)rotate(-4deg)}60%,76%{transform:translateX(1px)rotate(4deg)}}.wa{animation-name:wa;transform-origin:0 6px}@keyframes wa{0%,8%,94%,100%{transform:none}26%,40%{transform:translateY(-4px)rotate(-14deg)}60%,76%{transform:translateY(-4px)rotate(12deg)}}.wb{animation-name:wb}@keyframes wb{0%,8%,94%,100%{transform:none}26%,40%{transform:translateX(-4px)}60%,76%{transform:translateX(4px)}}',
+  },
+  {
+    sitio: [1511, 766],
+    ciclo: 6.4,
+    mano: '<g class="wc yb1"><g id="yt1"><path d="M3.6 8.6L-10.5-14" stroke="#a87b4c" stroke-width=".9" stroke-linecap="round"/><path d="M3.8 8.9L-1.4 .6" stroke="#5c3f2a" stroke-width="1.5" stroke-linecap="round"/><circle cx=".6" cy="5.4" r="1.3" fill="#c3cbe0"/></g></g><path class="wd yb1" d="M-10.5-14V19.5" stroke="#dfe6f7" stroke-width=".35" stroke-opacity=".85"/><path class="we yb1" opacity="0" d="M-10.5 19.2C-8.5 20.6-8.2 23.8-10 26.2L-8.4 28.8H-12.6L-11 26.2C-12.8 23.8-12.5 20.6-10.5 19.2Z" fill="#cfdcf6"/>',
+    efecto: '<g class="wf yb1"><circle cx="-10.5" cy="19.6" r="1.3" fill="#f2f0ea"/><path d="M-11.8 19.6a1.3 1.3 0 0 0 2.6 0Z" fill="#e0533d"/></g><ellipse class="wg yb1" opacity="0" cx="-10.5" cy="20.4" rx="6" ry="1.3" fill="none" stroke="#dfe6f7" stroke-width=".5"/>',
+    css: '.yc1{animation-name:yc1;transform-origin:8.5px 10px}@keyframes yc1{0%,40%,90%,100%{transform:none}20%{transform:scale(1.02,.97)}48%{transform:translateX(-.8px)}60%,74%{transform:translateX(1.4px)rotate(3deg)}67%{transform:translateX(1.4px)rotate(5deg)}}.wc{animation-name:wc;transform-origin:1px 5px}@keyframes wc{0%,48%,90%,100%{transform:none}60%,76%{transform:rotate(6deg)}}.wd{animation-name:wd;transform-origin:-10.5px -14px}@keyframes wd{0%,48%,90%,100%{transform:none}60%,76%{transform:translate(2.1px,-1px)scaleY(.5)}}.we{animation-name:we}@keyframes we{0%,47.9%{opacity:0;transform:none}48%{opacity:1;transform:none}60%,76%{opacity:1;transform:translate(2.1px,-17.7px)}89.9%{opacity:1;transform:none}90%,100%{opacity:0;transform:none}}.wf{animation-name:wf}@keyframes wf{0%,24%,94%,100%{opacity:1;transform:none}12%{opacity:1;transform:translateY(-.6px)}34%{opacity:1;transform:translateY(-.4px)}38%{opacity:1;transform:translateY(1px)}42%{opacity:1;transform:none}47%{opacity:1;transform:translateY(1.6px)}48%,89%{opacity:0;transform:translateY(1.6px)}}.wg{animation-name:wg;transform-origin:-10.5px 20.4px}@keyframes wg{0%,47%{opacity:0;transform:scale(.2)}49%{opacity:.9;transform:scale(.4)}62%{opacity:0;transform:none}63%,87%{opacity:0;transform:scale(.2)}89%{opacity:.9;transform:scale(.4)}100%{opacity:0;transform:none}}',
+  },
+  {
+    sitio: [1579, 766],
+    ciclo: 4.6,
+    mano: '<g class="wh yb2"><g id="yt2"><path d="M.5 8.6V-7.4H1.5V8.6Z" fill="#a87b4c"/><path d="M-3-11.6C-2.8-4.6 4.8-4.6 5-11.6C4.6-9.4-2.6-9.4-3-11.6Z" fill="#dfe6f7" fill-opacity=".5"/><ellipse cx="1" cy="-11.6" rx="4.2" ry="1.7" fill="none" stroke="#eef2fc" stroke-width=".8"/></g></g>',
+    efecto: '<g class="wj yb2" fill="#ffe08a"><circle cx="-1" cy="-15" r="4" fill="url(#kfg)"/><circle cx="-1" cy="-15" r=".9"/><circle cx="13" cy="-13" r="4" fill="url(#kfg)"/><circle cx="13" cy="-13" r=".9"/></g><g class="wi yb2" fill="#ffe08a"><circle cx="7" cy="-18" r="4" fill="url(#kfg)"/><circle cx="7" cy="-18" r=".9"/><circle cx="15" cy="-6" r="4" fill="url(#kfg)"/><circle cx="15" cy="-6" r=".9"/></g>',
+    css: '.yc2{animation-name:yc2;transform-origin:8.5px 10px}@keyframes yc2{0%,10%,92%,100%{transform:none}22%{transform:translateX(-1px)rotate(-5deg)}36%{transform:translate(1px,-4px)rotate(4deg)}48%,58%{transform:rotate(5deg)}76%{transform:translateY(-3px)}}.wh{animation-name:wh;transform-origin:1px 5px}@keyframes wh{0%,10%,92%,100%{transform:none}22%{transform:rotate(-14deg)}44%,56%{transform:rotate(38deg)}76%{transform:rotate(8deg)}}.wi{animation-name:wi}@keyframes wi{0%,100%{opacity:1;transform:none}30%{opacity:.5;transform:translate(1px,-2px)}46%{opacity:0;transform:translate(2px,2px)}70%{opacity:0;transform:translate(-1px,-3px)}}.wj{animation-name:wj}@keyframes wj{0%,100%{opacity:.4;transform:none}40%{opacity:1;transform:translate(2px,-3px)}75%{opacity:.7;transform:translate(-1px,1px)}}',
+  },
+]
 const CSS_TROPIEZO = (bote: boolean) =>
   (bote
     ? `.kxr{animation:kxr 2.6s 1 both}@keyframes kxr{0%{transform:none}10%{transform:rotate(-16deg);animation-timing-function:ease-in-out}24%{transform:rotate(9deg)}38%{transform:rotate(-5deg)}52%,100%{transform:none}}`
@@ -396,7 +408,6 @@ const BOTE_DEFS =
   `<linearGradient id="kbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5e4738"/><stop offset=".45" stop-color="#2c2018"/><stop offset="1" stop-color="#110c09"/></linearGradient>` +
   `<clipPath id="kbc"><rect x="-90" y="-60" width="180" height="60.4"/></clipPath>` +
   `<path id="krm" d="M-15-.9H26L28-1.8H38V1.8H28L26 .9H-15Z" fill="#7d5a3a"/>` +
-  `<g id="kfl"><circle cx=".5" cy="8" r="6" fill="url(#kfg)"/><path d="M-.5 6.6h2l.3.5h-2.6ZM-.4 7.1h1.8v2.1h-1.8Z" fill="#2a2a30"/><path d="M-.1 7.3h1.2v1.7h-1.2Z" fill="#ffd27a"/></g>` +
   `<radialGradient id="kfg"><stop offset="0" stop-color="#ffc56c" stop-opacity=".55"/><stop offset=".4" stop-color="#ffb055" stop-opacity=".16"/><stop offset="1" stop-color="#ffb055" stop-opacity="0"/></radialGradient>`
 const BOTE_ATRAS =
   `<use href="#kbh" transform="scale(1 -1)" fill="#06080f" opacity=".45"/><ellipse cy=".6" rx="47" ry="1.8" fill="#c6d2f4" opacity=".14"/>` +
@@ -464,12 +475,13 @@ function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: stri
   const enCasa = tarea ? fEv < 0.03 || fEv > 0.705 : !v?.vivo
   const cssEv = ev === 'cometa' || ev === 'envio' ? CSS_FIESTA(enBote ? 5 : 16) : ev === 'rayo' ? CSS_TROPIEZO(!enCasa) : ''
   const compas = unCompas(s, ahoraMs, cssEv)
-  const evento = (html: string, ayudante = false) => {
+  const salto = ev === 'cometa' || ev === 'envio' ? retrasoEvento(s, ahoraMs)() : ''
+  const evento = (html: string) => {
     if (ev === 'cometa' || ev === 'envio') {
-      const chispas = ayudante ? '' : `<g transform="translate(0 -38)">${CHISPAS_K.map(([x, y]) => `<g class="kxs ${compas.en('kxs', 0.2)}" style="--x:${x}px;--y:${y}px"><use href="#ks" transform="scale(2)"/></g>`).join('')}</g>`
+      const chispas = `<g transform="translate(0 -38)">${CHISPAS_K.map(([x, y]) => `<g class="kxs ${compas.en('kxs', 0.2)}" style="--x:${x}px;--y:${y}px"><use href="#ks" transform="scale(2)"/></g>`).join('')}</g>`
       return `<g class="kxh ${compas.en('kxh')}">${html}</g>${chispas}`
     }
-    if (ev === 'rayo' && !ayudante) {
+    if (ev === 'rayo') {
       const polvo = enBote ? '' : [-34, -24, -40].map((x, i) => `<g transform="translate(${x} ${-2 - i * 3})"><ellipse class="kxp ${compas.en('kxp', 0.42 + i * 0.06)}" style="--x:${-6 - i * 5}px" rx="${7 + i * 2}" ry="${4 + i}" fill="#8f88a0"/></g>`).join('')
       return `<g class="kxr ${compas.en('kxr')}">${html}</g>${polvo}`
     }
@@ -500,27 +512,9 @@ function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: stri
     barca = bote('', '', REPOSO_REMO)
   }
 
-  const ayudantes = ESTACIONES.map((est, i) => {
-    const fuera: P = [SALIDA_X, est[1]]
-    const entra = i >= s.ayudantesAntes && i < s.ayudantes
-    const sale = i >= s.ayudantes && i < s.ayudantesAntes
-    if (!entra && !sale && i >= s.ayudantes) return ''
-    const p = entra ? paseo(`kae${i}`, fuera, est, s.ayudantesMs, ahoraMs, i * 0.6) : sale ? paseo(`kas${i}`, est, fuera, s.ayudantesMs, ahoraMs, (s.ayudantesAntes - 1 - i) * 0.6) : null
-    if (sale && !p?.vivo) return ''
-    if (p?.vivo) {
-      reglas.push(p.css)
-      return figura(sale ? fuera : est, `${escala(UA, sombra())}${evento(escala(UA, sprite({ anda: p.restante, mira: sale ? 1 : -1 }) + '<use href="#kfl"/>'), true)}`, entra ? `kae${i}` : `kas${i}`)
-    }
-    const d = enFase(ahoraMs, D_AYUDA, (i * D_AYUDA) / 3)
-    const fase = `style="animation-delay:${d}"`
-    const cuerpo = `<g class="khq" ${fase}><use href="#k1"/></g><g class="khm" ${fase}><use class="kw1" href="#k1"/><use class="kw2" href="#k2" opacity="0"/></g><use href="#kb"/><g transform="translate(-1 0)"><g class="kho" ${fase}><use href="#ko"/></g></g><g class="khl" ${fase}><circle class="khg" ${fase} cx=".5" cy="8" r="9" fill="url(#kfg)" opacity="0"/><g class="khs" style="transform-origin:.65px 6.6px;animation-delay:${d}"><use href="#kfl"/></g></g>`
-    const reflejo = `<g transform="translate(${est[0] - 24} 791)"><g class="khw" ${fase} opacity="0">${REFLEJO_FAROL}</g></g>`
-    return `${reflejo}<g transform="translate(${est[0]} ${est[1]})"><g class="kh" ${fase}>${escala(UA, sombra())}<g class="khc" ${fase}>${evento(escala(UA, cuerpo), true)}</g></g></g>`
-  }).join('')
-  if (s.ayudantes > 0) reglas.push(CSS_AYUDA)
   reglas.push(compas.css(cssEv))
 
-  return `<defs>${BOTE_DEFS}</defs>${MUELLE}${ayudantes}${barca[0]}${principal}${barca[1]}`
+  return `<defs>${BOTE_DEFS}</defs>${MUELLE}${cuadrilla(s, ahoraMs, reglas, TAREAS, SALIDA, UA, salto)}${barca[0]}${principal}${barca[1]}`
 }
 
 export function luna(s: Estado, ahoraMs: number): string {

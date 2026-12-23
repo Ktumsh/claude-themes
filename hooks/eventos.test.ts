@@ -7,6 +7,9 @@ type Cuerpo = Extract<Parameters<typeof test>[1], (...a: never[]) => unknown>
 type Motor = Parameters<Cuerpo>[0]
 type On = Parameters<Cuerpo>[1]
 
+const LLEGA = (i: number) => `class="yzw${i}" opacity="0"`
+const SE_VA = (i: number) => `class="yzo${i}" opacity="0"`
+
 async function fondo($: Motor, scene = 'nevada') {
   const ui = await $.ui.mount({ plugin: 'themes', component: 'Backdrop', requestId: 'f', surface: 'desktop', props: { scene, plugin: 'themes', glass: false } } as never)
   const svg = await ui.find({ type: 'Svg' })
@@ -62,9 +65,9 @@ test('con el turno principal terminado, el subagente en segundo plano es el ayud
   await $.turn.complete({ reason: 'answer' } as never)
   const svg = await fondo($)
   expect(svg).not.toContain('class="kt"')
-  expect(svg).toMatch(/kae0|class="kh"/)
+  expect(svg).toContain(LLEGA(0))
   await $.turn.complete({ reason: 'answer', agentId: 'bg' } as never)
-  expect(await fondo($)).not.toMatch(/kae0|class="kh"/)
+  expect(await fondo($)).not.toContain(LLEGA(0))
 })
 
 test('tras recargar, la actividad de un subagente desconocido trae de vuelta a su ayudante', { timeoutMs: 15_000 }, async ($, on) => {
@@ -73,11 +76,11 @@ test('tras recargar, la actividad de un subagente desconocido trae de vuelta a s
     on('turn.complete', () => ({ text: '' }))
     on('session.usage', () => ({ value: { context: { percent: 45 }, rateLimits: [] } as never }))
   })
-  expect(await fondo($)).not.toMatch(/kae0|class="kh"/)
+  expect(await fondo($)).not.toContain(LLEGA(0))
   await $.tool.call({ tool: 'Read', agentId: 'viejo' } as never)
-  expect(await fondo($)).toMatch(/kae0|class="kh"/)
+  expect(await fondo($)).toContain(LLEGA(0))
   await $.turn.complete({ reason: 'answer', agentId: 'viejo' } as never)
-  expect(await fondo($)).not.toMatch(/kae0|class="kh"/)
+  expect(await fondo($)).not.toContain(LLEGA(0))
 })
 
 test('la escena reacciona a la espera, a la inactividad y a los subagentes', () => {
@@ -87,13 +90,13 @@ test('la escena reacciona a la espera, a la inactividad y a los subagentes', () 
   expect(nevada(siguiente(base, t, { espera: true }), t + 5_000)).toContain('class="kb3"')
   const tres = siguiente(base, t, { ayudantes: 3 })
   expect(tres.ayudantesAntes).toBe(0)
-  for (const i of [0, 1, 2]) expect(nevada(tres, t + 500)).toContain(`kae${i}`)
-  expect(nevada(tres, t + 60_000)).not.toContain('kae0')
-  expect(nevada({ ...tres, clawd: false }, t + 500)).not.toContain('kae0')
+  for (const i of [0, 1, 2]) expect(nevada(tres, t + 500)).toContain(LLEGA(i))
+  expect(nevada(tres, t + 60_000)).not.toContain(LLEGA(0))
+  expect(nevada({ ...tres, clawd: false }, t + 500)).not.toContain(LLEGA(0))
   const juntos = siguiente(siguiente(siguiente(base, t, { ayudantes: 1 }), t + 1, { ayudantes: 2 }), t + 2, { ayudantes: 3 })
-  for (const i of [0, 1, 2]) expect(nevada(juntos, t + 500)).toContain(`kae${i}`)
+  for (const i of [0, 1, 2]) expect(nevada(juntos, t + 500)).toContain(LLEGA(i))
   const salen = siguiente(siguiente(siguiente(juntos, t + 60_000, { ayudantes: 2 }), t + 60_001, { ayudantes: 1 }), t + 60_002, { ayudantes: 0 })
-  for (const i of [0, 1, 2]) expect(nevada(salen, t + 60_500)).toContain(`kas${i}`)
+  for (const i of [0, 1, 2]) expect(nevada(salen, t + 60_500)).toContain(SE_VA(i))
 })
 
 test('en toda escena una luz ámbar late mientras Claude te espera, y se apaga al responder', () => {
@@ -113,10 +116,10 @@ test('en toda escena una luz ámbar late mientras Claude te espera, y se apaga a
 
 test('los bucles de los ayudantes siguen el reloj aunque la escena se redibuje', () => {
   const base = siguiente(siguiente(ESTADO_INICIAL, 0, { contexto: 45, limite: 50 }), 0, { ayudantes: 1 })
-  const retardo = (t: number) => Number(/class="kh" style="animation-delay:(-[\d.]+)s/.exec(nevada(base, t))?.[1])
+  const retardo = (t: number) => Number(/\.yb0\{animation:5s ease-in-out (-[\d.]+)s/.exec(nevada(base, t))?.[1])
   const a = retardo(60_000)
   const b = retardo(61_000)
-  expect(((a - b + 6) % 6).toFixed(2)).toBe('1.00')
+  expect(((a - b + 5) % 5).toFixed(2)).toBe('1.00')
 })
 
 test('unCompas mete el desfase en los keyframes y da a todo el mismo inicio y fin', () => {

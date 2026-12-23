@@ -1,5 +1,5 @@
-import { CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, CSS_TROPIEZO, DEFS_FIESTA, DEFS_SUENO, enFase, escala, faseAlParar, figura, paseo, recorrido, retrasoTarea, sombra, sprite, zetas } from './clawd.ts'
-import { azar, enCurso, enTarea, esquina, etiquetas, eventoVigente, fundidoPicos, luzEspera, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, unidad, type Estado, type Compas, unCompas } from './comun.ts'
+import { CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, CSS_TROPIEZO, DEFS_FIESTA, DEFS_SUENO, escala, faseAlParar, figura, paseo, recorrido, retrasoTarea, sombra, sprite, zetas, cuadrilla, type Tarea } from './clawd.ts'
+import { compacto, azar, enCurso, enTarea, esquina, etiquetas, eventoVigente, fundidoPicos, luzEspera, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, unidad, type Estado, type Compas, unCompas } from './comun.ts'
 
 const { r, n } = azar(67)
 
@@ -102,13 +102,13 @@ function mancha(c: P, ang: number, rx: number, ry: number, k = 12, v = 0.18, rnd
 const [oA, oB, oC, oD, oE, oF] = [ondula(), ondula(), ondula(), ondula(), ondula(), ondula()]
 const BANDA = cinta(-0.08, 1.08, (u, t) => 0.05 * W(t) * oA(u), (u, t) => W(t) * (1 + 0.15 * oB(u)), 48)
 const CORRIENTES =
-  cinta(-0.06, 0.8, (u, t) => (0.2 + 0.06 * oC(u)) * W(t), (u, t) => 0.36 * W(t) * (1 + 0.3 * oD(u)) * Math.min(1, (1 - u) * 4) ** 0.5, 48) +
-  cinta(-0.06, 1.06, (u, t) => (-0.14 + 0.06 * oE(u)) * W(t), (u, t) => 0.44 * W(t) * (1 + 0.3 * oF(u)), 48)
+  compacto(cinta(-0.06, 0.8, (u, t) => (0.2 + 0.06 * oC(u)) * W(t), (u, t) => 0.36 * W(t) * (1 + 0.3 * oD(u)) * Math.min(1, (1 - u) * 4) ** 0.5, 48) +
+  cinta(-0.06, 1.06, (u, t) => (-0.14 + 0.06 * oE(u)) * W(t), (u, t) => 0.44 * W(t) * (1 + 0.3 * oF(u)), 48))
 const NUBES_MW = Array.from({ length: 14 }, (_, i) => {
   const t = 0.16 + (0.8 * (i + r() * 0.8)) / 14
   return mancha(enMW(t, (i % 2 ? 0.2 : -0.14) * W(t) + al(0.06) * W(t)), anguloMW(t) + al(0.2), n(30, 80), W(t) * n(0.08, 0.15), 10, 0.3)
 }).join('')
-const POLVO = (
+const POLVO = compacto((
   [
     [0.3, 0.92, 0.03, 0.02, 0.2],
     [0.32, 0.56, -0.3, -0.24, 0.1],
@@ -119,7 +119,7 @@ const POLVO = (
     const [fa, fb] = [n(0, 6), n(0, 6)]
     return cinta(t0, t1, (u, t) => (o0 + (o1 - o0) * u + 0.03 * Math.sin(u * 6 + fa)) * W(t), (u, t) => w * W(t) * Math.sin(Math.PI * u) ** 0.4 * (1 + 0.3 * Math.sin(u * 9 + fb) + 0.15 * Math.sin(u * 27 + fa)), 40)
   })
-  .join('')
+  .join(''))
 const grano = (k: number, w: number, h: number) => puntos(Array.from({ length: k }, (): P => [n(0, w), n(0, h)]))
 const GRANO = grano(640, 360, 200)
 const GRANO_B = grano(70, 360, 200)
@@ -168,17 +168,17 @@ const radial = (xt: number, xb: number, t0: number, t1: number, wob: number): P[
     return [x, Math.max(yt + (HZ - yt) * t, ySil(x) + 3)]
   })
 }
-const NIEVE = Array.from({ length: 11 }, () => r())
+const NIEVE = compacto(Array.from({ length: 11 }, () => r())
   .sort()
   .map(u => cuna(radial(VX - 32 + 64 * u, VX + (u * 2 - 1) * 640, 0.01, n(0.08, 0.2), 3), n(1.4, 3.2)))
-  .join('')
-const SURCOS = Array.from({ length: 18 }, () => r())
+  .join(''))
+const SURCOS = compacto(Array.from({ length: 18 }, () => r())
   .sort()
   .map(u => {
     const t0 = n(0.14, 0.45)
     return cuna(radial(VX - 34 + 68 * u, VX + (u * 2 - 1) * 700 + al(40), t0, Math.min(1, t0 + n(0.15, 0.4)), n(3, 9)), n(1.2, 3))
   })
-  .join('')
+  .join(''))
 const LUZ_V = `M${VX - 6} ${VT - 2}L${VX - 30} 480L${VX - 80} 580L${VX - 140} 712L-320 712L-320 380Z`
 
 // Cordillera de la Sal: crestas erosionadas de estratos inclinados, con vetas de sal.
@@ -198,13 +198,13 @@ const ESCARPES = SAL_K.filter((p, i) => i > 0 && i < SAL_K.length - 1 && p[1] < 
     return `M${lineaI(pts)}L${xi([fin[0] + 40, 716])}L${xi([x + 64, 716])}L${xi([x + 26, yCresta(x + 26)])}Z`
   })
   .join('')
-const VETAS = Array.from({ length: 30 }, () => {
+const VETAS = compacto(Array.from({ length: 30 }, () => {
   const x = n(-20, 1600)
   const y0 = yCresta(x) + n(6, 30)
   const largo = n(10, 34)
   const pts: P[] = Array.from({ length: 5 }, (_, k): P => [x + (largo * k) / 4, y0 + (largo * k) / 4 / 2.2 + al(1)])
   return y0 < 708 ? cuna(pts, n(0.8, 2)) : ''
-}).join('')
+}).join(''))
 
 // Loma del observatorio: cumbre aplanada en y=552 entre x 1268 y 1432.
 const PY = 552
@@ -438,21 +438,35 @@ const GIRO = -30
 const CSS_TAREA =
   TAREA.css +
   `.ktg{animation:ktg ${D_TAREA}s ease-in-out infinite}@keyframes ktg{0%,16%{transform:none}22%{transform:rotate(2.5deg)}26%,48%{transform:rotate(1.5deg)}54%{transform:rotate(-2deg)}58%{transform:rotate(-1.2deg)}64%,100%{transform:none}}`
-// En el salar detrás de Clawd y a la derecha del tubo: pies sobre su cabeza, fuera del letrero y de la columna del chat.
-const ESTACIONES: P[] = [[346, 757], [378, 735], [332, 731]]
-const ENTRADA = (y: number): P => [-60, y]
-// Ciclo del ayudante: baja el catalejo que lleva en vertical, lo lleva al ojo apuntando al cielo como el telescopio, sigue el objeto, lo corrige y lo vuelve a parar.
-const D_AYUDA = 8
-const PUNTERIA = [54, 47, 62]
-const FAENA = recorrido('kh', [[0, 0, 0, 0], [0.08, 0, 0, 0], [0.09, 0, 0, -1], [0.24, 0, 0, -1], [0.3, -4, 0, -1], [0.46, -4, 0, -1], [0.52, 0, 0, -1], [0.64, 0, 0, -1], [0.65, 0, 0, 0], [1, 0, 0, 0]], D_AYUDA)
-const DE_PIE = 'translate(1px,6.2px) rotate(90deg)'
-const AL_OJO = 'translate(2.6px,3px)'
-const CSS_AYUDA =
-  FAENA.css +
-  `.khz{animation:khz ${D_AYUDA}s ease-in-out infinite}@keyframes khz{0%,15.9%{opacity:0;transform:scaleY(.1)}16%{opacity:1;transform:scaleY(.1)}20%,52%{opacity:1;transform:none}56%{opacity:1;transform:scaleY(.1)}56.1%,100%{opacity:0;transform:scaleY(.1)}}` +
-  PUNTERIA.map((a, i) => `.khs${i}{animation:khs${i} ${D_AYUDA}s ease-in-out infinite}@keyframes khs${i}{0%,12%{transform:${DE_PIE}}20%{transform:${AL_OJO} rotate(${a}deg)}38%{transform:${AL_OJO} rotate(${a - 5}deg)}41%{transform:${AL_OJO} rotate(${a + 1}deg)}50%,52%{transform:${AL_OJO} rotate(${a}deg)}60%,100%{transform:${DE_PIE}}}`).join('')
-// Catalejo de la misma familia que el refractor, con el ocular en el origen y el tubo hacia -x.
-const CATALEJO = '<path d="M-10-1h1.7v2H-10z" fill="#2a2830"/><path d="M-8.3-.8h6.7v1.6h-6.7z" fill="#d9dbe2"/><path d="M-8.3.15h6.7v.65h-6.7z" fill="#9fa3b2"/><path d="M-5.4-.8h.5v1.6h-.5z" fill="#3a3842"/><path d="M-1.6-.45H0v.9h-1.6z" fill="#55525e"/>'
+const SALIDA = 1690
+const ANTENA = (gira = '') =>
+  `<path d="M-9.6 1.6L-13.8 10.6H-12.6L-9 3.4L-5.4 10.6H-4.2L-8.4 1.6Z" fill="#5a5865"/><path d="M-9.5 2h1v8.4h-1z" fill="#7b7988"/><g${gira}><g transform="translate(-9 .6)rotate(34)"><path d="M0-6.8C6-4.8 6 4.8 0 6.8Z" fill="#7f8396"/><ellipse rx="2" ry="6.8" fill="#eceef4"/><path d="M.5-6.5C2.2-3 2.2 3 .5 6.5C1.4 3 1.4-3 .5-6.5Z" fill="#b4b8c6"/><path d="M-.2-5.6L-6 0L-.2 5.6M.4 0H-6" fill="none" stroke="#c9ccd8" stroke-width=".5"/><path d="M-7.2-1h2v2h-2z" fill="#ff7a4d"/></g></g>`
+const TAREAS: Tarea[] = [
+  {
+    sitio: [1256, 848],
+    ciclo: 3.4,
+    faena: '<path d="M-25 10.8C-23 7-20.4 3.8-18 4C-15.6 3.8-12.8 7.4-10.8 10.8C-14.4 11.9-21 11.9-25 10.8Z" fill="#f3eae7"/><path d="M-25 10.8C-20.6 9.8-18 8-18 4C-15.6 3.8-12.8 7.4-10.8 10.8C-14.4 11.9-21 11.9-25 10.8Z" fill="#b9a3a8"/>',
+    mano: '<g class="wa yb0"><g id="yt0"><path d="M2 3.6L2.6 4.4L-6 10.2L-6.6 9.4Z" fill="#b98a55"/><path d="M-8.4 7.6L-4.2 6.6V9.6L-8.4 10.8Z" fill="#d7a869"/><path d="M-8.4 9.7L-4.2 8.6V9.6L-8.4 10.8Z" fill="#8a5f38"/></g></g>',
+    efecto: '<path class="wb yb0" opacity="0" d="M-12 10.9C-11.4 8.6-9.8 7.8-8.4 8.2V10.8C-9.4 11.2-11 11.2-12 10.9Z" fill="#f3eae7"/>',
+    css: '.yc0{animation-name:yc0;transform-origin:8.5px 10px}@keyframes yc0{0%,8%,94%,100%{transform:none}40%,48%{transform:translateX(-5px)rotate(-5deg)}76%{transform:translateX(1px)rotate(4deg)}}.wa{animation-name:wa}@keyframes wa{0%,8%,94%,100%{transform:none}40%,48%{transform:translate(-2px,-1.3px)}56%{transform:translate(-1.6px,-3.4px)}78%{transform:translateY(-2.6px)}}.wb{animation-name:wb}@keyframes wb{0%,8%{opacity:0;transform:none}13%{opacity:1;transform:translateX(-.8px)}40%,46%{opacity:1;transform:translateX(-7px)}54%,100%{opacity:0;transform:translateX(-7px)}}',
+  },
+  {
+    sitio: [1384, 878],
+    ciclo: 5,
+    cabeza: [17.5, -11],
+    carga: ANTENA(),
+    faena: ANTENA(' class="wc yb1"'),
+    mano: '<g id="yt1"><path d="M-8.6 4.5H1.4V5.5H-8.6Z" fill="#7b7988"/></g>',
+    efecto: '<g class="we yb1" opacity="0"><path transform="translate(-9 .6)rotate(58)" d="M-10-3Q-11.2 0-10 3M-12.8-4.2Q-14.4 0-12.8 4.2M-15.6-5.4Q-17.6 0-15.6 5.4" fill="none" stroke="#a9e6ff" stroke-width=".9" stroke-linecap="round"/></g>',
+    css: '.yc1{animation-name:yc1;transform-origin:8.5px 10px}@keyframes yc1{0%,8%,62%,94%,100%{transform:none}16%,32%{transform:translateX(-1px)rotate(-6deg)}24%,40%{transform:translateX(.6px)rotate(2deg)}50%{transform:translateY(-1px)}78%{transform:translateX(1px)rotate(4deg)}}.wc{animation-name:wc;transform-origin:-9px .6px}@keyframes wc{0%,10%,94%,100%{transform:none}42%,66%{transform:rotate(24deg)}}.we{animation-name:we}@keyframes we{0%,42%{opacity:0}46%{opacity:1}50%{opacity:.2}54%{opacity:1}58%{opacity:.2}62%{opacity:1}67%,100%{opacity:0}}',
+  },
+  {
+    sitio: [1526, 850],
+    ciclo: 5,
+    mano: '<g class="wd yb2"><g id="yt2"><path d="M1 5.4Q-1.6-3-.6-10.6" fill="none" stroke="#d9cfcd" stroke-width=".5"/><path d="M-2.4-3.8h3.6v3h-3.6z" fill="#e0533d"/><path d="M-2.4-3.8h3.6v1h-3.6z" fill="#f3eae7"/><path d="M-.6-10.6C-4.6-13-6.8-17-6.8-19.8C-6.8-23.6-4-26-.4-26C3.2-26 6-23.6 6-19.8C6-17 3.6-13-.6-10.6Z" fill="#f1ebee"/><path d="M2-25.4C4.6-24.6 6-22.4 6-19.8C6-17 3.6-13-.6-10.6C2.6-15 3.4-20 2-25.4Z" fill="#b9aebd"/><path d="M-1.7-9.6L-.6-11L.6-9.6Z" fill="#b9aebd"/></g></g>',
+    css: '.yc2{animation-name:yc2;transform-origin:8.5px 10px}@keyframes yc2{0%,12%,46%,92%,100%{transform:none}26%{transform:translate(-1px,-1px)rotate(-4deg)}60%,68%{transform:translate(-1.4px,-4px)rotate(-7deg)}78%{transform:scale(1.05,.88)}}.wd{animation-name:wd;transform-origin:1px 5.4px}@keyframes wd{0%,100%{transform:none}22%{transform:rotate(-9deg)}44%{transform:rotate(6deg)}64%{transform:rotate(-7deg)}84%{transform:rotate(4deg)}}',
+  },
+]
 const CHISPAS_K = [[-32, -10], [-22, -26], [-6, -34], [10, -30], [22, -16]] as const
 // Refractor blanco sobre trípode: el tubo apunta al cielo hacia la izquierda y el ocular queda abajo, a la altura de los ojos de Clawd.
 const TELESCOPIO = (gira: boolean) => {
@@ -469,12 +483,13 @@ const CSS_COMPAS =
 
 function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: string[], compas: Compas) {
   reglas.push(CLAWD_CSS)
-  const evento = (html: string, ayudante = false) => {
+  const salto = ev === 'cometa' || ev === 'envio' ? retrasoEvento(s, ahoraMs)() : ''
+  const evento = (html: string) => {
     if (ev === 'cometa' || ev === 'envio') {
-      const chispas = ayudante ? '' : `<g transform="translate(0 -38)">${CHISPAS_K.map(([x, y]) => `<g class="kxs ${compas.en('kxs', 0.2)}" style="--x:${x}px;--y:${y}px"><use href="#ks" transform="scale(2)"/></g>`).join('')}</g>`
+      const chispas = `<g transform="translate(0 -38)">${CHISPAS_K.map(([x, y]) => `<g class="kxs ${compas.en('kxs', 0.2)}" style="--x:${x}px;--y:${y}px"><use href="#ks" transform="scale(2)"/></g>`).join('')}</g>`
       return `<g class="kxh ${compas.en('kxh')}">${html}</g>${chispas}`
     }
-    if (ev === 'rayo' && !ayudante) {
+    if (ev === 'rayo') {
       const polvo = [-34, -24, -40].map((x, i) => `<g transform="translate(${x} ${-2 - i * 3})"><ellipse class="kxp ${compas.en('kxp', 0.42 + i * 0.06)}" style="--x:${-6 - i * 5}px" rx="${7 + i * 2}" ry="${4 + i}" fill="#c9a89c"/></g>`).join('')
       return `<g class="kxr ${compas.en('kxr')}">${html}</g>${polvo}`
     }
@@ -504,26 +519,7 @@ function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: stri
     principal = figura(CASA, `${escala(U, sombra())}${evento(escala(U, `${patas}${respira}${globo}${s.inactivo ? `<g transform="translate(-8 0)">${zetas(-((ahoraMs - s.inactivoMs) / 1000))}</g>` : ''}`))}`)
   }
 
-  const ayudantes = ESTACIONES.map((est, i): [number, string] => [est[1], (() => {
-    const fuera = ENTRADA(est[1])
-    const entra = i >= s.ayudantesAntes && i < s.ayudantes
-    const sale = i >= s.ayudantes && i < s.ayudantesAntes
-    if (!entra && !sale && i >= s.ayudantes) return ''
-    const p = entra ? paseo(`kae${i}`, fuera, est, s.ayudantesMs, ahoraMs, i * 0.6) : sale ? paseo(`kas${i}`, est, fuera, s.ayudantesMs, ahoraMs, i * 0.3) : null
-    if (sale && !p?.vivo) return ''
-    if (p?.vivo) {
-      reglas.push(p.css)
-      return figura(sale ? fuera : est, `${escala(UA, sombra())}${evento(escala(UA, sprite({ anda: p.restante, mira: sale ? -1 : 1 })), true)}`, entra ? `kae${i}` : `kas${i}`) + figura(sale ? fuera : est, evento(escala(UA, `<g transform="${DE_PIE.replace(/px|deg/g, '')}">${CATALEJO}</g>`), true), entra ? `kae${i}` : `kas${i}`)
-    }
-    const retraso = enFase(ahoraMs, D_AYUDA, (i * D_AYUDA) / 3)
-    const fase = `style="animation-delay:${retraso}"`
-    const cuerpo = `<g class="khq" ${fase}><use href="#k1"/></g><g class="khm" ${fase}><use class="kw1" href="#k1"/><use class="kw2" href="#k2" opacity="0"/></g><use href="#kb"/><g class="kho" ${fase}><use href="#ko"/></g>`
-    const mano = `<rect class="khz" x=".4" y="1" width="1.2" height="4.62" fill="#d77757" opacity="0" style="transform-origin:1px 5.62px;animation-delay:${retraso}"/><g class="khs${i}" ${fase} transform="${DE_PIE.replace(/px|deg/g, '')}">${CATALEJO}</g>`
-    return `<g transform="translate(${est[0]} ${est[1]})"><g class="kh" ${fase}>${escala(UA, sombra())}${evento(escala(UA, cuerpo + mano), true)}</g></g>`
-  })()]).sort((a, b) => a[0] - b[0]).map(([, h]) => h).join('')
-  if (s.ayudantes > 0) reglas.push(CSS_AYUDA)
-
-  return `${ayudantes}${TELESCOPIO(tarea)}${principal}`
+  return `${TELESCOPIO(tarea)}${principal}${cuadrilla(s, ahoraMs, reglas, TAREAS, SALIDA, UA, salto)}`
 }
 
 export function atacama(s: Estado, ahoraMs: number): string {

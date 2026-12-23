@@ -1,5 +1,5 @@
-import { CHISPAS_K, CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, DEFS_FIESTA, DEFS_SUENO, enFase, escala, faseAlParar, figura, GLOBO, paseo, recorrido, retrasoTarea, sombra, sprite, VELOCIDAD, zetas } from './clawd.ts'
-import { AMBAR, azar, enCurso, enTarea, esquina, etiquetas, eventoVigente, luzEspera, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, transcurrido, unidad, unionItems, type Estado, type Compas, unCompas } from './comun.ts'
+import { CHISPAS_K, CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, DEFS_FIESTA, DEFS_SUENO, escala, faseAlParar, figura, GLOBO, paseo, recorrido, retrasoTarea, sombra, sprite, zetas, cuadrilla, type Tarea } from './clawd.ts'
+import { compacto, apretar, AMBAR, azar, enCurso, enTarea, esquina, etiquetas, eventoVigente, luzEspera, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, unidad, unionItems, type Estado, type Compas, unCompas } from './comun.ts'
 
 const { r, n } = azar(7331)
 
@@ -160,7 +160,7 @@ const FILAS = MAR.map(([y, A, w, dur], i) => {
         const g = l * n(0.05, 0.09)
         d += huso(p[0] - l * n(0.2, 0.8), p[1] + grosor * n(1.6, 3.4) + q * grosor * 0.6, l, g, -g * n(0, 0.8))
       }
-      espumas.push(d)
+      espumas.push(compacto(d))
     }
     x += ancho
   }
@@ -181,8 +181,8 @@ const FILAS = MAR.map(([y, A, w, dur], i) => {
     sway: f1(w * n(0.45, 0.7)),
     dur,
     d0: n(0, dur),
-    forma: `${forma.d}V${y + 3}H-2000Z`,
-    caras: caras.map(c => c.d),
+    forma: compacto(`${forma.d}V${y + 3}H-2000Z`),
+    caras: caras.map(c => compacto(c.d)),
     onda,
     espumas,
     calma,
@@ -371,7 +371,7 @@ const BARCO = `<g class="bw" style="animation-delay:RET" fill="url(#estelaB)"><p
 <path d="M33 1Q40-1 43.4-5Q46-1.6 51 0Q46 2.6 33 1Z" fill="#e4f0f7" fill-opacity=".6"/>
 ${luzNav(-8.2, -49, 'navB', '#fff8e6')}${luzNav(12.4, -16, 'navV', '#b8ffd6')}`
 
-const ROCA = `<path d="M1330 560L1352 548L1378 541L1404 532L1426 526L1446 512L1470 506L1494 494L1520 490L1548 478L1574 474L1600 468V760H1330Z" fill="#0b1722"/>
+const ROCA = apretar(`<path d="M1330 560L1352 548L1378 541L1404 532L1426 526L1446 512L1470 506L1494 494L1520 490L1548 478L1574 474L1600 468V760H1330Z" fill="#0b1722"/>
 <path d="M1446 512L1470 506L1494 494L1520 490L1548 478L1574 474L1600 468V486L1572 492L1540 500L1508 510L1478 520L1452 530Z" fill="#15283a"/>
 <path d="M1078 706L1090 692L1104 684L1116 670L1130 664L1142 646L1158 634L1166 614L1180 598L1186 576L1196 562L1206 553L1226 550L1262 549L1300 548L1338 550L1360 547L1384 553L1404 562L1420 578L1442 572L1462 586L1488 598L1514 606L1540 600L1572 612L1600 608V760H1078Z" fill="#11202d"/>
 <path d="M1196 562L1206 553L1226 550L1262 549L1300 548L1338 550L1360 547L1384 553L1404 562L1390 567L1352 559L1300 558L1252 560L1214 565Z" fill="#203648"/>
@@ -381,11 +381,12 @@ const ROCA = `<path d="M1330 560L1352 548L1378 541L1404 532L1426 526L1446 512L14
 <path d="M1252 566L1300 566L1336 572L1322 600L1286 594L1258 604Z" fill="#0e1b27"/>
 <path d="M1188 604Q1210 632 1212 646Q1206 672 1203 692Q1203 668 1205 646Q1200 628 1188 604ZM1250 574Q1264 598 1266 612Q1252 638 1245 662Q1250 636 1258 612Q1256 596 1250 574ZM1330 570Q1318 600 1316 622Q1328 660 1338 694Q1324 660 1311 622Q1316 598 1330 570ZM1440 604Q1462 632 1466 652Q1460 674 1452 692Q1456 672 1459 652Q1452 630 1440 604Z" fill="#08121b" fill-opacity=".5"/>
 <path d="M1012 708C1016 698 1028 693 1040 698C1046 690 1060 686 1070 694L1076 712H1010Z" fill="#0d1924"/>
-<path d="M1350.8 548Q1355.4 539 1358 537Q1356.6 539 1353.2 548ZM1354.8 548Q1357.4 538 1357 535Q1358.6 538 1357.2 548ZM1358.8 548Q1364.4 541 1368 540Q1365.6 541 1361.2 548ZM1392.8 554Q1396.4 546 1399 544Q1397.6 546 1395.2 554ZM1396.8 555Q1396.4 546 1395 544Q1397.6 546 1399.2 555Z" fill="#0a141c"/>`
+<path d="M1350.8 548Q1355.4 539 1358 537Q1356.6 539 1353.2 548ZM1354.8 548Q1357.4 538 1357 535Q1358.6 538 1357.2 548ZM1358.8 548Q1364.4 541 1368 540Q1365.6 541 1361.2 548ZM1392.8 554Q1396.4 546 1399 544Q1397.6 546 1395.2 554ZM1396.8 555Q1396.4 546 1395 544Q1397.6 546 1399.2 555Z" fill="#0a141c"/>
+<path d="M1408 561L1440 557L1492 560L1538 557L1580 560L1600 558V563L1560 566L1510 563L1462 566L1424 564ZM1500 535L1534 531L1570 533L1600 530V535L1574 538L1536 536ZM1518 593L1550 589L1584 591L1600 589V594L1572 597L1544 595Z" fill="#1c3042"/>`)
 
 const ROCA_ESPEJO = ROCA.split('\n').filter((_, i) => [2, 4, 5, 6, 9].includes(i)).join('')
 
-const TORRE = `<path d="M1198 518L1236 492L1274 518Z" fill="#2c2228"/>
+const TORRE = apretar(`<path d="M1198 518L1236 492L1274 518Z" fill="#2c2228"/>
 <path d="M1211 509V492H1222V502Z" fill="#3d434b"/><path d="M1209 491H1224V494H1209Z" fill="#262b31"/>
 <path d="M1202 557V517H1272V557Z" fill="url(#casa)"/>
 <path d="M1199 558C1214 553 1240 556 1272 553L1276 562H1198Z" fill="#11202d"/>
@@ -397,7 +398,7 @@ const TORRE = `<path d="M1198 518L1236 492L1274 518Z" fill="#2c2228"/>
 <path d="M1294 547V532Q1301 524 1308 532V547Z" fill="#1d242b"/>
 <path d="M1276 342H1326L1322 336H1280Z" fill="#20272f"/>
 <path d="M1281 336V328M1286 336V328M1291 336V328M1296 336V328M1301 336V328M1306 336V328M1311 336V328M1316 336V328M1321 336V328M1279 328H1323" stroke="#20272f" stroke-width="1.4"/>
-<path d="M1288 328V304H1314V328Z" fill="#2a2a24"/>`
+<path d="M1288 328V304H1314V328Z" fill="#2a2a24"/>`)
 
 const LINTERNA = `<path d="M1288 328V304M1296.5 328V304M1305.5 328V304M1314 328V304M1287 305H1315M1287 316H1315" stroke="#1f2328" stroke-width="1.5"/>
 <path d="M1284 305Q1288 291 1301 285Q1314 291 1318 305Z" fill="#2a1d20"/><circle cx="1301" cy="282" r="3" fill="#2a1d20"/><path d="M1301 279V265" stroke="#2a1d20" stroke-width="1.3"/>`
@@ -421,28 +422,51 @@ const CSS_TAREA = TAREA.css + `.ktc{animation:ktc ${D_TAREA}s linear infinite}@k
 const LATA = '<use href="#kfa" x="15" y="6"/>'
 const LATA_SUELO = `<g transform="translate(3.6 .2)">${LATA}</g>`
 const DEF_LATA = '<g id="kfa"><path d="M0 .8h3v3H0z" fill="#9a3a2b"/><path d="M2.2.8h.8v3h-.8z" fill="#5e2219"/><path d="M.4 0h1.7v.8h-.5v-.4H.9v.4H.4z" fill="#2f2523"/></g>'
-const ESTACIONES: P[] = [[1215, 562], [1253, 561], [1291, 560]]
-// Ciclo del ayudante: el farol del sendero se apaga de a poco; da un paso, alza la lata, le echa queroseno, el farol revive y vuelve.
-const D_AYUDA = 7
-const A_FAROL = 19
-const FAENA = recorrido('kh', [[0, 0, 0, 0], [0.14, 0, 0, 0], [0.2, 4, 0, 0], [0.5, 4, 0, 0], [0.56, 0, 0, 0], [1, 0, 0, 0]], D_AYUDA)
-const CSS_AYUDA =
-  FAENA.css +
-  `.khc{animation:khc ${D_AYUDA}s ease-in-out infinite}@keyframes khc{0%,19%{transform:none}21.5%{transform:scale(1.05,.92)}24%{transform:scale(.98,1.03)}27%,44%{transform:none}47%{transform:scale(1.04,.94)}50%,100%{transform:none}}` +
-  `.khb{animation:khb ${D_AYUDA}s ease-in-out infinite}@keyframes khb{0%,20%{transform:none}25%{transform:translate(-1px,-5px) rotate(30deg)}29%{transform:translate(-1.6px,-5px) rotate(85deg)}33%{transform:translate(-1.6px,-5.3px) rotate(93deg)}37%{transform:translate(-1.6px,-5px) rotate(85deg)}40%{transform:translate(-1.6px,-5.3px) rotate(95deg)}42%{transform:translate(-1.4px,-5px) rotate(80deg)}46%{transform:translate(-.6px,-2.5px) rotate(20deg)}49%,100%{transform:none}}` +
-  `.khr{animation:khr ${D_AYUDA}s linear infinite}@keyframes khr{0%,29.5%{transform:scaleY(0)}31%,40%{transform:none}42%{transform:translateY(5px) scaleY(0)}42.1%,100%{transform:scaleY(0)}}` +
-  `.khf{animation:khf ${D_AYUDA}s ease-in-out infinite}@keyframes khf{0%{opacity:.6;transform:scale(.85)}20%{opacity:.42;transform:scale(.72)}26%{opacity:.5;transform:scale(.76)}30%{opacity:.3;transform:scale(.66)}38%{opacity:.36;transform:scale(.68)}44%{opacity:.25;transform:scale(.62)}48%{opacity:1;transform:scale(1.25)}56%{opacity:.9;transform:scale(1.08)}75%{opacity:.75;transform:scale(.95)}100%{opacity:.6;transform:scale(.85)}}` +
-  `.khn{animation:khn ${D_AYUDA}s ease-in-out infinite}@keyframes khn{0%{opacity:.75}30%{opacity:.55}44%{opacity:.4}48%{opacity:1}100%{opacity:.75}}`
-const DEF_FAROL =
-  `<radialGradient id="khz"><stop offset="0" stop-color="#ffd38a" stop-opacity=".7"/><stop offset=".35" stop-color="#ffb860" stop-opacity=".22"/><stop offset="1" stop-color="#ffb860" stop-opacity="0"/></radialGradient>` +
-  `<g id="khy"><ellipse cy=".5" rx="4.6" ry="1" fill="#04080d" fill-opacity=".55"/><path d="M-2.2 0h4.4v-1.7h-4.4z" fill="#30353a"/><path d="M-1.9-5.6h3.8l-.7-1.1h-2.4z" fill="#30353a"/><path d="M-1.5-6.7q1.5-2.2 3 0" fill="none" stroke="#30353a" stroke-width=".5"/></g>`
-const ENTRADA: P[] = [[1640, 688], MUELLE, REPOSO, [1336, 558]]
+const SALIDA = 1690
+const HALO = '<radialGradient id="khz"><stop offset="0" stop-color="#ffd38a" stop-opacity=".7"/><stop offset=".35" stop-color="#ffb860" stop-opacity=".22"/><stop offset="1" stop-color="#ffb860" stop-opacity="0"/></radialGradient>'
+const CAMPANA = (mece = '') =>
+  `<path d="M-15.4 10.8V-7.2H-13.8V10.8ZM-5 10.8V-7.2H-3.4V10.8Z" fill="#6b4a34"/><path d="M-16.4-8.6H-2.4V-6.8H-16.4Z" fill="#8d6444"/><g${mece}><path d="M-10-6.8H-8.8V-5H-10Z" fill="#3c3a40"/><path d="M-9.4-5.6C-6.8-5.6-6.4-3-6.2-.6L-5.2 1.6H-13.6L-12.6-.6C-12.4-3-12-5.6-9.4-5.6Z" fill="#e2ad4a"/><path d="M-8.6-5.5C-6.8-5-6.4-3-6.2-.6L-5.2 1.6H-8.2C-7.6-1-7.8-3.6-8.6-5.5Z" fill="#a0702a"/><path d="M-10.4 1.6H-8.4V3.2H-10.4Z" fill="#3c3a40"/></g>`
+const BANDERA = '<path d="M-.4 .8V-11H.4V.8Z" fill="#c9b08a"/><path d="M.4-11H7V-4.4Z" fill="#e8503c"/><path d="M.4-11L7-4.4H.4Z" fill="#ffd45e"/>'
+const BANDERAS = (a = '', b = '') =>
+  [['.8 5)scale(-1 1', a], ['16.2 5', b]].map(([d, c]) => `<g transform="translate(${d})"><g class="${c}" style="transform:rotate(38deg)">${BANDERA}</g></g>`).join('')
+const FAROL = '<path d="M-11.6 1.2Q-8.4-3.4-5.2 1.2" fill="none" stroke="#8f989f" stroke-width=".7"/><path d="M-11.4 2.2L-10-.2H-6.8L-5.4 2.2ZM-12 9H-4.8V10.8H-12Z" fill="#8f989f"/>'
+const TAREAS: Tarea[] = [
+  {
+    sitio: [1470, 560],
+    ciclo: 3,
+    cabeza: [17.9, -10.8],
+    carga: CAMPANA(),
+    faena: CAMPANA(' class="wa yb0"'),
+    mano: '<g id="yt0"><path d="M-3.4-5.4L1-.6V9" fill="none" stroke="#d8c39a" stroke-width=".6"/></g>',
+    efecto: '<g class="wb yb0" opacity="0"><path d="M-17.6-3.6Q-19.4-1-17.6 1.6M-20-5.4Q-22.8-1-20 3.4M-1.6-10.4Q.6-12-.4-14.4M-17.4-10.4Q-19.4-12-18.6-14.4" fill="none" stroke="#ffe3a0" stroke-width=".8" stroke-linecap="round"/></g>',
+    css: '.yc0{animation-name:yc0;transform-origin:8.5px 10px}@keyframes yc0{0%,6%,50%,56%,100%{transform:none}16%,66%{transform:translateY(-1.8px)scale(.98,1.04)}28%,78%{transform:translateX(1px)scale(1.05,.86)}}.wa{animation-name:wa;transform-origin:-9.4px -6.8px}@keyframes wa{0%,18%,100%{transform:none}30%{transform:rotate(26deg)}42%{transform:rotate(-24deg)}54%{transform:rotate(20deg)}66%{transform:rotate(-22deg)}80%{transform:rotate(24deg)}91%{transform:rotate(-10deg)}}.wb{animation-name:wb}@keyframes wb{0%,26%,48%,76%,100%{opacity:0}32%,82%{opacity:1}}',
+  },
+  {
+    sitio: [1548, 534],
+    ciclo: 6,
+    cabeza: [0, 0],
+    carga: BANDERAS(),
+    mano: '',
+    efecto: BANDERAS('wc yb1', 'wd yb1'),
+    css: '.yc1{animation-name:yc1;transform-origin:8.5px 10px}@keyframes yc1{0%,18%,38%,60%,82%,100%{transform:none}10%,30%,50%,72%,92%{transform:scale(1.04,.92)}}.wc{animation-name:wc}@keyframes wc{0%,6%,96%,100%{transform:rotate(38deg)}16%,26%{transform:rotate(4deg)}36%,46%{transform:rotate(92deg)}58%,68%{transform:rotate(4deg)}80%,88%{transform:rotate(92deg)}}.wd{animation-name:wd}@keyframes wd{0%,6%,96%,100%{transform:rotate(38deg)}16%,46%{transform:rotate(92deg)}58%,68%{transform:rotate(4deg)}80%,88%{transform:rotate(38deg)}}',
+  },
+  {
+    sitio: [1570, 592],
+    ciclo: 5,
+    cabeza: [16.9, -10.8],
+    carga: FAROL,
+    faena: `${HALO}<circle class="we yb2" cx="-8.4" cy="5.6" r="22" fill="url(#khz)"/>${FAROL}<path d="M-11 2.2H-5.8V9H-11Z" fill="#5a4326"/><path class="wf yb2" d="M-8.4 3C-6.4 5-6.2 7-7 8.8H-9.8C-10.6 7-10.4 5-8.4 3Z" fill="#ffd98a"/>`,
+    mano: '<g class="wg yb2"><g id="yt2"><path d="M-1.6 2.8H3.4V8.2H-1.6Z" fill="#c24a37"/><path d="M2 2.8H3.4V8.2H2Z" fill="#7d2a20"/><path d="M-1.6 4.4L-4.6 2L-4 1.4L-1.6 3.2Z" fill="#8f989f"/><path d="M-.4 2.8V1.2H2.4V2.8" fill="none" stroke="#8f989f" stroke-width=".7"/></g></g>',
+    efecto: '<path class="wh yb2" transform="scale(1 0)" d="M-8.6-3.4H-7.8V2.4H-8.6Z" fill="#f0d28f"/>',
+    css: '.yc2{animation-name:yc2;transform-origin:8.5px 10px}@keyframes yc2{0%,10%,72%,100%{transform:none}26%,54%{transform:translate(-1.6px,-1px)rotate(-7deg)}84%{transform:translate(1px,-2px)}92%{transform:scale(1.04,.92)}}.wg{animation-name:wg;transform-origin:1px 5px}@keyframes wg{0%,10%,72%,100%{transform:none}26%,54%{transform:translate(-1.6px,-6px)rotate(-38deg)}40%{transform:translate(-1.6px,-6px)rotate(-46deg)}}.wh{animation-name:wh;transform-origin:-8.2px -3.4px}@keyframes wh{0%,28%{transform:scale(1,0)}32%,50%{transform:none}54%{transform:translateY(5.8px)scale(1,0)}55%,100%{transform:scale(1,0)}}.we{animation-name:we;transform-origin:-8.4px 5.6px}@keyframes we{0%,100%{opacity:.7;transform:scale(.8)}36%{opacity:.35;transform:scale(.6)}62%{opacity:1;transform:scale(1.15)}80%{opacity:.85;transform:none}}.wf{animation-name:wf;transform-origin:-8.4px 8.8px}@keyframes wf{0%,100%{transform:scale(.8,.75)}36%{transform:scale(.6,.4)}62%{transform:scale(1.05,1.08)}80%{transform:scale(.95,.96)}}',
+  },
+]
 const CSS_TROPIEZO =
   `.kxr{animation:kxr 2.6s 1 both}@keyframes kxr{0%{transform:none}8%{transform:rotate(-14deg);animation-timing-function:cubic-bezier(.5,0,.9,.6)}20%{transform:translate(-4px,-20px) rotate(-82deg)}62%{transform:translate(-4px,-20px) rotate(-82deg);animation-timing-function:ease-out}76%{transform:translate(-2px,-10px) rotate(-18deg)}88%,100%{transform:none}}` +
   `.kxp{opacity:0;animation:kxp 1.4s ease-out 1 both}@keyframes kxp{0%{opacity:0;transform:scale(.3)}12%{opacity:.7}100%{opacity:0;transform:translate(var(--x),-14px) scale(1.4)}}`
 
 // Escalera tallada de frente en la roca: huellas cada vez más hondas hacia el muelle, baranda a la derecha.
-const ESCALERA = (() => {
+const ESCALERA = apretar((() => {
   const X = REPOSO[0]
   const pasos: [number, number, number, number][] = []
   for (let y = 559; y < MUELLE[1] - 3; y += 7 + (y - 559) * 0.035 + n(-1.2, 1.8)) pasos.push([y, 25 + (y - 559) * 0.05 + n(-2, 1.5), 25 + (y - 559) * 0.05 + n(-2, 1.5), n(1.3, 2.6)])
@@ -457,25 +481,7 @@ const ESCALERA = (() => {
     `<path d="${baranda}M${f1(X + d0 + 2)} ${f1(y0 - 9)}L${f1(X + d1 + 2)} ${f1(y1 - 9)}" stroke="#18222c" stroke-width="1.3" fill="none"/>` +
     `<path d="M1314 690L1321 687H1640V697H1314Z" fill="#294459"/><path d="M1314 697H1640V707C1560 709 1470 706 1390 708C1360 709 1330 707 1314 708Z" fill="#132332"/>` +
     `<path d="M1320 671H1335V688H1320Z" fill="#4e2a24"/><path d="M1320 675.5H1335M1320 683H1335" stroke="#2e1a17" stroke-width="1.2"/><path d="M1331 671H1335V688H1331Z" fill="#2e1a17" fill-opacity=".7"/><path d="M1320 671Q1327.5 668.6 1335 671Z" fill="#6a3a30"/>`
-})()
-
-// Paseo de una pasada por varios tramos: los porcentajes siguen la longitud de cada tramo.
-function ruta(nombre: string, puntos: P[], desdeMs: number, ahoraMs: number, retardo = 0) {
-  const tramos = puntos.slice(1).map((p, i) => Math.hypot(p[0] - puntos[i]![0], p[1] - puntos[i]![1]))
-  const total = tramos.reduce((a, b) => a + b, 0)
-  const dur = Math.max(0.3, total / VELOCIDAD)
-  const t = transcurrido(desdeMs, ahoraMs) / 1000 - retardo
-  const vivo = enCurso(desdeMs, ahoraMs, (dur + retardo) * 1000)
-  let hecho = 0
-  const kf = puntos.map((p, i) => `${+(((hecho += i ? tramos[i - 1]! : 0) / total) * 100).toFixed(1)}%{transform:translate(${p[0]}px,${p[1]}px)}`).join('')
-  const css = vivo ? `.${nombre}{animation:${nombre} ${dur.toFixed(2)}s linear ${(-t).toFixed(3)}s 1 both}@keyframes ${nombre}{${kf}}` : ''
-  return { vivo, css, restante: Math.max(0, dur - t), espera: Math.max(0, -t) }
-}
-
-const andante = (anda: number, espera: number, mira: number) => {
-  const n = Math.max(1, Math.ceil(anda / 0.5))
-  return `<use class="kw1" href="#k1" style="animation-delay:${espera.toFixed(2)}s;animation-iteration-count:${n}"/><use class="kw2" href="#k2" opacity="0" style="animation-delay:${(espera - 0.25).toFixed(2)}s;animation-iteration-count:${n}"/><use href="#kb"/><use href="#ko" x="${mira}"/>`
-}
+})())
 
 const CSS_COMPAS =
   `.ro{opacity:0;animation:ro 2.4s 1 both}@keyframes ro{0%{opacity:0}10%{opacity:.16}40%{opacity:.1}100%{opacity:0}}` +
@@ -485,12 +491,13 @@ const CSS_COMPAS =
 
 function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: string[], compas: Compas) {
   reglas.push(CLAWD_CSS)
-  const evento = (html: string, ayudante = false) => {
+  const salto = ev === 'cometa' || ev === 'envio' ? retrasoEvento(s, ahoraMs)() : ''
+  const evento = (html: string) => {
     if (ev === 'cometa' || ev === 'envio') {
-      const chispas = ayudante ? '' : `<g transform="translate(0 -32)">${CHISPAS_K.map(([x, y]) => `<g class="kxs ${compas.en('kxs', 0.2)}" style="--x:${x}px;--y:${y}px"><use href="#ks" transform="scale(2)"/></g>`).join('')}</g>`
+      const chispas = `<g transform="translate(0 -32)">${CHISPAS_K.map(([x, y]) => `<g class="kxs ${compas.en('kxs', 0.2)}" style="--x:${x}px;--y:${y}px"><use href="#ks" transform="scale(2)"/></g>`).join('')}</g>`
       return `<g class="kxh ${compas.en('kxh')}">${html}</g>${chispas}`
     }
-    if (ev === 'rayo' && !ayudante) {
+    if (ev === 'rayo') {
       const polvo = [-24, -14, -30].map((x, i) => `<g transform="translate(${x} ${-2 - i * 3})"><ellipse class="kxp ${compas.en('kxp', 0.42 + i * 0.06)}" style="--x:${-6 - i * 5}px" rx="${6 + i * 2}" ry="${3 + i}" fill="#b4c9d6"/></g>`).join('')
       return `<g class="kxr ${compas.en('kxr')}">${html}</g>${polvo}`
     }
@@ -521,31 +528,7 @@ function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: stri
     principal = figura(REPOSO, `${escala(UC, sombra() + LATA_SUELO)}${evento(escala(UC, `${patas}${respira}${globo}${s.inactivo ? zetas(-((ahoraMs - s.inactivoMs) / 1000)) : ''}`))}`)
   }
 
-  const faroles: string[] = []
-  const brillos: string[] = []
-  const ayudantes = ESTACIONES.map((est, i) => {
-    const entra = i >= s.ayudantesAntes && i < s.ayudantes
-    const sale = i >= s.ayudantes && i < s.ayudantesAntes
-    if (!entra && !sale && i >= s.ayudantes) return ''
-    const camino = [...ENTRADA, est]
-    const p = entra ? ruta(`kae${i}`, camino, s.ayudantesMs, ahoraMs, i * 0.9) : sale ? ruta(`kas${i}`, [...camino].reverse(), s.ayudantesMs, ahoraMs, (s.ayudantesAntes - 1 - i) * 0.8) : null
-    if (sale && !p?.vivo) return ''
-    const d = enFase(ahoraMs, D_AYUDA, (i * D_AYUDA) / 3)
-    const fase = `style="animation-delay:${d}"`
-    const anima = (clase: string) => (p?.vivo ? '' : `class="${clase}" ${fase} `)
-    faroles.push(`<g transform="translate(${est[0] + A_FAROL} ${est[1] + 1})"><use href="#khy"/><path ${anima('khn')}d="M-1.5-1.7h3v-3.9h-3z" fill="#ffd98a" opacity=".75"/></g>`)
-    brillos.push(`<g transform="translate(${est[0] + A_FAROL} ${est[1] - 2.5})"><circle ${anima('khf')}r="17" fill="url(#khz)" opacity=".7"/></g>`)
-    if (p?.vivo) {
-      reglas.push(p.css)
-      return figura(sale ? camino[0]! : est, `${escala(UA, sombra())}${evento(escala(UA, andante(p.restante - p.espera, p.espera, sale ? 1 : -1) + LATA), true)}`, entra ? `kae${i}` : `kas${i}`)
-    }
-    const cuerpo = `<g class="khq" ${fase}><use href="#k1"/></g><g class="khm" ${fase}><use class="kw1" href="#k1"/><use class="kw2" href="#k2" opacity="0"/></g><use href="#kb"/><g transform="translate(1 0)"><g class="kho" ${fase}><use href="#ko"/></g></g><g class="khb" style="transform-origin:16.5px 8.3px;animation-delay:${d}">${LATA}</g>`
-    const chorro = `<g transform="translate(${est[0] + A_FAROL - 0.35} ${est[1] - 11.3})"><rect class="khr" ${fase} width=".7" height="5.5" fill="#e8c98a" fill-opacity=".85" transform="scale(1 0)"/></g>`
-    return `${chorro}<g transform="translate(${est[0]} ${est[1]})"><g class="kh" ${fase}>${escala(UA, sombra())}<g class="khc" ${fase}>${evento(escala(UA, cuerpo), true)}</g></g></g>`
-  }).join('')
-  if (!faroles.length) return `${principal}${ayudantes}`
-  if (ayudantes.includes('class="kh"')) reglas.push(CSS_AYUDA)
-  return `<defs>${DEF_FAROL}</defs>${principal}${faroles.join('')}${ayudantes}${brillos.join('')}`
+  return principal + cuadrilla(s, ahoraMs, reglas, TAREAS, SALIDA, UA, salto)
 }
 
 export function faro(s: Estado, ahoraMs: number): string {

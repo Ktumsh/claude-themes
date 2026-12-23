@@ -1,5 +1,5 @@
-import { CHISPAS_K, CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, CSS_TROPIEZO, DEFS_FIESTA, DEFS_SUENO, enFase, escala, faseAlParar, figura, GLOBO, paseo, recorrido, retrasoTarea, sombra, sprite, zetas } from './clawd.ts'
-import { AMBAR, azar, discoLunar, ease, enCurso, enTarea, esquina, etiquetas, eventoVigente, luzEspera, mezcla, muestreada, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, tiempoDe, TRANS_MS, transcurrido, unidad, unionItems, type Estado, type Compas, unCompas } from './comun.ts'
+import { CHISPAS_K, CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, CSS_TROPIEZO, DEFS_FIESTA, DEFS_SUENO, escala, faseAlParar, figura, GLOBO, paseo, recorrido, retrasoTarea, sombra, sprite, zetas, cuadrilla, type Tarea } from './clawd.ts'
+import { compacto, apretar, AMBAR, azar, discoLunar, ease, enCurso, enTarea, esquina, etiquetas, eventoVigente, luzEspera, mezcla, muestreada, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, tiempoDe, TRANS_MS, transcurrido, unidad, unionItems, type Estado, type Compas, unCompas } from './comun.ts'
 
 const { r, n } = azar(606252735)
 
@@ -329,6 +329,9 @@ const VENTISCAS = [...CUMBRES].sort((a, b) => a[1] - b[1]).slice(0, 3).map(([x, 
   return `M${x} ${y - 1}C${x - l * 0.2} ${y - 16} ${x - l * 0.55} ${y - 26} ${x - l} ${y - 20}C${x - l * 0.7} ${y - 8} ${x - l * 0.35} ${y + 4} ${x} ${y + 8}Z`
 })
 
+// Copos de un mismo grupo en un solo trazo: pesan la mitad que un círculo cada uno.
+const redondo = (x: number, y: number, r: number) => `M${x} ${y - r}a${r} ${r} 0 1 0 .1 0z`
+const puntos = (ds: string[]) => (ds.length ? `<path d="${compacto(ds.join(''))}"/>` : '')
 const ESTRELLAS = Array.from({ length: 36 }, (_, i) => ({ x: n(0, 1600), y: n(6, 450), r: n(0.5, 1.5), c: i % 3, d: n(0, 9) })).filter(e => Math.hypot(e.x - MX, e.y - MY) > 140)
 
 const LUNA = discoLunar(MR, { mar: '#878d9e', opMar: '.45', raya: '#f6f8ff', ancho: '.9', brillo: '#fbfcff', aro: '#f2f5fc', crater: '#8d93a3' })
@@ -542,24 +545,24 @@ const PIERNAS = {
 }
 const pose = (p: string[], c: string) => `<g class="t${c}"><path d="${p[0]}${p[1]}" fill="#0d0d12"/><path d="${p[2]}${p[3]}" fill="#18171e"/></g>`
 const CABALLO =
-  pose(PIERNAS.a, 'A') + pose(PIERNAS.b, 'B') +
+  apretar(pose(PIERNAS.a, 'A') + pose(PIERNAS.b, 'B') +
   `<path d="M-51-20.5C-48-19.6-44-19.4-40-19.8C-37.5-20.4-34.8-19.6-34-18C-33.2-16.5-33-15-33.2-13.6C-33.5-12.3-34.1-11.6-35-11.3C-40-11-46-11.1-51-11.5C-53.5-11.8-55.6-12.8-56.6-14.6C-57.6-16.6-58.6-19.6-60-22C-60.8-23.4-61.6-24.3-62.4-24.6C-63.8-23.6-65.4-22-66.8-21.4C-67.8-21.2-68.4-21.9-68.2-22.9C-68-23.8-67.6-24.6-67.2-25.2C-66.4-26.6-65.4-28.2-64.2-29.4C-63.6-30.2-63-30.6-62.4-30.8L-62.3-33.2L-61.2-30.6C-58.6-29.6-56.4-27.4-54.6-24.6C-53.6-22.9-52.4-21.4-51-20.5Z" fill="#18171e"/>` +
   `<path d="M-33.8-18.3C-31.6-16.8-30.5-12.6-30.9-8.2C-32.3-9.8-33-12.6-33.6-15.6Z" fill="#100f15"/>` +
   `<path d="M-33.3-16.6C-32.7-15-32.8-13.2-33.6-11.8C-33.2-13.4-33.3-15-33.8-16.4Z" fill="#ffb466" fill-opacity=".55"/>` +
-  `<path d="M-57.6-17C-58.6-20.8-57.8-24.6-55.6-26.6L-54.2-25.4C-56.2-23.4-56.8-20.2-56-16.6Z" fill="#4a2c18"/><g fill="#f0c56e"><circle cx="-57.2" cy="-18.4" r=".55"/><circle cx="-57.4" cy="-21.2" r=".55"/><circle cx="-56.6" cy="-23.8" r=".55"/></g>`
+  `<path d="M-57.6-17C-58.6-20.8-57.8-24.6-55.6-26.6L-54.2-25.4C-56.2-23.4-56.8-20.2-56-16.6Z" fill="#4a2c18"/><g fill="#f0c56e"><circle cx="-57.2" cy="-18.4" r=".55"/><circle cx="-57.4" cy="-21.2" r=".55"/><circle cx="-56.6" cy="-23.8" r=".55"/></g>`)
 const PERSONAS =
   `<path d="M8.6-10.5C8.4-15 9.2-18.4 11.2-19.5C13-20.3 14.6-19 14.8-16L14.8-10.8Z" fill="#14161e"/><circle cx="10.6" cy="-21.8" r="2.1" fill="#14161e"/><path d="M8.4-22.2C8.6-24.8 12.6-25 12.8-22.4Z" fill="#0e1016"/>` +
   `<path d="M1.5-10.5C1-15 2-19.5 4.5-21.2C6.5-22.4 9.5-22 10.8-20C12.2-17 12-13 12-10.8Z" fill="#1d2130"/><path d="M4.8-21.4C6-21.9 8.4-21.9 9.6-21L9.3-19.8C8-20.5 6-20.4 4.9-20.1Z" fill="#8e2f22"/>` +
   `<circle cx="6.6" cy="-24" r="2.3" fill="#1d2130"/><path d="M4.4-24.6C3.9-23.4 4.4-22.2 5.3-21.9C4.9-22.8 4.8-23.8 5.2-24.6Z" fill="#e3a46e" fill-opacity=".85"/><path d="M4-24.4C3.8-27.6 9.2-27.9 9.4-24.7C7.6-25.4 5.8-25.4 4-24.4Z" fill="#111318"/>` +
   `<path d="M4-19.5C1.5-18.5-1-17.8-2.6-17.4L-2.4-16.2C0-16.5 2.8-16.8 5.2-17Z" fill="#1d2130"/>`
 const TRINEO =
-  `<path d="M-66-23.2Q-34-17.6-2.2-17.4L-2.2-16.8Q-34-17-66-22.6Z" fill="#2a1d15" fill-opacity=".9"/><path d="M-19.8-7.6L-52.5-15.4L-52.3-14.5L-19.6-6.8Z" fill="#2a1d15"/>` +
+  apretar(`<path d="M-66-23.2Q-34-17.6-2.2-17.4L-2.2-16.8Q-34-17-66-22.6Z" fill="#2a1d15" fill-opacity=".9"/><path d="M-19.8-7.6L-52.5-15.4L-52.3-14.5L-19.6-6.8Z" fill="#2a1d15"/>` +
   CABALLO + PERSONAS +
   `<path d="M-17-4.5L12-4.5Q14.8-4.8 15-8L15.3-16.5Q15.2-18.3 13.6-18Q11-17.2 10.2-11L-9-10Q-13-10-16-13Q-18.5-16-21-15.8Q-20.8-10.5-19-7.2Q-18.2-4.8-17-4.5Z" fill="url(#tb)"/>` +
   `<path d="M-9-10L10.2-11L10.3-10.3L-9-9.3Z" fill="#f2b474" fill-opacity=".5"/><path d="M-12.6-1.3h1.1v-3.3h-1.1ZM-.6-1.3h1.1v-3.3h-1.1ZM10.4-1.3h1.1v-3.3h-1.1Z" fill="#241a14"/>` +
   `<path d="M16.5-1.3L-17-1.3Q-21.6-1.3-22-5Q-22.2-8.6-20.2-10.6L-21.2-11.2Q-23.5-9-23.2-4.8Q-22.6 0-17 0L16.5 0Q17.5 0 17.5-.6Q17.5-1.3 16.5-1.3Z" fill="#2a1f18"/>` +
   `<path d="M15-16C16-22 16-28 13.5-31.5L13-31C15-27.5 15-22 14.2-16ZM-20.9-15.9L-21.4-18.6L-20.7-18.7L-20.3-16Z" fill="#2a1d15"/>` +
-  [[12.6, -31], [-22, -21.4]].map(([x, y]) => `<circle cx="${x! + 0.9}" cy="${y! + 1.8}" r="11" fill="url(#ln)"/><path d="M${x! - 0.4} ${y}h2.6v.9h-2.6ZM${x! - 0.3} ${y! + 3.7}h2.4v.7h-2.4Z" fill="#3a2a18"/><path d="M${x} ${y! + 0.9}h1.8v2.8h-1.8Z" fill="#ffe4a6"/>`).join('')
+  [[12.6, -31], [-22, -21.4]].map(([x, y]) => `<circle cx="${x! + 0.9}" cy="${y! + 1.8}" r="11" fill="url(#ln)"/><path d="M${x! - 0.4} ${y}h2.6v.9h-2.6ZM${x! - 0.3} ${y! + 3.7}h2.4v.7h-2.4Z" fill="#3a2a18"/><path d="M${x} ${y! + 0.9}h1.8v2.8h-1.8Z" fill="#ffe4a6"/>`).join(''))
 const pista = gf
 const KF_TRINEO = Array.from({ length: 15 }, (_, i) => {
   const t = i / 14
@@ -647,24 +650,37 @@ const CSS_TAREA =
   TAREA.css +
   `.ktc{animation:ktc ${D_TAREA}s linear infinite}@keyframes ktc{0%,27%{opacity:0;transform:translate(1px,7px)}31%,51.9%{opacity:1;transform:none}52%,100%{opacity:0}}` +
   `.ktv{animation:ktv ${D_TAREA}s linear infinite}@keyframes ktv{0%,52%{opacity:0;transform:translate(${BRASERO[0]}px,${BRASERO[1] - 37}px)}52.1%{opacity:1}56%{transform:translate(1306px,738px) rotate(-40deg)}60%{opacity:1;transform:translate(1268px,770px) rotate(-80deg)}61%,100%{opacity:0;transform:translate(1268px,770px) rotate(-80deg)}}`
-const ESTACIONES: P[] = [[1502, 792], [1538, 780], [1569, 790]]
-const SALIDA_X = 1690
-// Ciclo del ayudante: lanza su tronco a la leñera, da un paso a su atado, carga otro al hombro y vuelve.
-const D_AYUDA = 6
-const CIMA_PILA: P = [1462, 750]
-const ATADO: P = [17, 4]
-const FAENA = recorrido('kh', [[0, 0, 0, 0], [0.31, 0, 0, 0], [0.32, 0, 0, 2], [0.41, 6, 0, 2], [0.53, 6, 0, 2], [0.54, 6, 0, 0], [0.63, 0, 0, 0], [1, 0, 0, 0]], D_AYUDA)
-const vuelo = (est: P, i: number) => `.kh${i}b{animation-name:kh${i}b}@keyframes kh${i}b{0%,12%{transform:none}24%,27.5%{transform:translate(${f1((CIMA_PILA[0] - est[0]) / UA)}px,${f1((CIMA_PILA[1] - est[1] + 25.3) / UA)}px)}27.6%,100%{transform:none}}`
-const [AX, AY] = [f1((ATADO[0] - 6) / UA), 8.4]
-const CSS_TRONCO =
-  `.kh0b,.kh1b,.kh2b,.khl{animation:kh0b ${D_AYUDA}s linear infinite}.khl{animation-name:khl;transform-origin:8.5px -1px}` +
-  `@keyframes khl{0%,12%{opacity:1;transform:none}15%{transform:translateY(-7.5px) rotate(-90deg)}18%{transform:translateY(-10px) rotate(-180deg)}21%{transform:translateY(-7.5px) rotate(-270deg)}24%{transform:rotate(-360deg)}25%{opacity:1;transform:translateY(.4px) rotate(-360deg)}27.5%{opacity:0;transform:translateY(.6px) rotate(-360deg)}27.6%,45%{opacity:0;transform:translate(${AX}px,${AY}px)}46%{opacity:1;transform:translate(${AX}px,${AY}px)}49%{transform:translate(${f1(AX * 0.7)}px,2px)}52%,100%{opacity:1;transform:none}}`
-const CSS_AYUDA =
-  FAENA.css +
-  `.khc{animation:khc ${D_AYUDA}s ease-in-out infinite}@keyframes khc{0%,7%{transform:none}11%{transform:scale(1.06,.88)}13.5%{transform:translateY(-2px) scale(.97,1.05)}17%,43%{transform:none}46%{transform:scale(1.06,.88)}51%,100%{transform:none}}` +
-  CSS_TRONCO + ESTACIONES.map(vuelo).join('')
-// Atado de troncos recién cortados delante de cada puesto, de punta como los de la leñera y con su capa de nieve.
-const ATADO_HTML = `<ellipse cx="1" cy="1" rx="12" ry="2.4" fill="#060a1659"/><use href="#kln" transform="translate(-4.6 -3.6)scale(4)"/><use href="#kln" transform="translate(4.4 -3.4)scale(4.3)"/><use href="#kln" transform="translate(-.2 -10.6)scale(4.1)"/><path d="M-4.6-14.2C-3-16.4 2.6-16.4 4.2-14.2C2-13.4-2.6-13.4-4.6-14.2Z" fill="url(#capa)"/>`
+const SALIDA = 1690
+const BOLA = (rueda = '') =>
+  `<circle cx="-7.8" cy="3.2" r="7.4" fill="#f4f8ff"/><path d="M-2.4-1.8A7.4 7.4 0 1 1-14.2 6.9C-8 9.4-2.4 5.4-2.4-1.8Z" fill="#a9bbe2"/><path${rueda} d="M-10-1.4q2-1.4 4 0M-12.4 3.4q1.4-1.6 2.8 0M-7 6.4q2 1.2 3.6-.6" fill="none" stroke="#8a9dcb" stroke-width=".7" stroke-linecap="round"/>`
+const TOCON = '<path d="M-14 6.4H-4L-3.4 10.8C-6 11.6-12 11.6-14.6 10.8Z" fill="#4f321b"/><ellipse cx="-9" cy="6.4" rx="5" ry="1.3" fill="#c79a63"/>'
+const TAREAS: Tarea[] = [
+  {
+    sitio: [1214, 829],
+    espejo: true,
+    ciclo: 5,
+    mano: '<g class="wa yb0"><g id="yt0"><path d="M2 5.2L-20 .2" stroke="#4a2f1a" stroke-width=".9" stroke-linecap="round"/><path d="M-19.8-1.8l3.4 .8-.8 3.2-3.4-.8zM-15.4-.8l3.4 .8-.8 3.2-3.4-.8z" fill="#fff3df"/><path d="M-20.6 1.4l3.4 .8 .3-1.2-3.4-.8zM-16.2 2.4l3.4 .8 .3-1.2-3.4-.8z" fill="#c98645"/></g></g>',
+    css: '.yc0{animation-name:yc0;transform-origin:8.5px 10px}@keyframes yc0{0%,6%,100%{transform:none}24%,58%{transform:translateX(-1.4px)rotate(-4deg)}40%{transform:translateX(-1.4px)rotate(-6deg)}76%{transform:none}82%,92%{transform:scale(1.05,.9)}87%,96%{transform:none}}.wa{animation-name:wa;transform-origin:1px 5px}@keyframes wa{0%,6%,78%,100%{transform:none}24%,58%{transform:rotate(58deg)}32%,48%{transform:rotate(61deg)}40%{transform:rotate(56deg)}}',
+  },
+  {
+    sitio: [1398, 862],
+    ciclo: 3.6,
+    cabeza: [0, 0],
+    carga: BOLA(),
+    faena: `<g class="wb yb1">${BOLA(' class="wc yb1"')}</g>`,
+    mano: '',
+    css: '.yc1{animation-name:yc1;transform-origin:8.5px 10px}@keyframes yc1{0%,12%,100%{transform:none}50%,58%{transform:translateX(-6.8px)rotate(-7deg)}86%{transform:translateX(.6px)rotate(5deg)}}.wb{animation-name:wb}@keyframes wb{0%,12%,86%,100%{transform:none}50%,58%{transform:translateX(-7px)}}.wc{animation-name:wc;transform-origin:-7.8px 3.2px}@keyframes wc{0%,12%,86%,100%{transform:none}50%,58%{transform:rotate(-54deg)}}',
+  },
+  {
+    sitio: [1548, 831],
+    ciclo: 2.8,
+    cabeza: [17.5, -11.4],
+    carga: TOCON,
+    faena: `${TOCON}<path class="wd yb2" d="M-11-1H-7V6.2H-11Z" fill="#a77a4c"/><g class="we yb2" opacity="0"><path d="M-11-1H-9V6.2H-11Z" fill="#a77a4c"/></g><g class="wf yb2" opacity="0"><path d="M-9-1H-7V6.2H-9Z" fill="#c79a63"/></g>`,
+    mano: '<g class="wg yb2"><g id="yt2" transform="translate(1 5)rotate(62)"><path d="M1-.5H-11V.5H1Z" fill="#8a5a30"/><path d="M-12-1H-9.2V1L-8.4 4C-10 4.8-11.6 4.8-13 4L-12 1Z" fill="#dfe7f7"/><path d="M-13 4C-11.6 4.8-10 4.8-8.4 4L-8.7 3C-10 3.6-11.6 3.6-12.7 3Z" fill="#8c9cc4"/></g></g>',
+    css: '.yc2{animation-name:yc2;transform-origin:8.5px 10px}@keyframes yc2{0%,8%,90%,100%{transform:none}28%{transform:translateX(1px)rotate(7deg)}42%,54%{transform:translateX(-1px)rotate(-9deg)}}.wg{animation-name:wg;transform-origin:1px 5px}@keyframes wg{0%,8%,90%,100%{transform:none}28%{transform:rotate(58deg);animation-timing-function:ease-in}42%,54%{transform:rotate(-37deg)}}.wd{animation-name:wd}@keyframes wd{0%,41%,96%,100%{opacity:1;transform:none}41.1%,78%{opacity:0;transform:translateY(-3px)}84%{opacity:1;transform:translateY(-3px)}}.we,.wf{animation-name:we;transform-origin:-9px 6px}.wf{animation-name:wf}@keyframes we{0%,41%{opacity:0;transform:none}41.1%{opacity:1;transform:none}58%{opacity:1;transform:translate(-6px,4px)rotate(-96deg)}72%,100%{opacity:0;transform:translate(-6px,4px)rotate(-96deg)}}@keyframes wf{0%,41%{opacity:0;transform:none}41.1%{opacity:1;transform:none}58%{opacity:1;transform:translate(4px,4px)rotate(96deg)}72%,100%{opacity:0;transform:translate(4px,4px)rotate(96deg)}}',
+  },
+]
 // Leñera: troncos de grosor distinto con la corteza hacia atrás, apilados entre dos estacas, nieve sobre la fila de arriba.
 const PILA_LENA = (() => {
   const filas = [
@@ -685,12 +701,13 @@ const CSS_COMPAS =
 
 function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: string[], compas: Compas) {
   reglas.push(CLAWD_CSS)
-  const evento = (html: string, ayudante = false) => {
+  const salto = ev === 'cometa' || ev === 'envio' ? retrasoEvento(s, ahoraMs)() : ''
+  const evento = (html: string) => {
     if (ev === 'cometa' || ev === 'envio') {
-      const chispas = ayudante ? '' : `<g transform="translate(0 -38)">${CHISPAS_K.map(([x, y]) => `<g class="kxs ${compas.en('kxs', 0.2)}" style="--x:${x}px;--y:${y}px"><use href="#ks" transform="scale(2)"/></g>`).join('')}</g>`
+      const chispas = `<g transform="translate(0 -38)">${CHISPAS_K.map(([x, y]) => `<g class="kxs ${compas.en('kxs', 0.2)}" style="--x:${x}px;--y:${y}px"><use href="#ks" transform="scale(2)"/></g>`).join('')}</g>`
       return `<g class="kxh ${compas.en('kxh')}">${html}</g>${chispas}`
     }
-    if (ev === 'rayo' && !ayudante) {
+    if (ev === 'rayo') {
       const polvo = [-34, -24, -40].map((x, i) => `<g transform="translate(${x} ${-2 - i * 3})"><ellipse class="kxp ${compas.en('kxp', 0.42 + i * 0.06)}" style="--x:${-6 - i * 5}px" rx="${7 + i * 2}" ry="${4 + i}" fill="#e6eeff"/></g>`).join('')
       return `<g class="kxr ${compas.en('kxr')}">${html}</g>${polvo}`
     }
@@ -730,30 +747,7 @@ function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: stri
     principal = figura(CASA, `${escala(U, sombra())}${evento(escala(U, `${patas}${respira}${globo}${s.inactivo ? zetas(-((ahoraMs - s.inactivoMs) / 1000)) : ''}`))}`)
   }
 
-  const atados: (readonly [number, string])[] = []
-  const ayudantes = ESTACIONES.map((est, i) => {
-    const y = est[1]
-    const fuera: P = [SALIDA_X, y]
-    const entra = i >= s.ayudantesAntes && i < s.ayudantes
-    const sale = i >= s.ayudantes && i < s.ayudantesAntes
-    if (!entra && !sale && i >= s.ayudantes) return ''
-    const p = entra ? paseo(`kae${i}`, fuera, est, s.ayudantesMs, ahoraMs, i * 0.6) : sale ? paseo(`kas${i}`, est, fuera, s.ayudantesMs, ahoraMs, i * 0.3) : null
-    if (sale && !p?.vivo) return ''
-    const funde = p?.vivo ? ` style="animation:kat${sale ? 's' : 'e'} ${p.dur.toFixed(2)}s linear ${(p.restante - p.dur).toFixed(2)}s 1 both"` : ''
-    atados.push([y + ATADO[1], `<g transform="translate(${est[0] + ATADO[0]} ${y + ATADO[1]})"${funde}><use href="#kpa"/></g>`])
-    if (p?.vivo) {
-      reglas.push(p.css, '@keyframes kate{from{opacity:0}}@keyframes kats{to{opacity:0}}')
-      return figura(sale ? fuera : est, `${escala(UA, sombra())}${evento(escala(UA, sprite({ anda: p.restante, mira: sale ? 1 : -1, carga: entra })), true)}`, entra ? `kae${i}` : `kas${i}`)
-    }
-    const retardo = enFase(ahoraMs, D_AYUDA, (i * D_AYUDA) / 3)
-    reglas.push(`.ka${i} [class^=kh]{animation-delay:${retardo}}`)
-    const cuerpo = `<g class="khq"><use href="#k1"/></g><g class="khm"><use class="kw1" href="#k1"/><use class="kw2" href="#k2" opacity="0"/></g><use href="#kb"/><g transform="translate(-1 0)"><g class="kho"><use href="#ko"/></g></g><g class="kh${i}b"><g class="khl"><use href="#kt" x="4" y="-2"/></g></g>`
-    return `<g class="ka${i}" transform="translate(${est[0]} ${est[1]})"><g class="kh" style="animation-delay:${retardo}">${escala(UA, sombra())}<g class="khc">${evento(escala(UA, cuerpo), true)}</g></g></g>`
-  })
-  const porProfundidad = [...ayudantes.map((h, i) => [ESTACIONES[i]![1], h] as const), ...atados].sort((a, b) => a[0] - b[0]).map(([, h]) => h).join('')
-  if (s.ayudantes > 0) reglas.push(CSS_AYUDA)
-
-  return `${PILA_LENA}${atados.length ? `<defs><g id="kpa">${ATADO_HTML}</g></defs>` : ''}${principal}${porProfundidad}`
+  return `${PILA_LENA}${principal}${cuadrilla(s, ahoraMs, reglas, TAREAS, SALIDA, UA, salto)}`
 }
 
 const opMata = (c: number) => clamp(1 - c / 0.35)
@@ -834,8 +828,8 @@ export function nevada(s: Estado, ahoraMs: number): string {
   const nube = (gs_: typeof NUBE_LEJ, op: number, filtro = false) =>
     gs_
       .map(g => {
-        const copo = (f: Copo0, i: number) => `<circle cx="${R(g.cx + Math.max(-g.h, Math.min(g.h, (f.x - g.cx) * g.k)))}" cy="${R(((i * 0.618 + 0.1) % 1) * ALTO_NUBE - ALTO_NUBE - 40)}" r="${f.r}"/>`
-        const dentro = g.base.map(copo).join('') + conFundido(g.extra.map(copo).join(''))
+        const copo = (f: Copo0, i: number) => redondo(R(g.cx + Math.max(-g.h, Math.min(g.h, (f.x - g.cx) * g.k))), R(((i * 0.618 + 0.1) % 1) * ALTO_NUBE - ALTO_NUBE - 40), f.r)
+        const dentro = puntos(g.base.map(copo)) + conFundido(puntos(g.extra.map(copo)))
         return `<g class="co" fill="#fff" fill-opacity="${op}" style="--dx:${R(g.dx)}px;transform:translate(0px,${g.quieto}px);${fase(g.dur, K_VIENTO, g.d)}">${filtro ? `<g filter="url(#bq)">${dentro}</g>` : dentro}</g>`
       })
       .join('')
@@ -925,7 +919,7 @@ export function nevada(s: Estado, ahoraMs: number): string {
       `<g transform="translate(${k.x} ${R(k.y)})"><g class="rv r${i}" style="animation-delay:${retraso()}">` +
       hz(k.L * 1.1, k.h * 0.85, k.L * 0.05, -k.h * 0.35) + hz(k.L * 0.6, k.h * 0.6, -k.L * 0.15, -k.h * 0.3) + lg(k.L * 0.85, Math.max(1.4, k.h * 0.08), k.L * 0.04, -k.h * 0.2) + lg(k.L * 0.5, Math.max(1.1, k.h * 0.06), -k.L * 0.15, -k.h * 0.45)  +
       `</g></g>`).join('')
-    const granos = GRANOS.map((g, j) => g.capa !== capa ? '' : `<g class="pq pq${j}" style="--vx:${R(g.vx)}px;--vy:${R(g.vy)}px;animation-delay:${retraso()}">${g.pts.map(q => `<circle cx="${R(q.x)}" cy="${R(q.y)}" r="${q.r}"/>`).join('')}</g>`).join('')
+    const granos = GRANOS.map((g, j) => g.capa !== capa ? '' : `<g class="pq pq${j}" style="--vx:${R(g.vx)}px;--vy:${R(g.vy)}px;animation-delay:${retraso()}">${puntos(g.pts.map(q => redondo(R(q.x), R(q.y), q.r)))}</g>`).join('')
     return sube(capa, `${capa === 1 ? `<defs><path id="lg" d="${lengua(2, 1)}" fill="url(#rv)"/><rect id="hz" x="-1" y="-1" width="2" height="2" fill="url(#vl)"/><linearGradient id="rv"><stop offset="0" stop-color="#eef3ff" stop-opacity="0"/><stop offset=".25" stop-color="#eef3ff" stop-opacity=".6"/><stop offset=".6" stop-color="#eef3ff" stop-opacity=".3"/><stop offset="1" stop-color="#eef3ff" stop-opacity="0"/></linearGradient><radialGradient id="vl"><stop offset="0" stop-color="#e8eefc" stop-opacity=".6"/><stop offset=".4" stop-color="#e8eefc" stop-opacity=".3"/><stop offset="1" stop-color="#e8eefc" stop-opacity="0"/></radialGradient></defs>` : ''}${lenguas}${granos}`)
   }
   if (ev === 'envio') reglas.push(CSS_TRINEO)
@@ -1042,7 +1036,7 @@ ${ESQUINA}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 <rect width="1600" height="1000" fill="url(#cielo)"/>${estrellas}
-<circle cx="${MX}" cy="${MY}" r="190" fill="url(#halo)"/><g transform="translate(${MX} ${MY})"><circle r="${MR}" fill="#1a2132"/><g opacity=".1">${LUNA}</g></g><g mask="url(#fase)"><g transform="translate(${MX} ${MY})">${LUNA}</g></g>
+<circle cx="${MX}" cy="${MY}" r="190" fill="url(#halo)"/><g transform="translate(${MX} ${MY})"><circle r="${MR}" fill="#1a2132"/><g opacity=".1"><g id="lu">${LUNA}</g></g></g><g mask="url(#fase)"><g transform="translate(${MX} ${MY})"><use href="#lu"/></g></g>
 <use href="#sierra" fill="url(#roca0)"/><g clip-path="url(#cpSierra)"><path d="${MANTO}" fill="url(#sierraN)"/><path d="${compactar(ARISTAS)}" fill="#3a4874" fill-opacity=".7"/><path d="${compactar(SOMBRA_SIERRA)}" fill="#0f1738" fill-opacity=".4"/></g>${ventiscas}
 <path d="${BOSQUE_SIERRA}" fill="#18223d"/><rect y="470" width="1600" height="190" fill="url(#br)"/>
 <path d="${LOMAS}" fill="url(#lomas)"/><rect y="560" width="1600" height="100" fill="url(#br)" opacity=".7"/>

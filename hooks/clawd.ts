@@ -105,7 +105,8 @@ export function paseo(nombre: string, desde: P, hasta: P, desdeMs: number, ahora
 export interface Tarea { sitio: P; ciclo: number; mano: string; css: string; carga?: string; faena?: string; cabeza?: P; efecto?: string; espejo?: boolean }
 const PASO = 80
 const CSS_BRINCO = '@keyframes yj{0%,32%,64%{transform:none;animation-timing-function:cubic-bezier(.2,.7,.4,1)}16%,48%,80%{transform:translateY(-7px);animation-timing-function:cubic-bezier(.6,0,.8,.3)}96%,100%{transform:none}}'
-export function cuadrilla(s: Estado, ahoraMs: number, reglas: string[], tareas: Tarea[], salida: number, u: number, salto = '') {
+export const cuadrilla = (...a: Parameters<typeof puestos>) => puestos(...a).join('')
+export function puestos(s: Estado, ahoraMs: number, reglas: string[], tareas: Tarea[], salida: number, u: number, salto = '') {
   const t = transcurrido(s.ayudantesMs, ahoraMs) / 1000
   const sale = s.ayudantes < s.ayudantesAntes
   const lado = salida < tareas[0]!.sitio[0] ? -1 : 1
@@ -145,10 +146,10 @@ export function cuadrilla(s: Estado, ahoraMs: number, reglas: string[], tareas: 
     const [desde, hasta] = sale ? [q.sitio, fuera] : [fuera, q.sitio]
     const [cx, cy] = q.cabeza ?? [0, 0]
     const [suelo, medio, alto] = [mueve([0, 0]), mueve([+(cx * 0.4).toFixed(1), +(cy * 1.05).toFixed(1)]), mueve([cx, cy])]
-    const carga = q.carga
+    const carga = q.carga && (cx || cy)
       ? `<g ${una('q', sale ? `0%,${en(a)}${suelo}${en(a + 0.25)}${medio}${en(a + 0.5)},100%${alto}` : `0%,${en(cambia - 0.5)}${alto}${en(cambia - 0.25)}${medio}${en(cambia)},100%${suelo}`)}${sale ? ` style="transform:translate(${cx}px,${cy}px)"` : ''}>${q.carga}</g>`
-      : ''
+      : q.carga ?? ''
     const camina = brinca(`<use class="kw1" href="#k1"/><use class="kw2" href="#k2" opacity="0"/><use href="#kb"/><use href="#ko" x="${sale ? lado : -lado}"/>${q.mano && gira(`<use href="#yt${i}"/>`)}${carga}`)
     return `<g ${una('p', `0%,${en(a)}${mueve(desde)}${en(a + dura(i))},100%${mueve(hasta)}`)} style="transform:translate(${hasta[0]}px,${hasta[1]}px)">${escala(u, `${sombra()}<g ${una('w', ve(sale ? 0 : 1))}${sale ? '' : ' opacity="0"'}>${camina}</g><g ${una('o', ve(sale ? 1 : 0))}${sale ? ' opacity="0"' : ''}>${obra}</g>`)}</g>`
-  }).join('')
+  })
 }
