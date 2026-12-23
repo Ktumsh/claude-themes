@@ -1,7 +1,7 @@
 import { CHISPAS_K, CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, CSS_TROPIEZO, DEFS_FIESTA, DEFS_SUENO, enFase, escala, faseAlParar, figura, GLOBO, paseo, recorrido, retrasoTarea, sombra, sprite, zetas } from './clawd.ts'
 import { AMBAR, azar, discoLunar, ease, enCurso, enTarea, esquina, etiquetas, eventoVigente, luzEspera, mezcla, muestreada, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, tiempoDe, TRANS_MS, transcurrido, unidad, unionItems, type Estado } from './comun.ts'
 
-const { r, n } = azar(97)
+const { r, n } = azar(606252735)
 
 type P = [number, number]
 type G = (x: number) => number
@@ -37,7 +37,7 @@ const terreno = (base: number, ondas: [number, number, number][], dunas: Duna[],
 
 const XS_CER = [60, 305, 1105, 1525]
 const gf = terreno(624, [[3, 97, 1], [1.5, 37, 4]], [[260, 230, 9], [760, 280, 11], [1240, 240, 8]])
-const gm = terreno(690, [[3.5, 113, 2], [1.8, 43, 0]], [[150, 210, 12], [560, 270, 15], [990, 250, 12], [1360, 230, 17]], [230, 700, 1030, 1440])
+const gm = terreno(690, [[3.5, 113, 2], [1.8, 43, 0]], [[150, 210, 12], [560, 270, 15], [990, 250, 12], [1360, 230, 17]], [226, 414, 704, 1026, 1446])
 const gy = terreno(746, [[2.5, 89, 3], [1.6, 35, 1]], [[160, 290, 26], [440, 230, 13], [740, 330, 19], [1010, 190, 15], [1450, 210, 30]], XS_CER)
 const gd = terreno(912, [[3, 120, 0.5], [2, 47, 2]], [[300, 420, 72], [1500, 300, 60]])
 
@@ -91,133 +91,111 @@ function compactar(d: string) {
   return out
 }
 
-type Rama = { s: number; r0: P; c: P; t: P; len: number; grumos: [number, number, number][] }
-type Piso = { sil: string; ramas: Rama[] }
-type Item = { x: number; H: number; W: number }
-
 const bez = (a: P, c: P, b: P, u: number): P => [(1 - u) ** 2 * a[0] + 2 * (1 - u) * u * c[0] + u * u * b[0], (1 - u) ** 2 * a[1] + 2 * (1 - u) * u * c[1] + u * u * b[1]]
-const suaveAbierto = (pts: P[]) => {
-  const m = (a: P, c: P): P => [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2]
-  let d = ''
-  for (let i = 0; i < pts.length - 1; i++) d += `Q${xy(pts[i]!)} ${xy(m(pts[i]!, pts[i + 1]!))}`
-  return d + `L${xy(pts[pts.length - 1]!)}`
+const curva = (pts: P[]) => pts.map((p, i) => (i < pts.length - 1 ? `Q${xy(p)} ${xy([(p[0] + pts[i + 1]![0]) / 2, (p[1] + pts[i + 1]![1]) / 2])}` : `L${xy(p)}`)).join('')
+
+// lado: -1 y 1 para las ramas de perfil, 0 para las que miran al frente.
+type Rama = { a: P; c: P; b: P; cuelga: number; lomas: number[]; lado: number; suerte: number }
+type Item = { x: number; H: number; W: number }
+const ALTO_PICEA = 480
+
+function fleco({ a, c, b, cuelga, lado }: Rama, r: () => number) {
+  const N = Math.max(3, R(Math.hypot(b[0] - a[0], b[1] - a[1]) / 7.5))
+  const perfil = (u: number) => (lado ? 0.3 + 0.7 * Math.sin(Math.PI * (u * 0.92 + 0.02) ** 0.85) : 0.35 + 0.65 * Math.sin(Math.PI * (0.08 + 0.84 * u)))
+  const abre = (u: number) => (lado ? lado * 0.4 : (u - 0.5) * 0.9)
+  let d = `M${xy(a)}Q${xy(c)} ${xy(b)}${lado ? `L${xy([b[0] + lado * cuelga * 0.16, b[1] + cuelga * 0.3])}` : ''}`
+  for (let i = N; i > 0; i--) {
+    const u = (i - 0.5 + (r() - 0.5) * 0.5) / N
+    const l = cuelga * perfil(u) * (0.6 + r() * 0.7)
+    const p = bez(a, c, b, u)
+    d += `L${xy([p[0] + abre(u) * l, p[1] + l])}`
+    if (i === 1) break
+    const q = bez(a, c, b, (i - 1) / N)
+    const h = cuelga * perfil((i - 1) / N) * (0.1 + r() * 0.32)
+    d += `L${xy([q[0] + abre(u) * h * 0.6, q[1] + h])}`
+  }
+  return d + 'Z'
 }
 
-// Abeto nevado: pisos asimétricos de ramas arqueadas que cuelgan sobre el piso de abajo, punta desnuda.
-function arbol(it: Item, base: number, nb: number, festones: number, nucleo = 0.3) {
-  const { x: xb, H, W } = it
-  const top = base - H
-  const inc = n(-0.025, 0.025)
-  const xc = (y: number) => xb + inc * (base - y)
-  const fondo = base - H * 0.07
-  const ancho = (y: number) => (W / 2) * clamp((y - top) / (fondo - top)) ** 1.02
-  const pesos = Array.from({ length: nb }, () => n(0.75, 1.25))
-  const suma = pesos.reduce((a, b) => a + b, 0)
-  const ys: number[] = []
-  let acc = 0
-  for (const p of pesos) {
-    ys.push(top + H * 0.035 + (fondo - top - H * 0.035) * (acc / suma) ** 1.4)
-    acc += p
-  }
-  const tw = Math.max(1.4, W * 0.03)
-  const lados: Record<number, P[]> = { [-1]: [], [1]: [] }
-  const pisos: Piso[] = ys.map((y0, k) => {
-    const sep = k + 1 < nb ? ys[k + 1]! - y0 : (fondo - y0) * 0.9 + 6
-    const f = k / (nb - 1)
-    let sil = ''
-    const ramas: Rama[] = []
+function picea(semilla: number, W: number) {
+  const { r } = azar(semilla)
+  const al = (a: number) => (r() * 2 - 1) * a
+  const H = ALTO_PICEA
+  const ramas: Rama[] = []
+  const rama = (a: P, c: P, b: P, cuelga: number, lado: number) => ramas.push({ a, c, b, cuelga: cuelga * (0.85 + r() * 0.32), lomas: Array.from({ length: cuelga < 10 ? 4 : cuelga < 26 ? 5 : 6 }, () => r()), lado, suerte: r() })
+  const borde: Record<number, P[]> = { [-1]: [], [1]: [] }
+  for (let y = H * 0.035, k = 0; y < H * 0.95; k++) {
+    const t = y / H
+    const w = (W / 2) * (0.05 + 0.95 * t ** 0.92)
+    const paso = clamp(w * 0.5, H * 0.036, H * 0.08) * (0.75 + r() * 0.5)
     for (const s of [-1, 1]) {
-      const y = y0 + al(sep * 0.2)
-      const len = Math.max(4, k > 2 ? sep * 0.62 : 0, ancho(y + sep * 0.6) * n(0.84, 1.1))
-      const caida = Math.tan(((n(6, 16) + f * n(16, 28)) * Math.PI) / 180)
-      const x0 = xc(y)
-      const r0: P = [x0, y]
-      const t: P = [x0 + s * len, y + len * caida]
-      const c: P = [x0 + s * len * n(0.4, 0.55), y + len * caida * 0.3 - len * n(0.06, 0.13)]
-      const hondo = Math.max(3, Math.min(len * 1.3, sep * n(1.5, 1.85)))
-      let borde = `L${xy([t[0] + s * len * 0.02, t[1] + hondo * 0.05])}`
-      const marcas = Array.from({ length: festones }, (_, j) => 1 - (j + n(0.2, 0.8)) / (festones + 0.3))
-      for (const u of marcas) {
-        const p = bez(r0, c, t, u)
-        const prof = hondo * (0.2 + 0.8 * (1 - u) ** 1.1)
-        const q = bez(r0, c, t, u + 0.45 / (festones + 0.3))
-        borde += `Q${xy([q[0], q[1] + prof * n(0.95, 1.15)])} ${xy([p[0], p[1] + prof * n(0.6, 0.75)])}` + (r() < 0.45 ? `L${xy([p[0] + s * 1.5, p[1] + prof * 0.85])}L${xy([p[0] - s * 1.5, p[1] + prof * 0.55])}` : '')
-      }
-      sil += `M${xy([x0, y - 1.5])}Q${xy(c)} ${xy(t)}${borde}L${xy([x0, y + hondo])}Z`
-      lados[s]!.push([x0 + s * len * n(0.42, 0.52), y + len * caida * 0.45 + hondo * 0.5])
-      const ng = 2 + Math.floor(r() * 3)
-      ramas.push({ s, r0, c, t, len, grumos: Array.from({ length: ng }, () => [n(0.12, 0.85), n(0.12, 0.3), n(0.55, 1.25)] as [number, number, number]) })
+      const L = w * (r() < 0.14 ? 0.62 : 0.82 + r() * 0.36)
+      const y0 = y + al(paso * 0.3)
+      const cae = L * (0.32 + 0.2 * t + al(0.1))
+      rama([s * L * 0.06, y0], [s * L * (0.5 + al(0.08)), y0 + cae * 0.12 - L * 0.07], [s * L, y0 + cae], clamp(L * 0.48, 4, H * 0.095), s)
+      borde[s]!.push([s * L * 0.22, y0 + paso * 0.2], [s * L * (0.36 + r() * 0.16), y0 + cae * 0.4 + paso * (0.5 + r() * 0.4)])
     }
-    return { sil: compactar(sil), ramas }
-  })
-  // Masa interior de follaje que llena el hueco entre pisos: la copa se lee densa y sin cielo entre ramas.
-  const pie = (s: number): P => [xc(fondo) + s * ancho(fondo) * Math.max(nucleo, 0.4), fondo + H * 0.02]
-  const ralo = (ps: P[]) => ps.filter((_, i) => i % 2 === 1 || i === ps.length - 1)
-  const masa: P[] = [[xc(top), top + H * 0.03], ...ralo(lados[-1]!), pie(-1), pie(1), ...ralo(lados[1]!).reverse()]
-  let copa = `M${xy(masa[0]!)}`
-  for (let i = 1; i <= masa.length; i++) {
-    const a = masa[i - 1]!, b = masa[i % masa.length]!
-    const ab: P = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
-    const fuera = -Math.sign(ab[0] - xc(ab[1])) * Math.min(8, Math.hypot(b[0] - a[0], b[1] - a[1]) * 0.1)
-    copa += `Q${xy([ab[0] + fuera, ab[1]])} ${xy(b)}`
+    const frentes = (w < H * 0.05 ? 0 : w < H * 0.1 ? 1 : 2) + (k % 2)
+    for (let j = 0; j < frentes; j++) {
+      const x = frentes === 1 ? al(w * 0.3) : ((j + 0.5) / frentes - 0.5) * w * 1.25 + al(w * 0.12)
+      const m = (w / (frentes + 0.6)) * (0.78 + r() * 0.42)
+      const y0 = y + paso * (0.35 + r() * 0.5) + (w - Math.abs(x)) * 0.12
+      const giro = (x / w) * 0.5
+      rama([x - m, y0 + m * (0.42 - giro + al(0.1))], [x + al(m * 0.3), y0 - m * 0.42], [x + m, y0 + m * (0.42 + giro + al(0.1))], clamp(m * 0.95, 4, H * 0.095), 0)
+    }
+    y += paso
   }
-  const tronco = compactar(`M${R(xc(top) - 0.4)} ${R(top + H * 0.012)}L${R(xc(base) - tw)} ${R(base)}L${R(xc(base) + tw)} ${R(base)}L${R(xc(top) + 0.4)} ${R(top + H * 0.012)}Z` + copa + 'Z')
-  return { tronco, pisos }
+  const nucleo = `M0 5L${linea(borde[1]!)}L${linea([[W * 0.045, H * 0.96], [W * 0.045, H + 12], [-W * 0.045, H + 12], [-W * 0.045, H * 0.96]])}L${linea(borde[-1]!.reverse())}Z`
+  return { nucleo: compactar(nucleo), hojas: compactar(`M-1 25L0 0L1 25Z${ramas.map(q => fleco(q, r)).join('')}`), ramas }
 }
 
-// Nieve sobre la rama: grumos que siguen el arco, más gruesa en los dos tercios internos, labio redondo en la punta y bordes que cuelgan.
-function nieveRama(b: Rama, v: number, k: number, puntos: number) {
-  const T = (1.2 + b.len * k) * v
-  const bulto = (u: number) => b.grumos.reduce((a, [cu, w, h]) => a + h * Math.exp(-(((u - cu) / w) ** 2)), 0)
-  const arriba: P[] = Array.from({ length: puntos }, (_, i) => {
-    const u = (i / (puntos - 1)) * 0.97
-    const p = bez(b.r0, b.c, b.t, u)
-    return [p[0], p[1] - T * (0.35 + 0.65 * Math.min(1.3, bulto(u))) * (1 - 0.55 * u ** 3)]
-  })
-  arriba.push([b.t[0] + b.s * T * 0.32, b.t[1] - T * 0.05], [b.t[0] + b.s * T * 0.12, b.t[1] + T * 0.32])
-  const abajo: P[] = [0.78, 0.45, 0.12].map(u => {
-    const p = bez(b.r0, b.c, b.t, u)
-    return [p[0], p[1] + 1 + T * 0.32 * Math.min(1, bulto(u)) * (u > 0.2 ? 1 : 0.3)]
-  })
-  const ini = bez(b.r0, b.c, b.t, 0)
-  return `M${xy([ini[0], ini[1] + 1])}${suaveAbierto([...arriba, ...abajo, [ini[0], ini[1] + 1]])}Z`
+// Nieve apoyada en cada rama: lomas que v engorda y extiende; el follaje tapa el borde de abajo.
+function nieve(ramas: Rama[], v: number) {
+  let manto = ''
+  let luz = ''
+  for (const { a, c, b, cuelga, lomas, lado, suerte } of ramas) {
+    if (suerte > 0.45 + v * 0.8) continue
+    const T = Math.min(cuelga, ALTO_PICEA * 0.06) * (0.14 + 0.6 * v)
+    const u0 = (lado ? 0.22 : 0.16) * (1 - 0.7 * v) + 0.03
+    const u1 = lado ? 0.86 + 0.12 * v : 1 - u0
+    const eje = lomas.map((_, i) => bez(a, c, b, u0 + ((u1 - u0) * i) / (lomas.length - 1)))
+    const alto = lomas.map((l, i) => T * Math.sin(Math.PI * (0.16 + (0.79 * i) / (lomas.length - 1))) * (0.3 + 0.95 * l))
+    const cima = eje.map(([x, y], i): P => [x, y - alto[i]!])
+    const [ini, fin] = [eje[0]!, eje[eje.length - 1]!]
+    manto += `M${xy([ini[0], ini[1] + 1])}${curva(cima)}Q${xy([fin[0], fin[1] - 1])} ${xy([fin[0] - lado, fin[1] + 2])}L${xy([eje[eje.length >> 1]![0], eje[eje.length >> 1]![1] + 3])}Z`
+    if (cuelga < 9 || lado < 0) continue
+    const k = lomas.length - 3
+    const lomo = cima.slice(k, k + 3)
+    luz += `M${xy(lomo[0]!)}${curva(lomo.slice(1))}Q${xy([lomo[1]![0], lomo[1]![1] + alto[k + 1]! * (0.45 + 0.4 * lomas[0]!)])} ${xy(lomo[0]!)}Z`
+  }
+  return [compactar(manto), compactar(luz)]
 }
 const nivel = (c: number) => Math.max(0.14, Math.round(c * 4) / 4)
 
-const azarItems = (xs: number[], h: [number, number], w: [number, number]): Item[] =>
-  xs.map(x => {
-    const H = n(h[0], h[1])
-    return { x, H, W: H * n(w[0], w[1]) }
-  })
-const bosque = (items: Item[], g: G, hundir: number, alto: number, festones: number, nucleo: number) =>
-  items.map(it => arbol(it, g(it.x) + hundir, Math.max(6, Math.min(13, Math.round(it.H / alto))), festones, nucleo))
-type Bosque = ReturnType<typeof bosque>
+const PICEAS = [picea(11, 205), picea(23, 200), picea(37, 186)]
+const DEFS_PICEAS = PICEAS.map((p, i) => `<path id="pn${i}" d="${p.nucleo}"/><path id="ph${i}" d="${p.hojas}"/>`).join('')
+const defsNieve = (v: number, id: string) => PICEAS.map((p, i) => nieve(p.ramas, v).map((d, j) => `<path id="${id}${'ml'[j]}${i}" d="${d}"/>`).join('')).join('')
 
-const ITEMS_LEJ = azarItems([130, 215, 420, 500, 660, 780, 940, 1190, 1330], [150, 235], [0.36, 0.42])
-const LEJ = bosque(ITEMS_LEJ, gf, 14, 42, 1, 0.62)
-const ITEMS_MED = azarItems([70, 230, 410, 700, 930, 1030, 1440], [280, 420], [0.4, 0.46])
-const MED = bosque(ITEMS_MED, gm, 20, 44, 2, 0.42)
-const ITEMS_CER: Item[] = [
-  { x: 60, H: 790, W: 300 },
-  { x: 305, H: 570, W: 222 },
-  { x: 1105, H: 380, W: 148 },
-  { x: 1525, H: 800, W: 292 },
-]
-const CER = ITEMS_CER.map(it => arbol(it, gy(it.x) + 24, Math.max(9, Math.min(12, Math.round(it.H / 62))), 4, 0.36))
-const RAMA_ALUD = CER[1]!.pisos[5]!.ramas.find(b => b.s > 0)!
-const PUNTA_ALUD: P = [RAMA_ALUD.t[0] - 5, RAMA_ALUD.t[1] - 5]
-const PINO_FOGATA = CER[2]!.tronco + CER[2]!.pisos.map(p => p.sil).join('')
-
-// Árboles de atrás hacia adelante. Los cercanos van piso por piso, de abajo hacia arriba, para que el follaje que cuelga tape la nieve del piso inferior.
-const nieveDe = (ramas: Rama[], s: number, v: number, k: number, puntos: number) => compactar(ramas.filter(r => r.s === s).map(r => nieveRama(r, v, k, puntos)).join(''))
-const dibujarBosque = (b: Bosque, v: number, k: number, puntos: number, [oscuro, follaje]: [string, string], luz: [string, string] | null, porPiso: boolean, extra = '') =>
-  b.map(a => {
-    const pisos = [...a.pisos].reverse()
-    const nieve = (ramas: Rama[]) => (luz ? `<path${extra} d="${nieveDe(ramas, -1, v, k, puntos)}" fill="${luz[0]}"/><path${extra} d="${nieveDe(ramas, 1, v, k, puntos)}" fill="${luz[1]}"/>` : '')
-    return porPiso
-      ? `<path d="${a.tronco}" fill="${oscuro}"/>` + pisos.map(p => `<path d="${p.sil}" fill="${follaje}"/>${nieve(p.ramas)}`).join('')
-      : `<path d="${a.tronco}" fill="${oscuro}"/><path d="${pisos.map(p => p.sil).join('')}" fill="${follaje}"/>${nieve(pisos.flatMap(p => p.ramas))}`
-  }).join('')
+// La luna está a la derecha del claro: los árboles que quedan al otro lado se reflejan para recibirla por la izquierda.
+type Arbol = [x: number, H: number, modelo: number]
+const plantar = ([x, H, m]: Arbol, g: G, hundir: number) => {
+  const e = H / ALTO_PICEA
+  return { x, m, e, y: g(x) + hundir - H, voltea: x > MX ? -1 : 1, W: e * 200, H }
+}
+type Plantado = ReturnType<typeof plantar>
+const puesto = (a: Plantado) => `transform="matrix(${+(a.e * a.voltea).toFixed(3)} 0 0 ${+a.e.toFixed(3)} ${a.x} ${R(a.y)})"`
+const LEJ = ([[118, 190, 1], [168, 150, 2], [498, 205, 0], [548, 160, 1], [640, 178, 2], [842, 165, 0], [936, 215, 1], [1186, 170, 2], [1232, 215, 0], [1322, 180, 1]] as Arbol[]).map(a => plantar(a, gf, 14))
+const MED = ([[176, 300, 2], [226, 415, 1], [414, 345, 0], [462, 262, 2], [704, 300, 1], [964, 285, 0], [1026, 395, 2], [1398, 300, 1], [1446, 410, 0]] as Arbol[]).map(a => plantar(a, gm, 24))
+const CER = ([[60, 800, 0], [305, 585, 1], [1105, 395, 2], [1525, 815, 1]] as Arbol[]).map(a => plantar(a, gy, 34))
+const enEscena = (a: Plantado, p: P): P => [a.x + a.voltea * a.e * p[0], a.y + a.e * p[1]]
+const RAMA_ALUD = PICEAS[1]!.ramas.filter(q => q.lado > 0 && q.b[1] > 210)[0]!
+const PUNTA_ALUD: P = enEscena(CER[1]!, [RAMA_ALUD.b[0] - 4, RAMA_ALUD.b[1] - 4])
+const PINO_FOGATA = ['pn', 'ph'].map(k => `<use href="#${k}${CER[2]!.m}" ${puesto(CER[2]!)}/>`).join('')
+type Tonos = { nucleo: string; hojas: string; nieve: string; luz: string }
+const TONOS_MED: Tonos = { nucleo: '#101b29', hojas: 'url(#folM)', nieve: 'url(#nieM)', luz: '#b9c7e4' }
+const TONOS_CER: Tonos = { nucleo: '#0a131a', hojas: 'url(#folC)', nieve: 'url(#nieC)', luz: '#f1f5ff' }
+const dibujarBosque = (b: Plantado[], t: Tonos, id: string) =>
+  b.map(a => `<g ${puesto(a)}><use href="#pn${a.m}" fill="${t.nucleo}"/><use href="#${id}m${a.m}" fill="${t.nieve}"/><use href="#${id}l${a.m}" fill="${t.luz}"/><use href="#ph${a.m}" fill="${t.hojas}"/></g>`).join('')
 
 // Cara de sotavento en sombra, más honda donde la pendiente es mayor.
 function relieve(g: G, prof: number) {
@@ -242,13 +220,13 @@ function relieve(g: G, prof: number) {
 }
 const RELIEVES = [gy, gd].map((g, i) => relieve(g, [46, 62][i]!))
 
-const sombraArbol = (x: number, g: G, H: number, W: number) => {
+const sombraArbol = ({ x, H, W, voltea }: Plantado, g: G) => {
   const L = H * 0.62
   const top: P[] = []
   const bot: P[] = []
   for (let i = 0; i <= 7; i++) {
     const u = i / 7
-    const xi = x + W * 0.05 - u * (L + W * 0.05)
+    const xi = x + voltea * (W * 0.05 - u * (L + W * 0.05))
     const y0 = g(xi) + 3 + u * L * 0.2
     const copa = u < 0.24 ? 0.08 + 0.92 * (u / 0.24) ** 2 : ((1 - u) / 0.76) ** 0.85 * (0.74 + 0.26 * Math.abs(Math.sin(u * 9 + x)))
     top.push([xi, y0 - W * 0.04 * copa])
@@ -256,8 +234,8 @@ const sombraArbol = (x: number, g: G, H: number, W: number) => {
   }
   return compactar(`M${linea(top)}L${linea(bot.reverse())}Z`)
 }
-const SOMBRAS_MED = `<path d="${ITEMS_MED.map(it => sombraArbol(it.x, gm, it.H, it.W)).join('')}"/>`
-const SOMBRAS_CER = ITEMS_CER.map(it => `<path d="${sombraArbol(it.x, gy, it.H, it.W)}"/>`).join('')
+const SOMBRAS_MED = `<path d="${MED.map(it => sombraArbol(it, gm)).join('')}"/>`
+const SOMBRAS_CER = CER.map(it => `<path d="${sombraArbol(it, gy)}"/>`).join('')
 
 const suavizar = (pts: P[]) => {
   const m = (a: P, b: P): P => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
@@ -835,18 +813,13 @@ export function nevada(s: Estado, ahoraMs: number): string {
   const sube_ = cambiaNieve && v > vA
   // Durante el cambio el árbol queda con el nivel más bajo y el otro nivel se funde encima en un solo grupo.
   if (cambiaNieve) reglas.push(pasoC('xp', sube_ ? 'opacity:0' : 'opacity:1'))
-  const encima = (b: Bosque, k: number, luz: [string, string]) => {
-    const ramas = b.flatMap(a => a.pisos.flatMap(p => p.ramas))
-    return cambiaNieve ? `<g class="xp" opacity="${sube_ ? 1 : 0}">${[-1, 1].map((s_, i) => `<path d="${nieveDe(ramas, s_, sube_ ? v : vA, k, 2)}" fill="${luz[i]}"/>`).join('')}</g>` : ''
-  }
-  const arboles = (b: Bosque, k: number, puntos: number, oscuro: [string, string], luz: [string, string], porPiso: boolean) => dibujarBosque(b, Math.min(v, vA), k, puntos, oscuro, luz, porPiso) + encima(b, k, luz)
-  const pinosLej = envoltura(0, dibujarBosque(LEJ, v, 0, 0, ['#22344c', '#25374f'], null, false))
-  const opNieve = (x: number) => 0.15 + 0.85 * x
-  if (mueveC) reglas.push(muestraC('np', p => `opacity:${+opNieve(mezcla(cA, c, p)).toFixed(3)}`, 8))
-  const pinosMed = envoltura(1, dibujarBosque(MED, 0, 0, 0, ['#14212d', 'url(#folM)'], null, false) + `<g class="np" opacity="${+opNieve(c).toFixed(3)}">${[-1, 1].map((s_, i) => `<path d="${nieveDe(MED.flatMap(a => a.pisos.flatMap(p => p.ramas)), s_, 0.75, 0.17, 3)}" fill="url(#capaM${i ? 'D' : 'I'})"/>`).join('')}</g>`)
+  const bosque = (b: Plantado[], t: Tonos) => dibujarBosque(b, t, 'a') + (cambiaNieve ? `<g class="xp" opacity="${sube_ ? 1 : 0}">${dibujarBosque(b, t, 'b')}</g>` : '')
+  const defsPiceas = DEFS_PICEAS + defsNieve(Math.min(v, vA), 'a') + (cambiaNieve ? defsNieve(Math.max(v, vA), 'b') : '')
+  const pinosLej = envoltura(0, `<g fill="#24354e">${LEJ.map(a => `<g ${puesto(a)}><use href="#pn${a.m}"/><use href="#ph${a.m}"/></g>`).join('')}</g>`)
+  const pinosMed = envoltura(1, bosque(MED, TONOS_MED))
   if (mueveL) reglas.push(pasoL('xgb', `opacity:${+go(EA).toFixed(4)}`))
   const calidoPino = `<g clip-path="url(#cpCer)"><circle class="xgb" cx="${FX}" cy="${FY - 70}" r="230" fill="url(#calido)" opacity="${+go(E).toFixed(4)}"/></g>`
-  const pinosCer = envoltura(2, arboles(CER, 0.17, 4, ['#0c151c', 'url(#folC)'], ['url(#capaI)', 'url(#capa)'], true) + calidoPino)
+  const pinosCer = envoltura(2, bosque(CER, TONOS_CER) + calidoPino)
 
   const extras = s.trabajando || hayTrabajo
   if (hayTrabajo) reglas.push(pasoT('xe', `opacity:${+w0.toFixed(3)}`), pasoT('xk', `transform:skewX(${+(w0 * ANG_VIENTO).toFixed(3)}deg)`))
@@ -1010,9 +983,8 @@ ${nieveT ? nieveT.html : `<path d="${nieveTecho(c)}" fill="url(#nieveT)"/>`}
 <linearGradient id="su3" x1="0" y1="830" x2="0" y2="1000" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#90a6cf"/><stop offset=".4" stop-color="#6178a6"/><stop offset="1" stop-color="#2e3f66"/></linearGradient>
 <linearGradient id="rs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a3b68" stop-opacity=".34"/><stop offset=".45" stop-color="#2a3b68" stop-opacity=".2"/><stop offset="1" stop-color="#2a3b68" stop-opacity="0"/></linearGradient>
 <linearGradient id="st" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#1e2d55" stop-opacity=".5"/><stop offset=".6" stop-color="#1e2d55" stop-opacity=".28"/><stop offset="1" stop-color="#1e2d55" stop-opacity="0"/></linearGradient>
-<linearGradient id="capa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f1f5ff"/><stop offset=".6" stop-color="#d5e0f4"/><stop offset="1" stop-color="#a9bbdf"/></linearGradient><linearGradient id="capaI" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c3d0ea"/><stop offset=".6" stop-color="#a2b3d8"/><stop offset="1" stop-color="#7486b4"/></linearGradient>
-<linearGradient id="folC" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#070c11"/><stop offset="1" stop-color="#16232e"/></linearGradient><linearGradient id="folM" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0e1a25"/><stop offset="1" stop-color="#1d2e3d"/></linearGradient>
-<linearGradient id="capaMD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c6d2ea"/><stop offset="1" stop-color="#8fa2c9"/></linearGradient><linearGradient id="capaMI" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9eafd1"/><stop offset="1" stop-color="#6b7eab"/></linearGradient>
+<linearGradient id="capa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f1f5ff"/><stop offset=".6" stop-color="#d5e0f4"/><stop offset="1" stop-color="#a9bbdf"/></linearGradient><linearGradient id="nieC"><stop offset="0" stop-color="#7f93c2"/><stop offset=".55" stop-color="#b4c3e4"/><stop offset="1" stop-color="#e6edfd"/></linearGradient><linearGradient id="nieM"><stop offset="0" stop-color="#6478a6"/><stop offset="1" stop-color="#a9b9da"/></linearGradient>
+<linearGradient id="folC"><stop offset="0" stop-color="#0d1820"/><stop offset="1" stop-color="#20343f"/></linearGradient><linearGradient id="folM"><stop offset="0" stop-color="#16263a"/><stop offset="1" stop-color="#263c50"/></linearGradient>
 <linearGradient id="vs" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#e6eeff" stop-opacity=".6"/><stop offset="1" stop-color="#e6eeff" stop-opacity="0"/></linearGradient>
 <linearGradient id="rf" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#eef3ff" stop-opacity="0"/><stop offset=".5" stop-color="#eef3ff" stop-opacity=".4"/><stop offset="1" stop-color="#eef3ff" stop-opacity="0"/></linearGradient>
 <filter id="bv" filterUnits="userSpaceOnUse" x="0" y="250" width="1600" height="300"><feGaussianBlur stdDeviation="3"/></filter>
@@ -1042,7 +1014,7 @@ ${nieveT ? nieveT.html : `<path d="${nieveTecho(c)}" fill="url(#nieveT)"/>`}
 <linearGradient id="hielo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e2ecfc" stop-opacity=".95"/><stop offset="1" stop-color="#a7bde2" stop-opacity=".55"/></linearGradient>
 <linearGradient id="nieveT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f2f6ff"/><stop offset="1" stop-color="#b8c8e6"/></linearGradient>
 <path id="sierra" d="${compactar(`M${linea(SIERRA)}L1640 660L-40 660Z`)}"/><clipPath id="cpSierra"><use href="#sierra"/></clipPath><path id="g2" d="${SUELOS[2]}"/>
-<clipPath id="cpCer"><path d="${PINO_FOGATA}"/></clipPath><clipPath id="cpG2"><use href="#g2"/></clipPath>
+${defsPiceas}<clipPath id="cpCer">${PINO_FOGATA}</clipPath><clipPath id="cpG2"><use href="#g2"/></clipPath>
 </defs><style>
 .e{fill:#fff;animation-name:tw;animation-timing-function:ease-in-out;animation-iteration-count:infinite}@keyframes tw{0%,100%{opacity:.15}50%{opacity:.9}}
 .co{animation-name:co;animation-timing-function:linear;animation-iteration-count:infinite}@keyframes co{0%{opacity:0;transform:translate(0,0)}6%{opacity:1}94%{opacity:1}100%{opacity:0;transform:translate(var(--dx),${CICLO}px)}}
