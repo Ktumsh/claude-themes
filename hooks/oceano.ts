@@ -1,5 +1,5 @@
 import { CHISPAS_K, CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, DEFS_FIESTA, DEFS_SUENO, escala, faseAlParar, paseo, recorrido, retrasoTarea, sprite, zetas } from './clawd.ts'
-import { AMBAR, azar, enCurso, enTarea, esquina, etiquetas, eventoVigente, fundidoFijo, luzEspera, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, transcurrido, unidad, unionItems, type Estado, type Compas, unCompas } from './comun.ts'
+import { AMBAR, azar, compacto, defsLuna, discoLunar, enCurso, enTarea, esquina, etiquetas, eventoVigente, fundidoFijo, luzEspera, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, transcurrido, unidad, unionItems, type Estado, type Compas, unCompas } from './comun.ts'
 
 const { r, n } = azar(23)
 
@@ -99,7 +99,7 @@ const ROCA_P = quebrar(
   [[990, 1010], [1046, 952], [1090, 902], [1110, 846], [1126, 786], [1140, 724], [1152, 666], [1166, 610], [1178, 556], [1192, 504], [1206, 462], [1224, 430], [1246, 408], [1270, 396], [1290, 390], [1360, 388], [1430, 390], [1462, 380], [1504, 370], [1556, 360], [1614, 352], [1680, 348]],
   0.045,
 ).map((p): P => (Math.abs(p[0] - 1360) < 76 && p[1] < 410 ? [p[0], FY] : p))
-const ROCA = `M${linea(ROCA_P)}L1680 1010Z`
+const ROCA = compacto(`M${linea(ROCA_P)}L1680 1010Z`)
 const bordeRoca = (y: number) => {
   for (let i = 1; i < ROCA_P.length; i++) {
     const [a, b] = [ROCA_P[i - 1]!, ROCA_P[i]!]
@@ -536,7 +536,7 @@ export function oceano(s: Estado, ahoraMs: number): string {
   const conCrece = (x: number, html: string) => (crece ? `<g class="xg" style="transform-origin:${x}px ${f1(fondo(x) + 8)}px">${html}</g>` : html)
   const algas = ALGAS.map(a => {
     const { cuerpo, luz } = huiro(a, hA)
-    return conCrece(a.x, `<g class="al" style="transform-origin:${a.x}px ${f1(fondo(a.x) + 8)}px;${fase(a.dur * 2, 1, a.d, 2)}"><path d="${cuerpo}" fill="url(#huiro)"/><path d="${luz}" fill="#5f8a52" fill-opacity=".38"/></g>`)
+    return conCrece(a.x, `<g class="al" style="transform-origin:${a.x}px ${f1(fondo(a.x) + 8)}px;${fase(a.dur * 2, 1, a.d, 2)}"><path d="${compacto(cuerpo)}" fill="url(#huiro)"/><path d="${compacto(luz)}" fill="#5f8a52" fill-opacity=".38"/></g>`)
   }).join('')
   const pastos = PASTOS.map(p => {
     const b = fondo(p.x) + 6
@@ -554,7 +554,7 @@ export function oceano(s: Estado, ahoraMs: number): string {
   // Animar d:path() repinta la escena en cada cuadro: la ola pasa por formas fijas en fundido cruzado.
   const N_OLA = 4
   if (hayTrabajo) reglas.push(fundidoFijo('xola', N_OLA, transcurrido(s.trabajoMs, ahoraMs)))
-  const olaK = (k: number, fondoOla?: number) => ola(amp(w0 + ((w1 - w0) * k) / N_OLA), fondoOla)
+  const olaK = (k: number, fondoOla?: number) => compacto(ola(amp(w0 + ((w1 - w0) * k) / N_OLA), fondoOla))
   const pasosOla = Array.from({ length: N_OLA + 1 }, (_, k) => k)
   const defsOla = hayTrabajo ? pasosOla.map(k => `<path id="olr${k}" d="${olaK(k)}"/>`).join('') : ''
   const olaFija = (fondoOla: number | undefined, attrs: string) =>
@@ -653,7 +653,7 @@ export function oceano(s: Estado, ahoraMs: number): string {
 <radialGradient id="farol"><stop offset="0" stop-color="#ffd07a" stop-opacity=".8"/><stop offset=".3" stop-color="#ffc060" stop-opacity=".22"/><stop offset="1" stop-color="#ffc060" stop-opacity="0"/></radialGradient>
 <radialGradient id="ventana"><stop offset="0" stop-color="#ffc870" stop-opacity=".5"/><stop offset="1" stop-color="#ffc870" stop-opacity="0"/></radialGradient>
 <radialGradient id="lunaHalo"><stop offset="0" stop-color="#e8eefc" stop-opacity=".32"/><stop offset=".35" stop-color="#b8c8ec" stop-opacity=".1"/><stop offset="1" stop-color="#b8c8ec" stop-opacity="0"/></radialGradient>
-<radialGradient id="lunag" cx=".42" cy=".4" r=".62"><stop offset="0" stop-color="#fbf6e8"/><stop offset=".75" stop-color="#ece3cc"/><stop offset="1" stop-color="#cfc4a6"/></radialGradient>
+${defsLuna('#f3ecd9', '#dfd6bd')}
 <linearGradient id="laton" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0d38c"/><stop offset=".5" stop-color="#b98a35"/><stop offset="1" stop-color="#6e4c17"/></linearGradient>
 <filter id="difuso" filterUnits="userSpaceOnUse" x="-100" y="-20" width="1800" height="760"><feGaussianBlur stdDeviation="9"/></filter>
 <filter id="haz" filterUnits="userSpaceOnUse" x="${FX - 1200}" y="${LYR - 140}" width="1260" height="320"><feGaussianBlur stdDeviation="5"/></filter>
@@ -686,22 +686,22 @@ ${ESQUINA}
 </style>
 <rect width="1600" height="1000" fill="url(#cielo)"/>${estrellas}
 <g class="nu" style="${fase(140, 1, 0, 2)}" filter="url(#nube)"><path d="${NUBES[0]}" fill="#30466c" fill-opacity=".42"/><path d="${NUBES[1]}" fill="#22365a" fill-opacity=".4"/><path d="${NUBES[2]}" fill="#22365a" fill-opacity=".3"/></g>
-<circle cx="${LUNA[0]}" cy="${LUNA[1]}" r="150" fill="url(#lunaHalo)"/><g transform="translate(${LUNA[0]} ${LUNA[1]})"><circle r="24" fill="url(#lunag)"/><g fill="#9b937f" fill-opacity=".35" filter="url(#suave)"><path d="M-14-8C-12-15-4-17 1-13C5-9 1-4-3-2C-7 1-5 6-9 7C-14 8-16 0-14-8Z"/><path d="M4 2C8-1 14 1 14 6C14 11 9 14 5 12C2 10 1 5 4 2Z"/><path d="M6-12C9-15 13-13 13-10C12-7 8-7 6-12Z"/></g></g>
+<circle cx="${LUNA[0]}" cy="${LUNA[1]}" r="150" fill="url(#lunaHalo)"/><g transform="translate(${LUNA[0]} ${LUNA[1]})">${discoLunar(24, '#736b58')}</g>
 <g class="xw" ${posAgua}>
 <rect x="0" y="${-HZ - 150}" width="1600" height="150" fill="url(#bruma)"/><rect x="-10" y="${-HZ}" width="1620" height="${HZ + 16}" fill="url(#plano)"/><path d="${COSTA}" fill="#0c1b2f"/>
-<path d="${ESTELAS}" fill="#9cc4e4" fill-opacity=".09"/><path d="${lente(LUNA[0], -HZ / 2, 34, 12)}" fill="#e8e2c8" fill-opacity=".07" filter="url(#nube)"/><g filter="url(#suave)">${glints(0)}${glints(1)}</g>
+<path d="${compacto(ESTELAS)}" fill="#9cc4e4" fill-opacity=".09"/><path d="${lente(LUNA[0], -HZ / 2, 34, 12)}" fill="#e8e2c8" fill-opacity=".07" filter="url(#nube)"/><g filter="url(#suave)">${glints(0)}${glints(1)}</g>
 <g class="xc" style="transform-origin:0 12px"><rect x="-10" y="12" width="1620" height="${(1000 - W).toFixed(2)}" fill="url(#agua)"/></g>
 <g class="ol" style="${fase(11, K_TRABAJO)}">${olaFija(30, 'fill="url(#cresta)"')}${olaFija(undefined, 'fill="#8fd2f0" fill-opacity=".3"')}</g>
 <g clip-path="url(#bajo)"><g class="ry" style="${fase(30, 1, 0, 2)}" filter="url(#difuso)" fill="url(#rayo)">${RAYOS}</g></g>
 </g>
 <path d="${ARRECIFE}" fill="#0a2536" fill-opacity=".9"/>
 ${lejanos}${conVelo(plancton)}
-<use href="#roca1" fill="url(#roca)"/>${mojado}<g clip-path="url(#croca)"><path d="${LUZ_ROCA}" fill="#a9bde0" fill-opacity=".1"/><path d="${BRILLO_ROCA}" fill="#c4d2ee" fill-opacity=".12"/><path d="${CIMA}" fill="#b6c6e6" fill-opacity=".16"/>${CARAS_ROCA.map(c => `<path d="${c.d}" fill="${c.fill}" fill-opacity="${c.op}"/>`).join('')}<rect x="1180" y="300" width="500" height="720" fill="url(#sombraRoca)"/>
+<use href="#roca1" fill="url(#roca)"/>${mojado}<g clip-path="url(#croca)"><path d="${compacto(LUZ_ROCA)}" fill="#a9bde0" fill-opacity=".1"/><path d="${BRILLO_ROCA}" fill="#c4d2ee" fill-opacity=".12"/><path d="${compacto(CIMA)}" fill="#b6c6e6" fill-opacity=".16"/>${CARAS_ROCA.map(c => `<path d="${c.d}" fill="${c.fill}" fill-opacity="${c.op}"/>`).join('')}<rect x="1180" y="300" width="500" height="720" fill="url(#sombraRoca)"/>
 <g class="xw" ${posAgua}><g class="ol" style="${fase(11, K_TRABAJO)}">${olaFija(700, 'fill="url(#velo)"')}${olaFija(undefined, 'fill="#8fd2f0" fill-opacity=".3"')}</g></g></g>
 ${haz}<g transform="matrix(${ESC} 0 0 ${ESC} ${f1(FX * (1 - ESC))} ${f1(FY * (1 - ESC))})">${FARO}${CUPULA}${CASA}${lucesFaro}${destello}${llamada}</g>
 <g class="xw" ${posAgua}>${boya}</g>
 ${cercanos}
-<path d="${ARENA}" fill="url(#arena)"/><path d="${ONDULAS}" fill="#3f7690" fill-opacity=".1"/>
+<path d="${compacto(ARENA)}" fill="url(#arena)"/><path d="${ONDULAS}" fill="#3f7690" fill-opacity=".1"/>
 <g fill="#0b2d3c" fill-opacity=".85">${pastos}</g>
 ${PIEDRAS.map(p => `<path d="${p.d}" fill="#071822"/><path d="${p.luz}" fill="#24546a" fill-opacity=".35"/>`).join('')}
 ${algas}${conVelo(burbujas)}<g class="xw" ${posAgua}>${saltos}${tiburon}${respiro}</g>${clawd}

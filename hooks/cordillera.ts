@@ -1,11 +1,11 @@
 import { cuadrilla, CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, CSS_TROPIEZO, DEFS_FIESTA, DEFS_SUENO, escala, faseAlParar, figura, paseo, recorrido, retrasoTarea, sombra, sprite, zetas, type Tarea } from './clawd.ts'
-import { apretar, azar, discoLunar, enCurso, enTarea, esquina, etiquetas, eventoVigente, fundidoFijo, luzEspera, mezcla, muestreada, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, transcurrido, unionItems, type Estado, type Compas, unCompas } from './comun.ts'
+import { apretar, azar, defsLuna, discoLunar, enCurso, enTarea, esquina, etiquetas, eventoVigente, faseLunar, fundidoFijo, luzEspera, mezcla, muestreada, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, transcurrido, unionItems, type Estado, type Compas, unCompas } from './comun.ts'
 import { ADULTA, JOVEN, LEJANA, MACIZO, ROCA1, ROCA2, ROCA3, ROCA4, SUELO, VIEJA } from './cordillera-relieve.ts'
 
 const { n, r } = azar(19)
 
 // Un trazo por grupo: cada estrella es un punto de largo cero con extremo redondo.
-const ESTRELLAS = Array.from({ length: 9 }, (_, i) => ({ w: [1.3, 2, 3][i % 3]!, dur: [5, 7, 9][Math.floor(i / 3)]!, d: i * 1.7, p: Array.from({ length: [18, 13, 6][i % 3]! }, () => `M${Math.round(n(0, 1600))} ${Math.round(n(0, 600))}h0`).join('') }))
+const ESTRELLAS = Array.from({ length: 9 }, (_, i) => ({ w: [1.3, 2, 3][i % 3]!, dur: [5, 7, 9][Math.floor(i / 3)]!, d: i * 1.7, p: Array.from({ length: [18, 13, 6][i % 3]! }, () => [Math.round(n(0, 1600)), Math.round(n(0, 600))] as const).filter(([x, y]) => Math.hypot(x - 1330, y - 170) > 48).map(([x, y]) => `M${x} ${y}h0`).join('') }))
 // Cada copo son tres puntos repartidos en alto y ancho: un tercio de las capas para la misma nevada.
 const COPOS = Array.from({ length: 30 }, () => ({ d: [0, 1, 2].map(k => `M${Math.round(n(-80, 1680))}-${Math.round(20 + k * 98 + n(0, 80))}h0`).join(''), w: n(2, 6.4), dx: Math.round(n(-80, 80)), dur: n(12, 25), t: n(0, 25) }))
 
@@ -330,7 +330,7 @@ CSS_EVENTO.cometa = CSS_EVENTO.fugaz
 const CSS_EVENTOS = ['fugaz', 'compacta', 'rayo'].map(e => CSS_EVENTO[e]).join('')
 
 // Cara visible de la luna vista desde el hemisferio sur (girada 180°): mares, Copérnico y Tycho con sus rayos.
-const LUNA = discoLunar(44, { mar: '#9a937f', opMar: '.42', raya: '#fff8e6', ancho: '.8', brillo: '#fffaf0', aro: '#fff6e0', crater: '#9a907a' })
+const LUNA = discoLunar(44, '#756d5a')
 const DEF_LUNA = `<g id="lu">${LUNA}</g>`
 
 const ESQUINA = esquina('ind', 190)
@@ -603,9 +603,9 @@ ${nieveLetrero}<path d="${MONTICULO}" fill="url(#gmo)"/>${enNieve(cubre('xt4', r
 <radialGradient id="halo"><stop offset="0" stop-color="#f6ecd2" stop-opacity=".62"/><stop offset=".15" stop-color="#f1e4c6" stop-opacity=".4"/><stop offset=".3" stop-color="#d9cdb8" stop-opacity=".17"/><stop offset=".55" stop-color="#b0acb0" stop-opacity=".05"/><stop offset="1" stop-color="#9a9aae" stop-opacity="0"/></radialGradient>
 ${colorBaliza ? `<radialGradient id="rzg"><stop offset="0" stop-color="${colorBaliza}" stop-opacity=".75"/><stop offset=".25" stop-color="${colorBaliza}" stop-opacity=".22"/><stop offset="1" stop-color="${colorBaliza}" stop-opacity="0"/></radialGradient>` : ''}<radialGradient id="tibia"><stop offset="0" stop-color="#ffc870" stop-opacity=".6"/><stop offset="1" stop-color="#ffc870" stop-opacity="0"/></radialGradient>
 <radialGradient id="frontal"><stop offset="0" stop-color="#ffd59a" stop-opacity=".75"/><stop offset="1" stop-color="#ffd59a" stop-opacity="0"/></radialGradient>
-${Array.from({ length: nF + 1 }, (_, k) => `<mask id="fase${k}"><circle cx="1330" cy="170" r="44" fill="#fff"/><circle cx="${(1330 - 88 * (nF ? mezcla(luzA, luz, k / nF) : luz)).toFixed(1)}" cy="170" r="46" fill="#000" filter="url(#terminador)"/></mask>`).join('')}
-<radialGradient id="lunag" cx=".44" cy=".42" r=".6"><stop offset="0" stop-color="#fbf4e2"/><stop offset=".7" stop-color="#efe5ca"/><stop offset="1" stop-color="#d6c9a6"/></radialGradient>${DEF_LUNA}
-<filter id="fau" filterUnits="userSpaceOnUse" x="-300" y="60" width="2200" height="480"><feGaussianBlur stdDeviation="30 26"/></filter><filter id="suave" x="-.2" y="-.2" width="1.4" height="1.4"><feGaussianBlur stdDeviation="1.1"/></filter><filter id="terminador" x="-.2" y="-.2" width="1.4" height="1.4"><feGaussianBlur stdDeviation="1.6"/></filter>
+${Array.from({ length: nF + 1 }, (_, k) => `<mask id="fase${k}"><path d="${faseLunar(1330, 170, 44, nF ? mezcla(luzA, luz, k / nF) : luz)}" fill="#fff" filter="url(#terminador)"/></mask>`).join('')}
+${defsLuna('#f3ead2', '#e3d8ba')}${DEF_LUNA}
+<filter id="fau" filterUnits="userSpaceOnUse" x="-300" y="60" width="2200" height="480"><feGaussianBlur stdDeviation="30 26"/></filter><filter id="terminador" x="-.2" y="-.2" width="1.4" height="1.4"><feGaussianBlur stdDeviation="2.6"/></filter>
 <linearGradient id="au" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5fd3b0" stop-opacity="0"/><stop offset=".5" stop-color="#5fd3b0" stop-opacity=".3"/><stop offset="1" stop-color="#8b7ae6" stop-opacity="0"/></linearGradient>
 <linearGradient id="fzg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
 <linearGradient id="madera" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6e472b"/><stop offset="1" stop-color="#4f311c"/></linearGradient>
@@ -631,7 +631,7 @@ ${ESQUINA}
 <rect width="1600" height="1000" fill="url(#cielo)"/>
 ${conVelo(0, `<g class="xa" opacity="${opAurora(w1).toFixed(4)}"><g class="au" style="${fase(80, K_AURORA, 0, 2)}"><path d="M-200 300C200 200 600 360 1000 250S1600 220 1800 300L1800 380C1400 320 1000 420 600 360S0 330-200 380Z" fill="url(#au)" filter="url(#fau)"/></g></g>`)}
 ${estrellas}${estela}
-<circle class="xh" cx="1330" cy="170" r="300" fill="url(#halo)" opacity="${(0.25 + 0.75 * luz).toFixed(4)}"/><g transform="translate(1330 170)"><circle r="44" fill="#22263b"/><use href="#lu" opacity=".08"/></g>${nF ? `<g class="xm" style="isolation:isolate">` : ''}${Array.from({ length: nF + 1 }, (_, k) => `<g mask="url(#fase${k})"><g${nF ? ` class="xm${k}" opacity="${+(k === nF)}"` : ''}><use href="#lu" x="1330" y="170"/></g></g>`).join('')}${nF ? '</g>' : ''}
+<circle class="xh" cx="1330" cy="170" r="300" fill="url(#halo)" opacity="${(0.25 + 0.75 * luz).toFixed(4)}"/><g transform="translate(1330 170)"><circle r="44" fill="#141829" fill-opacity=".62"/><use href="#lu" opacity=".08"/></g>${nF ? `<g class="xm" style="isolation:isolate">` : ''}${Array.from({ length: nF + 1 }, (_, k) => `<g mask="url(#fase${k})"><g${nF ? ` class="xm${k}" opacity="${+(k === nF)}"` : ''}><use href="#lu" x="1330" y="170"/></g></g>`).join('')}${nF ? '</g>' : ''}
 ${lejana}<rect y="560" width="1600" height="180" fill="url(#bl)"/>
 ${macizo}${andinistas}${alud}${penachos}${bengala}<rect y="560" width="1600" height="300" fill="url(#bm)"/>
 <g class="jr" style="${fase(120, 1, 0, 2)}" opacity=".8"><ellipse cx="500" cy="742" rx="260" ry="20" fill="url(#jiron)"/><ellipse cx="850" cy="744" rx="230" ry="18" fill="url(#jiron)"/><ellipse cx="1150" cy="728" rx="230" ry="17" fill="url(#jiron)"/></g>

@@ -1,4 +1,4 @@
-import { AMBAR, apretar, azar, enCurso, enTarea, esquina, etiquetas, eventoVigente, fundidoFijo, luzEspera, mezcla, muestreada, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, transcurrido, unidad, type Estado } from './comun.ts'
+import { AMBAR, apretar, azar, defsLuna, discoLunar, enCurso, enTarea, esquina, etiquetas, eventoVigente, fundidoFijo, luzEspera, mezcla, muestreada, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, transcurrido, unidad, type Estado } from './comun.ts'
 import { CHISPAS_K, CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, cuadrilla, DEFS_FIESTA, DEFS_SUENO, escala, figura, GLOBO, type P, paseo, sombra, sprite, type Tarea, zetas } from './clawd.ts'
 
 const { r: rnd, n: ent } = azar(11930417)
@@ -203,7 +203,7 @@ const POSTE =
 const VALLE = `${fluida(tramo(L4))}V612H${PX0 - 10}Z`
 const AFUERA = [
   `<g clip-path="url(#vano)"><rect x="${PX0}" y="${PY0}" width="${PX1 - PX0}" height="380" fill="url(#noche)"/>${[0, 1].map(k => `<path class="tw${k ? ' tx' : ''}" d="${ESTRELLAS.filter((_, i) => i % 2 === k).join('')}" stroke="#d5e4ff" stroke-opacity=".55" stroke-width="1.8" stroke-linecap="round"/>`).join('')}` +
-  `<circle cx="${LUNA[0]}" cy="${LUNA[1]}" r="330" fill="url(#haloLuna)"/><circle cx="${LUNA[0]}" cy="${LUNA[1]}" r="33" fill="url(#disco)"/><path d="M1478 250c6-8 17-6 19 0c2 6-6 7-6 13c-1 7-10 6-13 1c-3-4-4-9 0-14zM1503 272c5-4 12-1 11 4c-1 6-9 8-13 4c-2-3-1-6 2-8zM1505 243c4-1 8 2 7 6c-3 3-9 0-7-6z" fill="#9db4d6" fill-opacity=".42"/>` +
+  `<circle cx="${LUNA[0]}" cy="${LUNA[1]}" r="330" fill="url(#haloLuna)"/><g transform="translate(${LUNA.join(' ')})">${discoLunar(33, '#58709a')}</g>` +
   `<path d="M1240 300C1290 288 1330 292 1372 284C1430 274 1500 288 1580 280V292C1510 300 1450 292 1400 300C1340 308 1290 302 1240 300Z" fill="url(#nube)"/><path d="M900 262C960 250 1010 258 1060 246C1120 236 1180 248 1230 244C1180 262 1120 256 1070 266C1010 276 950 266 900 262Z" fill="#8fb0e0" fill-opacity=".08"/>` +
   `${MONTES}<path d="${loma(L1)}" fill="url(#campo)"/>${LEJOS}<rect x="${PX0}" y="400" width="${PX1 - PX0}" height="150" fill="url(#neblina)"/><path d="${loma(L2)}" fill="url(#campo2)"/>`,
   `<path d="${loma(L3)}" fill="url(#campo3)"/><path d="${VALLE}" fill="url(#hondonada)"/>${CERCA}${SOMBRAS}<path d="${SURCOS}" fill="url(#surco)"/><path d="${LABIOS}" fill="url(#labio)"/>${POSTE}`,
@@ -543,7 +543,7 @@ const DEFS =
   `<clipPath id="vano"><path d="M${PX0} ${PY0}H${PX1}V${UMBRAL + 14}H${PX0}Z"/></clipPath><clipPath id="boca"><path d="M134 366H368V620H134Z"/></clipPath>` +
   lin('noche', VERT, [[0, '#0d1a34'], [0.45, '#1a3059'], [0.85, '#33547f']]) +
   radial('haloLuna', [[0, '#cfe2ff', 0.75], [0.1, '#a9c8f6', 0.44], [0.24, '#7fa6e0', 0.22], [0.55, '#5f88c8', 0.08], [1, '#5f88c8', 0]]) +
-  radial('disco', [[0, '#ffffff'], [0.7, '#eaf2ff'], [1, '#cfdef6']]) +
+  defsLuna('#e8f0fc', '#cbdaf0') +
   lin('monte', `${USO} x1="860" y1="360" x2="1580" y2="420"`, [[0, '#2a4168'], [0.45, '#40608f'], [1, '#6484b4']]) +
   lin('umbria', `${USO} x1="0" y1="335" x2="0" y2="448"`, [[0, '#1c3054', 0.75], [0.5, '#1c3054', 0.5], [1, '#1c3054', 0]]) +
   lin('neblina', VERT, [[0, '#6b8fc4', 0], [0.75, '#7fa2d4', 0.3], [1, '#7fa2d4', 0]]) +

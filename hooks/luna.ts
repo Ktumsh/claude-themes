@@ -1,5 +1,5 @@
 import { CHISPAS_K, CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_RESPIRA, CSS_SUENO, DEFS_FIESTA, DEFS_SUENO, escala, faseAlParar, figura, GLOBO, recorrido, retrasoTarea, sombra, VELOCIDAD, zetas, cuadrilla, type Tarea } from './clawd.ts'
-import { AMBAR, azar, enCurso, enTarea, esquina, etiquetas, eventoVigente, luzEspera, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, transcurrido, unidad, unionItems, type Estado, unCompas } from './comun.ts'
+import { AMBAR, azar, defsLuna, enCurso, enTarea, esquina, etiquetas, eventoVigente, luzEspera, pasada, pct, relieveLunar, relojFase, retrasoEvento, TEXTO_MS, transcurrido, unidad, unionItems, type Estado, unCompas } from './comun.ts'
 
 const { r } = azar(6113)
 const u = (a: number, b: number) => a + r() * (b - a)
@@ -179,12 +179,7 @@ const ORILLA = (() => {
 })()
 
 quema(60)
-const MARES = [
-  'M-39-4C-40-16-34-26-24-28C-14-31-4-27-4-18C-4-11-12-8-14-2C-16 4-8 8-4 13C0 19-6 24-14 22C-20 21-24 26-30 22C-37 16-38 6-39-4Z',
-  'M0-18C1-24 10-24 13-19C15-15 13-11 16-9C21-11 26-7 25-1C29 2 32 8 30 14C28 19 22 18 21 13C19 10 16 13 13 13C10 12 11 7 13 4C8 4 3 0 4-6C5-10 0-13 0-18Z',
-  'M26-14C27-19 34-19 35-14C36-9 32-7 29-8C27-9 26-11 26-14Z',
-].join('')
-const textura = (a: number) => `<g transform="rotate(180) scale(1.273)"><g filter="url(#sv)"><path class="xb" d="${MARES}" fill="#7c8296" fill-opacity=".42" opacity="${(1 - a).toFixed(4)}"/><path class="xa" d="${MARES}" fill="#a2603a" fill-opacity=".42" opacity="${a.toFixed(4)}"/></g><path d="M-2 30L-6 14M-2 30L8 16M-2 30L-16 26M-2 30L12 34" fill="none" stroke="#fbf8f0" stroke-opacity=".35" stroke-width=".9"/><circle cx="-2" cy="30" r="2.2" fill="#fdfbf4"/><circle cx="-14" cy="-2" r="2" fill="none" stroke="#f6f3ea" stroke-opacity=".7"/><path d="M-4.6-33a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0-3.2 0M21.6 24a2.4 2.4 0 1 0 4.8 0a2.4 2.4 0 1 0-4.8 0M-27.8 30a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0-3.6 0" fill="#5f5a6c" fill-opacity=".45"/></g>`
+const textura = (a: number) => `<g class="xb" opacity="${(1 - a).toFixed(4)}">${relieveLunar(56, '#5d6478')}</g><g class="xa" opacity="${a.toFixed(4)}">${relieveLunar(56, '#8a5a44')}</g>`
 const NIEBLA = [mancha(330, 636, 300, 9, 10, 0.3), mancha(1180, 640, 260, 7, 9, 0.3), mancha(760, 650, 200, 6, 8, 0.3)].join('')
 
 const ESTRELLAS = Array.from({ length: 12 }, () => '')
@@ -639,7 +634,7 @@ ${fila(8, etq.contexto, s.contexto, s.contextoTxt, 0, fundeC, '#eef1ff')}${fila(
   const espejo =
     ev === 'compacta'
       ? `<g class="ep" ${ret}><g transform="matrix(1 0 0 -1 0 ${2 * H})"><rect y="280" width="1600" height="${H - 280}" fill="url(#cielo)" opacity=".8"/><path d="${ESPEJO_ESTRELLAS}" fill="#dfe6ff" opacity=".55"/><use href="#si" fill="#161e3a"/><use href="#or" fill="#05080f"/></g><rect y="${H}" width="1600" height="${1000 - H}" fill="url(#espF)"/></g>` +
-        `<g class="ep" ${ret}><g opacity=".6"><g class="xq" style="${posEspejo(M)}"><circle r="200" fill="url(#haloP)" opacity=".7"/><circle r="56" fill="url(#disco)"/><circle class="xa" r="56" fill="url(#ambar)" opacity="${M.a.toFixed(4)}"/>${textura(M.a)}</g></g></g>`
+        `<g class="ep" ${ret}><g opacity=".6"><g class="xq" style="${posEspejo(M)}"><circle r="200" fill="url(#haloP)" opacity=".7"/><circle r="56" fill="url(#lunag)"/><circle class="xa" r="56" fill="url(#ambar)" opacity="${M.a.toFixed(4)}"/>${textura(M.a)}</g></g></g>`
       : ''
   const quieto = (html: string) => (ev === 'compacta' ? `${espejo}<g class="qt" ${ret}>${html}</g>` : html)
   const bote =
@@ -680,7 +675,7 @@ ${fila(8, etq.contexto, s.contexto, s.contextoTxt, 0, fundeC, '#eef1ff')}${fila(
 <linearGradient id="lago" x1="0" y1="${H}" x2="0" y2="1000" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#1c2850"/><stop offset=".3" stop-color="#0f1834"/><stop offset="1" stop-color="#050812"/></linearGradient>
 <radialGradient id="haloP"><stop offset="0" stop-color="#c9d6ff" stop-opacity=".42"/><stop offset=".3" stop-color="#9fb2f0" stop-opacity=".14"/><stop offset="1" stop-color="#9fb2f0" stop-opacity="0"/></radialGradient>
 <radialGradient id="haloA"><stop offset="0" stop-color="#ffc27a" stop-opacity=".5"/><stop offset=".3" stop-color="#e88a4a" stop-opacity=".16"/><stop offset="1" stop-color="#e88a4a" stop-opacity="0"/></radialGradient>
-<radialGradient id="disco" cx=".42" cy=".4" r=".62"><stop offset="0" stop-color="#fbfcff"/><stop offset=".7" stop-color="#e3e8f6"/><stop offset="1" stop-color="#bcc4dc"/></radialGradient>
+${defsLuna('#ebeffa', '#d1d7ea')}
 <radialGradient id="ambar" cx=".42" cy=".4" r=".62"><stop offset="0" stop-color="#ffd48e" stop-opacity=".82"/><stop offset="1" stop-color="#ee9a50" stop-opacity=".92"/></radialGradient>
 <radialGradient id="brasa"><stop offset="0" stop-color="#d88a4e" stop-opacity=".34"/><stop offset="1" stop-color="#d88a4e" stop-opacity="0"/></radialGradient>
 <radialGradient id="colP"><stop offset="0" stop-color="#c9d6ff" stop-opacity=".12"/><stop offset="1" stop-color="#c9d6ff" stop-opacity="0"/></radialGradient>
@@ -731,7 +726,7 @@ ${ESQUINA}
 </style>
 <rect width="1600" height="${H}" fill="url(#cielo)"/>${estrellas}
 <ellipse class="xa" cx="1320" cy="${H - 30}" rx="460" ry="110" fill="url(#brasa)" opacity="${M.a.toFixed(4)}"/>
-<g class="xm" style="${posLuna(M)}"><circle r="240" fill="url(#haloP)"/><circle class="xa" r="240" fill="url(#haloA)" opacity="${M.a.toFixed(4)}"/><circle r="56" fill="url(#disco)"/><circle class="xa" r="56" fill="url(#ambar)" opacity="${M.a.toFixed(4)}"/>${textura(M.a)}</g>
+<g class="xm" style="${posLuna(M)}"><circle r="240" fill="url(#haloP)"/><circle class="xa" r="240" fill="url(#haloA)" opacity="${M.a.toFixed(4)}"/><circle r="56" fill="url(#lunag)"/><circle class="xa" r="56" fill="url(#ambar)" opacity="${M.a.toFixed(4)}"/>${textura(M.a)}</g>
 ${ev === 'cometa' ? evento : ''}${ev === 'compacta' ? `<g class="bz" ${ret}>${nubes}</g>` : nubes}${ev === 'rayo' ? evento : ''}
 <use href="#si" fill="url(#sierra)"/>
 <rect y="${H - 120}" width="1600" height="120" fill="url(#bruma)"/>

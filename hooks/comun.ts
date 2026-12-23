@@ -1,3 +1,4 @@
+import { RELIEVE_LUNAR } from './luna-relieve.ts'
 import type { Estado, Evento, Idioma } from '../types/index.d.ts'
 export type { Estado, Evento, Idioma }
 export type Escena = (s: Estado, ahoraMs: number) => string
@@ -318,17 +319,16 @@ export function esquina(clase: string, alto: number) {
   return `.${clase}{${pos(0.7)}}` + cortes.map((a, i) => `@media (min-aspect-ratio:${Math.round(a * 100)}/100){.${clase}{${pos(a > 1.6 ? (cortes[i + 1] ?? 4) : a)}}}`).join('')
 }
 
-const MARES = [
-  'M-39-4C-40-16-34-26-24-28C-14-31-4-27-4-18C-4-11-12-8-14-2C-16 4-8 8-4 13C0 19-6 24-14 22C-20 21-24 26-30 22C-37 16-38 6-39-4Z',
-  'M0-18C1-24 10-24 13-19C15-15 13-11 16-9C21-11 26-7 25-1C29 2 32 8 30 14C28 19 22 18 21 13C19 10 16 13 13 13C10 12 11 7 13 4C8 4 3 0 4-6C5-10 0-13 0-18Z',
-  'M26-14C27-19 34-19 35-14C36-9 32-7 29-8C27-9 26-11 26-14Z',
-]
-
-// Disco lunar de radio r con sus mares; usa los defs #lunag y #suave de cada escena.
-export function discoLunar(r: number, t: { mar: string; opMar: string; raya: string; ancho: string; brillo: string; aro: string; crater: string }) {
-  const escala = r === 44 ? '' : ` scale(${+(r / 44).toFixed(3)})`
-  return `<circle r="${r}" fill="url(#lunag)"/><g transform="rotate(180)${escala}"><g fill="${t.mar}" fill-opacity="${t.opMar}" filter="url(#suave)">${MARES.map(d => `<path d="${d}"/>`).join('')}</g><g fill="none" stroke="${t.raya}" stroke-opacity=".35" stroke-width="${t.ancho}"><path d="M-2 30L-6 14M-2 30L8 16M-2 30L-16 26M-2 30L12 34"/></g><circle cx="-2" cy="30" r="2.2" fill="${t.brillo}"/><circle cx="-14" cy="-2" r="2" fill="none" stroke="${t.aro}" stroke-opacity=".7"/><circle cx="-3" cy="-33" r="1.6" fill="${t.crater}" fill-opacity=".5"/><circle cx="24" cy="24" r="2.4" fill="${t.crater}" fill-opacity=".4"/><circle cx="-26" cy="30" r="1.8" fill="${t.crater}" fill-opacity=".4"/></g>`
+// Luna vista desde el sur; `defsLuna` va en los <defs> de la escena. Bajo 40 px las manchas tenues no se distinguen.
+export const defsLuna = (claro: string, borde: string) =>
+  `<radialGradient id="lunag"><stop offset=".7" stop-color="${claro}"/><stop offset="1" stop-color="${borde}"/></radialGradient><filter id="mares" x="-.1" y="-.1" width="1.2" height="1.2"><feGaussianBlur stdDeviation=".9"/></filter>`
+export function relieveLunar(r: number, mar: string) {
+  const { tierra, mares, hondo, rayos, menores, mayores } = RELIEVE_LUNAR
+  return `<g transform="scale(${+(r / 60).toFixed(3)})" fill="${mar}" filter="url(#mares)">${r < 40 ? '' : `<path d="${tierra}" opacity=".12"/>`}<path d="${mares}" opacity=".46"/><path d="${hondo}" opacity=".26"/><g stroke="#fff" stroke-linecap="round"><path d="${rayos}" opacity=".5"/><path d="${menores}" stroke-width="3"/><path d="${mayores}" stroke-width="5.4"/></g></g>`
 }
+// Lado iluminado: por fuera pasa el limbo, por dentro sigue el terminador de polo a polo. `k` es la fracción iluminada.
+export const faseLunar = (x: number, y: number, r: number, k: number) => `M${x} ${y - r - 9}A${r + 9} ${r + 9} 0 0 1 ${x} ${y + r + 9}V${y + r}A${+Math.abs(r - 2 * r * k).toFixed(1)} ${r} 0 0 ${k < 0.5 ? 0 : 1} ${x} ${y - r}Z`
+export const discoLunar = (r: number, mar: string) => `<circle r="${r}" fill="url(#lunag)"/>${relieveLunar(r, mar)}`
 
 // Pasa los trazos a coordenadas relativas con el error de redondeo corregido punto a punto.
 const LARGO: Record<string, number> = { M: 2, L: 2, H: 1, V: 1, C: 6, Q: 4, T: 2, S: 4, A: 7, Z: 0 }

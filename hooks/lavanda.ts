@@ -1,4 +1,4 @@
-import { AMBAR, azar, enCurso, enTarea, esquina, etiquetas, eventoVigente, luzEspera, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, unidad, unionItems, type Estado } from './comun.ts'
+import { AMBAR, azar, defsLuna, discoLunar, enCurso, enTarea, esquina, etiquetas, eventoVigente, luzEspera, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, unidad, unionItems, type Estado } from './comun.ts'
 import { CHISPAS_K, CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, CSS_TROPIEZO, cuadrilla, DEFS_FIESTA, DEFS_SUENO, escala as escalaK, faseAlParar, figura, paseo, recorrido, retrasoTarea, sombra, sprite, type Tarea, zetas } from './clawd.ts'
 
 const { r, n } = azar(61)
@@ -262,8 +262,8 @@ const VELOS = [[1130, 300, 520, 26], [1290, 338, 420, 20], [980, 392, 460, 17], 
 const CIELO_DEFS =
   '<linearGradient id="velo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9d8bc9" stop-opacity=".5"/><stop offset=".45" stop-color="#6a5796" stop-opacity=".3"/><stop offset="1" stop-color="#4a3a72" stop-opacity="0"/></linearGradient>' +
   '<radialGradient id="halo"><stop offset="0" stop-color="#e6dcff" stop-opacity=".42"/><stop offset=".12" stop-color="#cdbdf5" stop-opacity=".22"/><stop offset=".4" stop-color="#9d88d8" stop-opacity=".08"/><stop offset="1" stop-color="#9d88d8" stop-opacity="0"/></radialGradient>' +
-  '<radialGradient id="lunag" cx=".4" cy=".38" r=".68"><stop offset="0" stop-color="#fffaf0"/><stop offset=".62" stop-color="#f0e8f4"/><stop offset="1" stop-color="#c3b5da"/></radialGradient><radialGradient id="mar"><stop offset="0" stop-color="#a99cc0" stop-opacity=".5"/><stop offset=".6" stop-color="#a99cc0" stop-opacity=".28"/><stop offset="1" stop-color="#a99cc0" stop-opacity="0"/></radialGradient>'
-const LUNA = '<circle cx="312" cy="300" r="330" fill="url(#halo)"/><circle cx="312" cy="300" r="31" fill="url(#lunag)"/><g fill="url(#mar)"><ellipse cx="303" cy="291" rx="17" ry="12" transform="rotate(-28 303 291)"/><ellipse cx="315" cy="297" rx="13" ry="11"/><ellipse cx="302" cy="306" rx="11" ry="13" transform="rotate(18 302 306)"/><ellipse cx="326" cy="288" rx="7" ry="6"/><ellipse cx="318" cy="317" rx="10" ry="5"/></g>'
+  defsLuna('#f3ecf6', '#d9cee7')
+const LUNA = `<circle cx="312" cy="300" r="330" fill="url(#halo)"/><g transform="translate(312 300)">${discoLunar(31, '#74668e')}</g>`
 const NUBES = compactar( `<g fill="url(#velo)">${VELOS.map(v => `<path d="${v.d}"/>`).join('')}</g>`)
 
 const MONTANA: P[] = [[-40, 520], [90, 508], [230, 500], [380, 488], [520, 466], [640, 440], [735, 424], [800, 428], [880, 446], [1000, 474], [1140, 494], [1300, 506], [1460, 510], [1640, 516]]

@@ -1,5 +1,5 @@
 import { CHISPAS_K, CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, DEFS_FIESTA, DEFS_SUENO, escala, faseAlParar, figura, GLOBO, paseo, recorrido, retrasoTarea, sombra, sprite, zetas, cuadrilla, type Tarea } from './clawd.ts'
-import { compacto, apretar, azar, enCurso, enTarea, esquina, etiquetas, eventoVigente, fundidoFijo, luzEspera, mezcla, muestreada, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, transcurrido, unidad, type Estado } from './comun.ts'
+import { compacto, apretar, azar, defsLuna, discoLunar, enCurso, enTarea, esquina, etiquetas, eventoVigente, fundidoFijo, luzEspera, mezcla, muestreada, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, transcurrido, unidad, type Estado } from './comun.ts'
 
 const { r, n } = azar(4021)
 const q = Math.round
@@ -227,7 +227,7 @@ function colinas(base: number, amp: number, f0: number, f1_: number, dom: [numbe
   return suave(pts, false)
 }
 const PERFIL_CERROS: P[] = []
-const CERROS = colinas(716, 34, 2.2, 5, [250, 190, 0.9], PERFIL_CERROS)
+const CERROS = compacto(colinas(716, 34, 2.2, 5, [250, 190, 0.9], PERFIL_CERROS))
 const LOMAS = colinas(752, 20, 4.4, 0.7, [1500, 240, 0.5])
 
 const bez = (a: P, b: P, c: P, t: number): P => {
@@ -399,13 +399,8 @@ mancha(1290, 806, 110, 7, 8, 0.15) // conserva la secuencia de azar de la escena
 const LOMAS_SUELO = [mancha(560, 790, 300, 10, 10, 0.2), mancha(980, 812, 260, 9, 10, 0.2)]
 
 const ESTRELLAS = Array.from({ length: 60 }, () => ({ x: n(0, 1600), y: n(10, 560), r: n(0.5, 1.4) }))
-const MARES = [
-  'M-39-4C-40-16-34-26-24-28C-14-31-4-27-4-18C-4-11-12-8-14-2C-16 4-8 8-4 13C0 19-6 24-14 22C-20 21-24 26-30 22C-37 16-38 6-39-4Z',
-  'M0-18C1-24 10-24 13-19C15-15 13-11 16-9C21-11 26-7 25-1C29 2 32 8 30 14C28 19 22 18 21 13C19 10 16 13 13 13C10 12 11 7 13 4C8 4 3 0 4-6C5-10 0-13 0-18Z',
-  'M26-14C27-19 34-19 35-14C36-9 32-7 29-8C27-9 26-11 26-14Z',
-]
 const LR = 36
-const DISCO = `<circle r="${LR}" fill="url(#lunaG)"/><g transform="rotate(180) scale(${(LR / 44).toFixed(3)})"><g fill="#7f8aa6" fill-opacity=".45" filter="url(#mar)">${MARES.map(d => `<path d="${d}"/>`).join('')}</g><g fill="none" stroke="#f5f8ff" stroke-opacity=".35" stroke-width=".9"><path d="M-2 30L-6 14M-2 30L8 16M-2 30L-16 26M-2 30L12 34"/></g><circle cx="-2" cy="30" r="2.2" fill="#fbfcff"/><circle cx="-14" cy="-2" r="2" fill="none" stroke="#f0f4ff" stroke-opacity=".7"/><circle cx="-3" cy="-33" r="1.6" fill="#858fa8" fill-opacity=".5"/><circle cx="24" cy="24" r="2.4" fill="#858fa8" fill-opacity=".4"/><circle cx="-26" cy="30" r="1.8" fill="#858fa8" fill-opacity=".4"/></g>`
+const DISCO = discoLunar(LR, '#56617e')
 
 const periodoLluvia = (ang: number) => (ang > 15 ? 450 : 750)
 const CELDA_LLUVIA = 200
@@ -545,7 +540,7 @@ const K_RELAMPAGO = 1.4
 
 const DEFS_FIJOS = apretar(`<linearGradient id="cielo" x1="0" y1="0" x2="0" y2="760" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#04070e"/><stop offset=".45" stop-color="#0a111e"/><stop offset=".78" stop-color="#16233a"/><stop offset="1" stop-color="#2a3a58"/></linearGradient>
 <radialGradient id="halo"><stop offset="0" stop-color="#b3c6f0" stop-opacity=".55"/><stop offset=".25" stop-color="#8ea6d8" stop-opacity=".22"/><stop offset=".6" stop-color="#6f88bd" stop-opacity=".08"/><stop offset="1" stop-color="#6f88bd" stop-opacity="0"/></radialGradient>
-<radialGradient id="lunaG" cx=".4" cy=".38" r=".7"><stop offset="0" stop-color="#f8faff"/><stop offset=".6" stop-color="#dfe6f7"/><stop offset="1" stop-color="#b6c2dc"/></radialGradient>
+${defsLuna('#e6ecfa', '#ccd5ea')}
 <radialGradient id="luzC" cx="1250" cy="250" r="560" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#a4b7e0" stop-opacity=".4"/><stop offset=".45" stop-color="#7f93c0" stop-opacity=".13"/><stop offset="1" stop-color="#7f93c0" stop-opacity="0"/></radialGradient>
 <radialGradient id="luz" cx="1250" cy="250" r="1050" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#eef3ff" stop-opacity=".85"/><stop offset=".1" stop-color="#c9d6f3" stop-opacity=".75"/><stop offset=".24" stop-color="#8b9cc2" stop-opacity=".42"/><stop offset=".5" stop-color="#5b6b8e" stop-opacity=".2"/><stop offset="1" stop-color="#5b6b8e" stop-opacity=".12"/></radialGradient>
 <radialGradient id="luz2" cx="1250" cy="250" r="1050" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#c9d6f3" stop-opacity=".75"/><stop offset=".2" stop-color="#8b9cc2" stop-opacity=".45"/><stop offset=".5" stop-color="#6a7ba0" stop-opacity=".26"/><stop offset="1" stop-color="#5b6b8e" stop-opacity=".16"/></radialGradient>
@@ -571,7 +566,6 @@ const DEFS_FIJOS = apretar(`<linearGradient id="cielo" x1="0" y1="0" x2="0" y2="
 <filter id="nb" color-interpolation-filters="sRGB" x="-5%" y="-9%" width="110%" height="118%"><feGaussianBlur stdDeviation="4.4"/></filter><filter id="nl" color-interpolation-filters="sRGB" x="-1%" y="-7%" width="102%" height="114%"><feGaussianBlur stdDeviation="5"/></filter>
 <filter id="sb" color-interpolation-filters="sRGB" x="-.1" y="-.1" width="1.2" height="1.2"><feGaussianBlur stdDeviation="2"/></filter><filter id="sh" color-interpolation-filters="sRGB" x="-.1" y="-.2" width="1.2" height="1.4"><feGaussianBlur stdDeviation="3.5"/></filter>
 <filter id="sn" color-interpolation-filters="sRGB" x="-.05" y="-.1" width="1.1" height="1.2"><feGaussianBlur stdDeviation="6"/></filter>
-<filter id="mar" x="-.2" y="-.2" width="1.4" height="1.4"><feGaussianBlur stdDeviation="1.1"/></filter>
 <filter id="difuso" color-interpolation-filters="sRGB" x="-20%" y="-14%" width="140%" height="128%"><feGaussianBlur stdDeviation="12"/></filter><filter id="suave" color-interpolation-filters="sRGB" x="-50%" y="-10%" width="200%" height="120%"><feGaussianBlur stdDeviation="7"/></filter>
 ${TODAS.map(c => `<path id="${c.id}" d="${c.d}"/><clipPath id="${c.id}c"><use href="#${c.id}"/></clipPath><clipPath id="${c.id}k"><use href="#${c.id}" transform="translate(${c.t1[0]} ${c.t1[1]})"/></clipPath>`).join('')}${LEJANAS.map(k => `<g id="${k.id}a"><use href="#${k.id}" fill="${LEJOS_E.base}"/><use href="#${k.id}" clip-path="url(#${k.id}k)" fill="${LEJOS_E.borde}"/></g><g id="${k.id}b" clip-path="url(#${k.id}k)"><use href="#${k.id}" transform="translate(${k.t2[0]} ${k.t2[1]})" fill="${LEJOS_E.cuerpo}"/></g>`).join('')}
 <path id="cerros" d="${CERROS}V790H-60Z"/><path id="lomas" d="${LOMAS}V1000H-60Z"/><clipPath id="cl"><use href="#lomas"/></clipPath>
@@ -981,7 +975,7 @@ ${conCalma(ANILLOS.map(a => `<ellipse class="ri2" cx="${a.x}" cy="${a.y}" rx="${
 ${juncos}
 ${cometa}
 <ellipse cx="1306" cy="808" rx="120" ry="12" fill="url(#sombraT)"/>
-<path d="${POSTES}" fill="#151d2c"/><path d="${ALAMBRE}" fill="none" stroke="#2c3a56" stroke-width="1.1"/>${PORTON}
+<path d="${POSTES}" fill="#151d2c"/><path d="${compacto(ALAMBRE)}" fill="none" stroke="#2c3a56" stroke-width="1.1"/>${PORTON}
 ${arbol}
 <path d="${PASTO_PIE}" fill="#070a10"/>
 ${hierba(PASTO_MEDIO, '#080c13', '800px 900px', 3.2)}${clawd}

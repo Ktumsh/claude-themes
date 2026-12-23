@@ -1,4 +1,4 @@
-import { AMBAR, azar, enCurso, enTarea, esquina, etiquetas, eventoVigente, fundidoFijo, luzEspera, mezcla, muestreada, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, TRANS_MS, transcurrido, unidad, type Estado } from './comun.ts'
+import { AMBAR, azar, defsLuna, discoLunar, enCurso, enTarea, esquina, etiquetas, eventoVigente, fundidoFijo, luzEspera, mezcla, muestreada, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, TRANS_MS, transcurrido, unidad, type Estado } from './comun.ts'
 import { CHISPAS_K, CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, DEFS_FIESTA, DEFS_SUENO, escala, figura, GLOBO, type P, sombra, sprite, zetas } from './clawd.ts'
 
 const { r: rnd, n: ent } = azar(7340291)
@@ -677,7 +677,7 @@ const BAJO_MESA = (() => {
 
 const DEFS_FIJOS = apretar(
   lin('cielo', `${USO} x1="0" y1="0" x2="0" y2="560"`, [[0, '#071526'], [0.45, '#0d2a40'], [0.8, '#1a4a58'], [1, '#205560']]) +
-    radial('halo', [[0, '#d9f0ff', 0.55], [0.12, '#a9d5ea', 0.3], [0.4, '#7fb6cf', 0.1], [1, '#7fb6cf', 0]]) + radial('lunaD', [[0, '#fbfdff'], [0.7, '#e3eef5'], [1, '#bfd3e2']], 'cx=".6" cy=".36" r=".7"') +
+    radial('halo', [[0, '#d9f0ff', 0.55], [0.12, '#a9d5ea', 0.3], [0.4, '#7fb6cf', 0.1], [1, '#7fb6cf', 0]]) + defsLuna('#e6f0f4', '#c8d9e2') +
     lin('lejos', `${USO} x1="0" y1="350" x2="0" y2="520"`, [[0, '#164250'], [0.6, '#1d5060'], [1, '#265f69']]) + lin('cerca', `${USO} x1="0" y1="380" x2="0" y2="545"`, [[0, '#0d2c35'], [0.7, '#0e3037'], [1, '#12383c']]) +
     lin('prado', `${USO} x1="0" y1="530" x2="0" y2="650"`, [[0, '#12383c'], [0.5, '#15444a'], [1, '#0e2f31']]) +
     lin('senda', `${USO} x1="0" y1="534" x2="0" y2="650"`, [[0, '#6fb0ac', 0], [0.35, '#6fb0ac', 0.2], [1, '#5e9a98', 0.24]]) +
@@ -697,7 +697,7 @@ const DEFS_FIJOS = apretar(
 )
 
 const FONDO_A = apretar(
-  `<rect x="-20" y="-20" width="1640" height="1040" fill="url(#cielo)"/>${traza(ESTRELLAS, '#cfe6f2', 0.55)}<circle cx="${LUNA[0]}" cy="${LUNA[1]}" r="210" fill="url(#halo)"/><g transform="translate(${LUNA.join(' ')})"><circle r="29" fill="url(#lunaD)"/><path d="M-14-10C-10-18 0-17 1-10C2-4-4-3-7 1C-11 5-18-2-14-10zM8 2C13-2 19 2 17 9C15 15 8 14 6 10C5 7 5 4 8 2zM-8 12C-5 9 0 11 0 15C-1 19-8 19-9 16z" fill="#a9c1d2" fill-opacity=".55"/></g>` +
+  `<rect x="-20" y="-20" width="1640" height="1040" fill="url(#cielo)"/>${traza(ESTRELLAS, '#cfe6f2', 0.55)}<circle cx="${LUNA[0]}" cy="${LUNA[1]}" r="210" fill="url(#halo)"/><g transform="translate(${LUNA.join(' ')})">${discoLunar(29, '#5b7689')}</g>` +
     `${apretar(traza(LEJANOS, 'url(#lejos)'), 0)}${apretar(traza(CERCANOS, 'url(#cerca)'), 0)}<path d="M-20 530H1620V660H-20z" fill="url(#prado)"/>${traza(SENDERO, 'url(#senda)')}` +
     apretar(PANOS + REFLEJOS, 0) + VAHO + ESTRUCTURA,
 )

@@ -1,5 +1,5 @@
 import { CHISPAS_K, CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, CSS_TROPIEZO, DEFS_FIESTA, DEFS_SUENO, escala, faseAlParar, figura, GLOBO, paseo, recorrido, retrasoTarea, sombra, sprite, zetas, cuadrilla, type Tarea } from './clawd.ts'
-import { compacto, apretar, AMBAR, azar, discoLunar, ease, enCurso, enTarea, esquina, etiquetas, eventoVigente, luzEspera, mezcla, muestreada, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, tiempoDe, TRANS_MS, transcurrido, unidad, unionItems, type Estado, type Compas, unCompas } from './comun.ts'
+import { compacto, apretar, AMBAR, azar, defsLuna, discoLunar, ease, enCurso, enTarea, esquina, etiquetas, eventoVigente, faseLunar, luzEspera, mezcla, muestreada, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, tiempoDe, TRANS_MS, transcurrido, unidad, unionItems, type Estado, type Compas, unCompas } from './comun.ts'
 
 const { r, n } = azar(606252735)
 
@@ -334,8 +334,7 @@ const redondo = (x: number, y: number, r: number) => `M${x} ${y - r}a${r} ${r} 0
 const puntos = (ds: string[]) => (ds.length ? `<path d="${compacto(ds.join(''))}"/>` : '')
 const ESTRELLAS = Array.from({ length: 36 }, (_, i) => ({ x: n(0, 1600), y: n(6, 450), r: n(0.5, 1.5), c: i % 3, d: n(0, 9) })).filter(e => Math.hypot(e.x - MX, e.y - MY) > 140)
 
-const LUNA = discoLunar(MR, { mar: '#878d9e', opMar: '.45', raya: '#f6f8ff', ancho: '.9', brillo: '#fbfcff', aro: '#f2f5fc', crater: '#8d93a3' })
-const SOMBRA_LUNA = `M0 ${-MR - 8}A${MR + 8} ${MR + 8} 0 0 0 0 ${MR + 8}V${MR}A${R(MR * 0.52)} ${MR} 0 0 1 0 ${-MR}Z`
+const LUNA = discoLunar(MR, '#5d6478')
 
 const copos = (k: number, rr: [number, number], dur: [number, number]) =>
   Array.from({ length: k }, () => ({ x: n(-200, 1800), r: n(rr[0], rr[1]), dx: n(-35, 35), dur: n(dur[0], dur[1]), d: n(0, 24) }))
@@ -952,7 +951,7 @@ export function nevada(s: Estado, ahoraMs: number): string {
 <path d="M30 40H42V320H30ZM208 40H220V320H208Z" fill="url(#poste)"/><path d="M39 40H42V320H39ZM217 40H220V320H217Z" fill="#6b4c32" fill-opacity=".6"/>
 <path d="M-4 40L125 6L254 40V48H-4Z" fill="#24170e"/>
 <rect x="6" y="44" width="238" height="124" rx="5" fill="#26180e"/><rect x="10" y="48" width="230" height="116" rx="4" fill="url(#tabla)"/>
-<path d="${VETAS}" fill="#1f130a" fill-opacity=".22"/><rect x="10" y="48" width="230" height="16" fill="url(#alero)"/>
+<path d="${compacto(VETAS)}" fill="#1f130a" fill-opacity=".22"/><rect x="10" y="48" width="230" height="16" fill="url(#alero)"/>
 <path d="M16 106.5C80 105.6 170 107.4 234 106.5V108.6C170 109.5 80 107.7 16 108.6Z" fill="#1c1209" fill-opacity=".55"/><path d="M16 108.6C80 107.7 170 109.5 234 108.6V109.6C170 110.5 80 108.7 16 109.6Z" fill="#a07a50" fill-opacity=".25"/>
 <path d="M237 48h3v116h-3Z" fill="#a8845a" fill-opacity=".25"/>
 <g fill="#1a110a"><circle cx="18" cy="56" r="2.2"/><circle cx="232" cy="56" r="2.2"/><circle cx="18" cy="156" r="2.2"/><circle cx="232" cy="156" r="2.2"/></g>
@@ -969,10 +968,10 @@ ${nieveT ? nieveT.html : `<path d="${nieveTecho(c)}" fill="url(#nieveT)"/>`}
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice"><defs>${s.clawd ? CLAWD_DEFS + (s.inactivo ? DEFS_SUENO : '') + (ev === 'cometa' || ev === 'envio' ? DEFS_FIESTA : '') : ''}
 <linearGradient id="cielo" x1="0" y1="0" x2="0" y2="640" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#050913"/><stop offset=".45" stop-color="#0b1325"/><stop offset=".78" stop-color="#16233f"/><stop offset="1" stop-color="#22335a"/></linearGradient>
 <radialGradient id="halo"><stop offset="0" stop-color="#d2ddf5" stop-opacity=".34"/><stop offset=".3" stop-color="#a9bbe2" stop-opacity=".12"/><stop offset="1" stop-color="#a9bbe2" stop-opacity="0"/></radialGradient>
-<radialGradient id="lunag" cx=".42" cy=".4" r=".62"><stop offset="0" stop-color="#f6f7fb"/><stop offset=".65" stop-color="#e2e6ef"/><stop offset="1" stop-color="#b4bccd"/></radialGradient>
-<filter id="suave" x="-.2" y="-.2" width="1.4" height="1.4"><feGaussianBlur stdDeviation="1.1"/></filter>
+${defsLuna('#eceff7', '#d2d7e8')}
+
 <filter id="terminador" x="-.3" y="-.3" width="1.6" height="1.6"><feGaussianBlur stdDeviation="1.8"/></filter>
-<mask id="fase"><rect width="1600" height="1000" fill="#000"/><circle cx="${MX}" cy="${MY}" r="${MR}" fill="#fff"/><path transform="translate(${MX} ${MY})" d="${SOMBRA_LUNA}" fill="#000" filter="url(#terminador)"/></mask>
+<mask id="fase"><path d="${faseLunar(MX, MY, MR, 0.76)}" fill="#fff" filter="url(#terminador)"/></mask>
 <linearGradient id="roca0" x1="0" y1="380" x2="0" y2="620" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#3e4b74"/><stop offset="1" stop-color="#26315a"/></linearGradient>
 <linearGradient id="sierraN" x1="0" y1="340" x2="0" y2="560" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#b6c3e2"/><stop offset=".6" stop-color="#8e9fc8"/><stop offset="1" stop-color="#7486b4"/></linearGradient>
 <linearGradient id="lomas" x1="0" y1="560" x2="0" y2="680" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#1c2846"/><stop offset="1" stop-color="#141c33"/></linearGradient>

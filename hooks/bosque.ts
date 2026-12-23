@@ -1,5 +1,5 @@
 import { CHISPAS_K, CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, CSS_TROPIEZO, DEFS_FIESTA, DEFS_SUENO, enFase, escala, faseAlParar, figura, GLOBO, paseo, recorrido, retrasoTarea, sombra, sprite, zetas } from './clawd.ts'
-import { AMBAR, azar, discoLunar, enCurso, enTarea, esquina, etiquetas, eventoVigente, luzEspera, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, transcurrido, unidad, unionItems, type Estado, type Compas, unCompas } from './comun.ts'
+import { AMBAR, azar, defsLuna, discoLunar, enCurso, enTarea, esquina, etiquetas, eventoVigente, luzEspera, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, transcurrido, unidad, unionItems, type Estado, type Compas, unCompas } from './comun.ts'
 
 const { r } = azar(101)
 const u = (a: number, b: number) => a + r() * (b - a)
@@ -27,7 +27,7 @@ const LUNA = { x: 470, y: 250 }
 const { r: r3 } = azar(303)
 const w3 = (a: number, b: number) => a + r3() * (b - a)
 const LR = 42
-const DISCO = discoLunar(LR, { mar: '#8a9684', opMar: '.45', raya: '#fbfff0', ancho: '.9', brillo: '#fcfff4', aro: '#f4f8e8', crater: '#8d9888' })
+const DISCO = discoLunar(LR, '#66735f')
 const SOMBRA_LUNA = `M0 ${-LR - 8}A${LR + 8} ${LR + 8} 0 0 1 0 ${LR + 8}V${LR}A${Math.round(LR * 0.62)} ${LR} 0 0 1 0 ${-LR}Z`
 
 function suelo(pts: P[]) {
@@ -353,7 +353,7 @@ const RAYOS = HACES.map(({ a, w, o }) => {
   return `<path d="${lisa([...ts.map(t => at(t, w3(0.85, 1.1))), ...[...ts].reverse().map(t => at(t, -w3(0.85, 1.1)))])}" fill-opacity="${o}"/>`
 }).join('')
 
-const ESTRELLAS = Array.from({ length: 6 * 8 }, () => { const rr = u(0.5, 1.5); return { x: q(u(0, 1600)), y: q(u(0, 430)), r: rr.toFixed(1) } })
+const ESTRELLAS = Array.from({ length: 6 * 8 }, () => { const rr = u(0.5, 1.5); return { x: q(u(0, 1600)), y: q(u(0, 430)), r: rr.toFixed(1) } }).filter(e => Math.hypot(e.x - LUNA.x, e.y - LUNA.y) > LR + 4)
 const enCaja = (e: { x: number; y: number }) => e.x > 760 && e.x < 1260 && e.y > 20 && e.y < 220
 const circulos = (l: typeof ESTRELLAS) => `<path d="${l.map(e => `M${q1(e.x - +e.r)} ${e.y}a${e.r} ${e.r} 0 1 0 ${2 * +e.r} 0a${e.r} ${e.r} 0 1 0-${2 * +e.r} 0`).join('')}"/>`
 const ESTRELLAS_SVG = `<g fill="#fff" fill-opacity=".6">${circulos(ESTRELLAS.filter(e => !enCaja(e)))}</g><g class="e" style="__F__">${circulos(ESTRELLAS.filter(enCaja))}</g>`
@@ -871,7 +871,7 @@ export function bosque(s: Estado, ahoraMs: number): string {
 <linearGradient id="roca" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6d7f75"/><stop offset=".5" stop-color="#4a5a53"/><stop offset="1" stop-color="#26312e"/></linearGradient>
 <linearGradient id="g0" x1="0" y1="596" x2="0" y2="760" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#2a3d33"/><stop offset="1" stop-color="#101f19"/></linearGradient>
 <linearGradient id="gnd" x1="0" y1="880" x2="0" y2="1000" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#0c170f"/><stop offset="1" stop-color="#060c08"/></linearGradient>
-<radialGradient id="lunag" cx=".42" cy=".4" r=".62"><stop offset="0" stop-color="#f6f9ea"/><stop offset=".65" stop-color="#e3ead4"/><stop offset="1" stop-color="#b8c4ad"/></radialGradient><filter id="suave" x="-.2" y="-.2" width="1.4" height="1.4"><feGaussianBlur stdDeviation="1.1"/></filter><filter id="terminador" x="-.3" y="-.3" width="1.6" height="1.6"><feGaussianBlur stdDeviation="1.6"/></filter><mask id="fase"><rect width="1600" height="1000" fill="#000"/><circle cx="${LUNA.x}" cy="${LUNA.y}" r="${LR}" fill="#fff"/><path transform="translate(${LUNA.x} ${LUNA.y})" d="${SOMBRA_LUNA}" fill="#000" filter="url(#terminador)"/></mask>
+${defsLuna('#ebf1dd', '#cfd8c3')}<filter id="terminador" x="-.3" y="-.3" width="1.6" height="1.6"><feGaussianBlur stdDeviation="2.4"/></filter><mask id="fase"><rect width="1600" height="1000" fill="#000"/><circle cx="${LUNA.x}" cy="${LUNA.y}" r="${LR}" fill="#fff"/><path transform="translate(${LUNA.x} ${LUNA.y})" d="${SOMBRA_LUNA}" fill="#000" filter="url(#terminador)"/></mask>
 ${GRAD_NIEBLA}<filter id="rb" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="12"/></filter><filter id="bl" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3"/></filter>
 ${[0.75, 1.1, 1.5].map((k, i) => `<g id="lu${i}"><circle r="${q(24 * k)}" fill="url(#gl)"/><circle r="${(2.4 * k).toFixed(1)}" fill="#f6ffb0"/></g><circle id="lh${i}" r="${q(48 * k)}" fill="url(#gl)" opacity=".8"/>`).join('')}<g id="lu"><circle r="24" fill="url(#gl)"/><circle r="2.4" fill="#f6ffb0"/></g>
 ${FRONDAS}${FX}${MONTE}${MATAS}${HOJAS}${DEFS.join('')}
@@ -893,7 +893,7 @@ ${ESQUINA}
 </style>
 <rect width="1600" height="1000" fill="url(#cielo)"/>
 ${ESTRELLAS_SVG.replace('__F__', fase(7, 1, 0))}
-<circle cx="${LUNA.x}" cy="${LUNA.y}" r="190" fill="url(#halo)"/><g transform="translate(${LUNA.x} ${LUNA.y})"><circle r="${LR}" fill="#132520"/><g opacity=".09">${DISCO}</g></g><g mask="url(#fase)"><g transform="translate(${LUNA.x} ${LUNA.y})">${DISCO}</g></g>
+<circle cx="${LUNA.x}" cy="${LUNA.y}" r="190" fill="url(#halo)"/><g transform="translate(${LUNA.x} ${LUNA.y})"><circle r="${LR}" fill="#10201c" fill-opacity=".8"/><g opacity=".09"><g id="disco">${DISCO}</g></g></g><g mask="url(#fase)"><use href="#disco" x="${LUNA.x}" y="${LUNA.y}"/></g>
 ${LINEAS}
 ${FAR}
 <path d="${G0.d}" fill="url(#g0)"/>
