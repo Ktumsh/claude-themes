@@ -17,6 +17,8 @@ async function fondo($: Motor, scene = 'nevada') {
   return String((svg as { props?: { source?: string } } | undefined)?.props?.source ?? '')
 }
 
+const cifras = (svg: string) => [...svg.matchAll(/>(\d+)%/g)].map(m => m[1])
+
 async function iniciar($: Motor, on: On, antes = () => {}, tema = 'nevada', falla = (_: string) => true) {
   antes()
   mock.store(on, { ajustes: { tema } })
@@ -95,7 +97,7 @@ test('al compactar, el evento y el contexto nuevo salen cuando la conversación 
   }, 'cordillera')
   const ver = async () => {
     const svg = await fondo($, 'cordillera')
-    return { evento: svg.includes('class="pe '), contexto: [...svg.matchAll(/>(\d+)%/g)].map(m => m[1]) }
+    return { evento: svg.includes('class="pe '), contexto: cifras(svg) }
   }
   await reloj.advance(10_000)
   expect(await ver()).toEqual({ evento: false, contexto: ['72'] })
@@ -106,6 +108,27 @@ test('al compactar, el evento y el contexto nuevo salen cuando la conversación 
   expect((await ver()).evento).toBe(true)
   await reloj.advance(5_000)
   expect(await ver()).toEqual({ evento: false, contexto: ['14'] })
+})
+
+test('el contexto sube con cada herramienta y el límite vuelve a 0 al reiniciarse la ventana', { timeoutMs: 15_000 }, async ($, on) => {
+  let percent = 20
+  const reloj = await iniciar($, on, () => {
+    on('ui.panes', () => ({ value: [] }))
+    on('session.usage', () => ({
+      value: { context: { window: 1000, percent }, rateLimits: [{ kind: 'five_hour', percentUsed: 80.4, resetsAt: new Date(90_000).toISOString() }] } as never,
+    }))
+  }, 'cordillera', () => false)
+  await reloj.advance(10_000)
+  expect(cifras(await fondo($, 'cordillera'))).toEqual(['20', '80'])
+  percent = 35
+  await $.tool.call({ tool: 'Read', agentId: 'a1' } as never)
+  await reloj.advance(4_000)
+  expect(cifras(await fondo($, 'cordillera'))).toEqual(['20', '80'])
+  await $.tool.call({ tool: 'Read' } as never)
+  await reloj.advance(4_000)
+  expect(cifras(await fondo($, 'cordillera'))).toEqual(['35', '80'])
+  await reloj.advance(120_000)
+  expect(cifras(await fondo($, 'cordillera'))).toEqual(['35', '0'])
 })
 
 test('la escena reacciona a la espera, a la inactividad y a los subagentes', () => {

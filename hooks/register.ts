@@ -88,10 +88,11 @@ async function cambiar($: EngineInterface, c: Cambios) {
 
 async function medida($: EngineInterface): Promise<Cambios> {
   const u = await $.session.usage()
-  return {
-    contexto: u.context.percent ?? undefined,
-    limite: u.rateLimits.find(l => l.kind === 'five_hour')?.percentUsed ?? undefined,
-  }
+  const l = u.rateLimits.find(l => l.kind === 'five_hour')
+  // El dato es el de la última respuesta: si la ventana ya se reinició, dejó de valer.
+  const vencido = l?.resetsAt !== undefined && Date.parse(l.resetsAt) <= (await $.clock.now())
+  // Entero, como se muestra: un decimal no justifica redibujar la escena.
+  return { contexto: u.context.percent ?? undefined, limite: vencido ? 0 : l && Math.round(l.percentUsed) }
 }
 
 let apagarEvento: Timer | undefined
@@ -359,10 +360,12 @@ export const register: Register = (on, options) => {
     if (e.agentId !== undefined) return res
     const comando = e.tool === 'Bash' || e.tool === 'PowerShell' ? e.command : ''
     const shell = res.isError ? '' : comando
-    if (PRUEBAS.test(comando)) await lanzar($, res.isError ? 'reprueba' : 'aprueba')
-    else if (res.isError) await lanzar($, 'rayo')
-    else if (/\bgit\s+push\b|\bgh\s+pr\s+(?:create|merge)\b/.test(shell)) await lanzar($, 'envio')
-    else if (/\bgit\s+commit\b/.test(shell)) await lanzar($, 'cometa')
+    const m = await medida($).catch((): Cambios => ({}))
+    if (PRUEBAS.test(comando)) await lanzar($, res.isError ? 'reprueba' : 'aprueba', m)
+    else if (res.isError) await lanzar($, 'rayo', m)
+    else if (/\bgit\s+push\b|\bgh\s+pr\s+(?:create|merge)\b/.test(shell)) await lanzar($, 'envio', m)
+    else if (/\bgit\s+commit\b/.test(shell)) await lanzar($, 'cometa', m)
+    else await cambiar($, m)
     return res
   })
 
