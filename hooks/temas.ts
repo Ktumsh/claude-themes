@@ -156,7 +156,7 @@ export const TEMAS: Record<string, Tema> = Object.fromEntries([
   }),
   tema('atacama', atacama, {
     horizonte: 0.62,
-    superficies: ['#150e12', '#1d1418', '#251a1e', '#2e2024'], textos: ['#f6ece8', '#dbc8c2', '#b19b95'], acento: '#e0a77a', tinte: '#150e12',
+    superficies: ['#120d17', '#1a1321', '#221a2b', '#2b2135'], textos: ['#f7ecf0', '#dcc8d1', '#b29dab'], acento: '#e8a47e', tinte: '#120d17',
     sonido: {
       escala: ['D5', 'E5', 'A5', 'D6'],
       ambiente: {
