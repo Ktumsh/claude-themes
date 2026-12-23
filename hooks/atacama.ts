@@ -1,5 +1,5 @@
 import { CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, CSS_TROPIEZO, DEFS_FIESTA, DEFS_SUENO, enFase, escala, faseAlParar, figura, paseo, recorrido, retrasoTarea, sombra, sprite, zetas } from './clawd.ts'
-import { azar, enCurso, enTarea, esquina, etiquetas, eventoVigente, fundidoPicos, luzEspera, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, unidad, type Estado } from './comun.ts'
+import { azar, enCurso, enTarea, esquina, etiquetas, eventoVigente, fundidoPicos, luzEspera, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, unidad, type Estado, type Compas, unCompas } from './comun.ts'
 
 const { r, n } = azar(67)
 
@@ -462,17 +462,21 @@ const TELESCOPIO = (gira: boolean) => {
 }
 
 
-function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: string[]) {
+const CSS_COMPAS =
+  `.tm{transform-origin:126px 176px;animation:tm 2.4s linear 1 both}@keyframes tm{0%,62%,100%{transform:rotate(0)}5%{transform:rotate(-2.2deg)}10%{transform:rotate(2deg)}16%{transform:rotate(-1.6deg)}23%{transform:rotate(1.3deg)}31%{transform:rotate(-.9deg)}40%{transform:rotate(.6deg)}50%{transform:rotate(-.3deg)}}` +
+  `.pv{opacity:0;animation:pv 2.2s ease-out 1 both}@keyframes pv{0%{opacity:0;transform:translateY(6px)}25%{opacity:.85}100%{opacity:0;transform:translateY(-14px)}}` +
+  `.an{opacity:0;animation:an 1.6s ease-out 1 both}@keyframes an{0%{opacity:0;transform:scale(.2)}15%{opacity:1}100%{opacity:0;transform:scale(2.3)}}`
+
+function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: string[], compas: Compas) {
   reglas.push(CLAWD_CSS)
-  const retEv = `style="animation-delay:${retrasoEvento(s, ahoraMs)()}"`
   const evento = (html: string, ayudante = false) => {
     if (ev === 'cometa' || ev === 'envio') {
-      const chispas = ayudante ? '' : `<g transform="translate(0 -38)" style="animation-delay:${retrasoEvento(s, ahoraMs)(0.2)}">${CHISPAS_K.map(([x, y]) => `<g class="kxs" style="--x:${x}px;--y:${y}px;animation-delay:inherit"><use href="#ks" transform="scale(2)"/></g>`).join('')}</g>`
-      return `<g class="kxh" ${retEv}>${html}</g>${chispas}`
+      const chispas = ayudante ? '' : `<g transform="translate(0 -38)">${CHISPAS_K.map(([x, y]) => `<g class="kxs ${compas.en('kxs', 0.2)}" style="--x:${x}px;--y:${y}px"><use href="#ks" transform="scale(2)"/></g>`).join('')}</g>`
+      return `<g class="kxh ${compas.en('kxh')}">${html}</g>${chispas}`
     }
     if (ev === 'rayo' && !ayudante) {
-      const polvo = [-34, -24, -40].map((x, i) => `<g transform="translate(${x} ${-2 - i * 3})"><ellipse class="kxp" style="--x:${-6 - i * 5}px;animation-delay:${retrasoEvento(s, ahoraMs)(0.42 + i * 0.06)}" rx="${7 + i * 2}" ry="${4 + i}" fill="#c9a89c"/></g>`).join('')
-      return `<g class="kxr" ${retEv}>${html}</g>${polvo}`
+      const polvo = [-34, -24, -40].map((x, i) => `<g transform="translate(${x} ${-2 - i * 3})"><ellipse class="kxp ${compas.en('kxp', 0.42 + i * 0.06)}" style="--x:${-6 - i * 5}px" rx="${7 + i * 2}" ry="${4 + i}" fill="#c9a89c"/></g>`).join('')
+      return `<g class="kxr ${compas.en('kxr')}">${html}</g>${polvo}`
     }
     return html
   }
@@ -541,6 +545,7 @@ export function atacama(s: Estado, ahoraMs: number): string {
   const w1 = s.trabajando ? 1 : 0
   const hayTrabajo = enCurso(s.trabajoMs, ahoraMs) && w0 !== w1
   const reglas: string[] = []
+  const compas = unCompas(s, ahoraMs, CSS_TROPIEZO + CSS_FIESTA + CSS_COMPAS)
 
   const c = unidad(s.contexto, 3)
   const cA = unidad(antesC, 3)
@@ -616,8 +621,8 @@ export function atacama(s: Estado, ahoraMs: number): string {
   const llamada = luzEspera(s, ahoraMs, reglas, 'translate(1318 537.8)', 90, `<ellipse cy="9" rx="70" ry="7" fill="url(#leg)"/><path d="M-1.4-1.4h2.8v2.6h-2.8Z" fill="#fff0cc"/>`)
   const temblor = ev === 'rayo'
   const sismo = temblor
-    ? `<g class="pv" style="animation-delay:${retraso(0.15)}">${POLVO_SAL.map(p => `<path transform="translate(${p.x} ${p.y + 14})" d="${p.m}" fill="url(#pol)"/>`).join('')}</g>` +
-      `<g clip-path="url(#lg${nL})">${[0, 0.35, 0.7].map(d => `<g transform="translate(${xi(sueloL(nL, -0.15, 0.2))}) scale(${f1(0.4 + 0.6 * escalaL(nL))})"><path class="an" style="animation-delay:${retraso(0.25 + d)}" d="${ANILLO}" fill="#f0c8b8" fill-opacity=".35" fill-rule="evenodd"/></g>`).join('')}</g>`
+    ? `<g class="pv ${compas.en('pv', 0.15)}">${POLVO_SAL.map(p => `<path transform="translate(${p.x} ${p.y + 14})" d="${p.m}" fill="url(#pol)"/>`).join('')}</g>` +
+      `<g clip-path="url(#lg${nL})">${[0, 0.35, 0.7].map(d => `<g transform="translate(${xi(sueloL(nL, -0.15, 0.2))}) scale(${f1(0.4 + 0.6 * escalaL(nL))})"><path class="an ${compas.en('an', 0.25 + d)}" d="${ANILLO}" fill="#f0c8b8" fill-opacity=".35" fill-rule="evenodd"/></g>`).join('')}</g>`
     : ''
 
   const envio = ev === 'envio'
@@ -649,7 +654,7 @@ export function atacama(s: Estado, ahoraMs: number): string {
   veloAhora.forEach((o, i) => o !== veloAntes[i] && reglas.push(pasoVelo(`xq${i}`, `opacity:${veloAntes[i]}`)))
   const conVelo = (i: number, html: string) => (veloAhora[i] === 1 && veloAntes[i] === 1 ? html : `<g class="xq${i}" opacity="${veloAhora[i]}">${html}</g>`)
   const fiesta = ev === 'cometa' || ev === 'envio'
-  const clawd = s.clawd ? escenaClawd(s, ahoraMs, ev, reglas) : TELESCOPIO(false)
+  const clawd = s.clawd ? escenaClawd(s, ahoraMs, ev, reglas, compas) : TELESCOPIO(false)
   if (s.clawd && fiesta) reglas.push(CSS_FIESTA)
   if (s.clawd && ev === 'rayo') reglas.push(CSS_TROPIEZO)
 
@@ -669,7 +674,7 @@ export function atacama(s: Estado, ahoraMs: number): string {
     PERNOS.map(perno).join('') +
     `<text x="26" y="37" class="et">${etq.contexto}</text>${valor(40, s.contexto, s.contextoTxt, 0, fundeC)}<text x="26" y="72" class="et">${etq.limite}</text>${valor(75, s.limite, s.limiteTxt, 1, fundeL)}`
   const monticulo = `<path d="${MONTICULO}" fill="url(#mo)"/>${PIEDRAS.map(p => `<path d="${p.d}" fill="${p.c}"/>`).join('')}`
-  const indicador = `<g class="ind"><g${temblor ? ` class="tm" ${ret}` : ''}><g transform="rotate(-1.1 126 176)">${postes}${placa}</g></g>${monticulo}</g>`
+  const indicador = `<g class="ind"><g${temblor ? ` class="tm ${compas.en('tm')}"` : ''}><g transform="rotate(-1.1 126 176)">${postes}${placa}</g></g>${monticulo}</g>`
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice"><defs>${s.clawd ? CLAWD_DEFS + (s.inactivo ? DEFS_SUENO : '') + (fiesta ? DEFS_FIESTA : '') : ''}
 <linearGradient id="cielo" x1="0" y1="0" x2="0" y2="${HZ}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#05040a"/><stop offset=".4" stop-color="#0e0a18"/><stop offset=".72" stop-color="#22121e"/><stop offset=".9" stop-color="#3c1c24"/><stop offset="1" stop-color="#562a2a"/></linearGradient>
@@ -726,11 +731,8 @@ export function atacama(s: Estado, ahoraMs: number): string {
 .bg{opacity:0;animation:bg 2.7s linear 1 both}@keyframes bg{0%,40%{opacity:0}48%{opacity:1}72%,100%{opacity:0}}
 .br{fill:#e2e0fa;animation-name:br;animation-timing-function:linear;animation-iteration-count:infinite}@keyframes br{0%{opacity:0;transform:translateX(0)}30%,70%{opacity:1}100%{opacity:0;transform:translateX(var(--dx))}}
 .st{opacity:0;animation-name:st;animation-timing-function:linear;animation-iteration-count:infinite}@keyframes st{0%{opacity:0;transform:translate(0,0)}3%,20%{opacity:.7}24%,100%{opacity:0;transform:translate(var(--dx),var(--dy))}}
-.tm{transform-origin:126px 176px;animation:tm 2.4s linear 1 both}@keyframes tm{0%,62%,100%{transform:rotate(0)}5%{transform:rotate(-2.2deg)}10%{transform:rotate(2deg)}16%{transform:rotate(-1.6deg)}23%{transform:rotate(1.3deg)}31%{transform:rotate(-.9deg)}40%{transform:rotate(.6deg)}50%{transform:rotate(-.3deg)}}
-.pv{opacity:0;animation:pv 2.2s ease-out 1 both}@keyframes pv{0%{opacity:0;transform:translateY(6px)}25%{opacity:.85}100%{opacity:0;transform:translateY(-14px)}}
-.an{opacity:0;animation:an 1.6s ease-out 1 both}@keyframes an{0%{opacity:0;transform:scale(.2)}15%{opacity:1}100%{opacity:0;transform:scale(2.3)}}
 .et{font:700 13px ${ET_FONT};letter-spacing:1.6px;fill:#efe6cf}.va{font:800 22px ${ET_FONT};fill:#fbf3dc;text-anchor:end}
-${reglas.join('')}${cssEv}
+${compas.css(CSS_COMPAS + reglas.join(''))}${cssEv}
 ${ESQUINA}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>

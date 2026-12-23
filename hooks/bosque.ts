@@ -1,5 +1,5 @@
 import { CHISPAS_K, CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, CSS_TROPIEZO, DEFS_FIESTA, DEFS_SUENO, enFase, escala, faseAlParar, figura, GLOBO, paseo, recorrido, retrasoTarea, sombra, sprite, zetas } from './clawd.ts'
-import { AMBAR, azar, discoLunar, enCurso, enTarea, esquina, etiquetas, eventoVigente, luzEspera, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, transcurrido, unidad, unionItems, type Estado } from './comun.ts'
+import { AMBAR, azar, discoLunar, enCurso, enTarea, esquina, etiquetas, eventoVigente, luzEspera, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, transcurrido, unidad, unionItems, type Estado, type Compas, unCompas } from './comun.ts'
 
 const { r } = azar(101)
 const u = (a: number, b: number) => a + r() * (b - a)
@@ -669,17 +669,21 @@ const CSS_AYUDA =
   kfa('khz', '0%,14%{opacity:1}15.5%,65.9%{opacity:0}66.5%,100%{opacity:1}') +
   kfa('khf', '0%,13.9%{opacity:0;transform:translate(0,-28px) scale(.74)}14%{opacity:1;transform:translate(0,-28px) scale(.74)}18%{transform:translate(6px,-46px) scale(.9)}23%{transform:translate(-5px,-64px) scale(1)}28%{transform:translate(10px,-82px)}33%{transform:translate(3px,-100px)}37%{opacity:1;transform:translate(14px,-114px)}41%{opacity:0;transform:translate(8px,-128px)}41.1%,47%{opacity:0;transform:translate(-46px,-92px)}50%{opacity:1;transform:translate(-42px,-86px)}54%{transform:translate(-30px,-70px)}58%{transform:translate(-36px,-54px)}62%{transform:translate(-18px,-42px)}66%{opacity:1;transform:translate(-5px,-29px) scale(.8)}67%,100%{opacity:0;transform:translate(-5px,-28px) scale(.74)}')
 
-function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: string[]) {
+const CSS_COMPAS =
+  `.cx{animation:cx 2.2s linear 1 both}@keyframes cx{0%{transform:translateX(0)}17%{transform:translateX(var(--a))}33%{transform:translateX(0)}50%{transform:translateX(calc(var(--a)*-1))}67%{transform:translateX(0)}83%{transform:translateX(var(--a))}100%{transform:translateX(0)}}` +
+  `.cy{animation:cy 2.2s linear 1 both}@keyframes cy{0%{opacity:0;transform:translate(0,0);animation-timing-function:ease-out}8%{opacity:1}60%{opacity:1;transform:translate(0,calc(var(--r)*-1));animation-timing-function:ease-in}100%{opacity:0;transform:translate(var(--dx),calc(var(--r)*-1 - var(--dy)))}}` +
+  `.ro{opacity:0;animation:ro 2.2s linear 1 both}@keyframes ro{0%{opacity:0}6%{opacity:1}58%{opacity:1}62%{opacity:0}67%{opacity:1}84%{opacity:1}92%{opacity:0}100%{opacity:0}}`
+
+function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: string[], compas: Compas) {
   reglas.push(CLAWD_CSS)
-  const retEv = `style="animation-delay:${retrasoEvento(s, ahoraMs)()}"`
   const evento = (html: string, ayudante = false) => {
     if (ev === 'cometa' || ev === 'envio') {
-      const chispas = ayudante ? '' : `<g transform="translate(0 -38)" style="animation-delay:${retrasoEvento(s, ahoraMs)(0.2)}">${CHISPAS_K.map(([x, y]) => `<g class="kxs" style="--x:${x}px;--y:${y}px;animation-delay:inherit"><use href="#ks" transform="scale(2)"/></g>`).join('')}</g>`
-      return `<g class="kxh" ${retEv}>${html}</g>${chispas}`
+      const chispas = ayudante ? '' : `<g transform="translate(0 -38)">${CHISPAS_K.map(([x, y]) => `<g class="kxs ${compas.en('kxs', 0.2)}" style="--x:${x}px;--y:${y}px"><use href="#ks" transform="scale(2)"/></g>`).join('')}</g>`
+      return `<g class="kxh ${compas.en('kxh')}">${html}</g>${chispas}`
     }
     if (ev === 'rayo' && !ayudante) {
-      const polvo = [-34, -24, -40].map((x, i) => `<g transform="translate(${x} ${-2 - i * 3})"><ellipse class="kxp" style="--x:${-6 - i * 5}px;animation-delay:${retrasoEvento(s, ahoraMs)(0.42 + i * 0.06)}" rx="${7 + i * 2}" ry="${4 + i}" fill="#4f5a43"/></g>`).join('')
-      return `<g class="kxr" ${retEv}>${html}</g>${polvo}`
+      const polvo = [-34, -24, -40].map((x, i) => `<g transform="translate(${x} ${-2 - i * 3})"><ellipse class="kxp ${compas.en('kxp', 0.42 + i * 0.06)}" style="--x:${-6 - i * 5}px" rx="${7 + i * 2}" ry="${4 + i}" fill="#4f5a43"/></g>`).join('')
+      return `<g class="kxr ${compas.en('kxr')}">${html}</g>${polvo}`
     }
     return html
   }
@@ -769,6 +773,7 @@ export function bosque(s: Estado, ahoraMs: number): string {
   const w1 = s.trabajando ? 1 : 0
   const hayTrabajo = enCurso(s.trabajoMs, ahoraMs) && w0 !== w1
   const reglas: string[] = []
+  const compas = unCompas(s, ahoraMs, CSS_TROPIEZO + CSS_FIESTA + CSS_COMPAS)
 
   const c = unidad(s.contexto, 3)
   const cA = unidad(antesC, 3)
@@ -825,9 +830,9 @@ export function bosque(s: Estado, ahoraMs: number): string {
     ev === 'fugaz'
       ? `<g transform="translate(1390 335)"><g class="bx" style="${ret}"><g class="by" style="${ret}"><g class="br" style="${ret}"><g transform="scale(.6)">${['<g transform="translate(-2 -1.6)" fill="#a9cbb6" fill-opacity=".38">', '<g fill="#030706">'].map(g => g + `<g class="bw">${MURCIELAGO}</g><g transform="scale(-1 1)"><g class="bw">${MURCIELAGO}</g></g><path d="M0-13C2.5-13 4.5-9 5-3C5 5 2.5 11 0 13C-2.5 11-5 5-5-3C-4.5-9-2.5-13 0-13ZM-3.5-11L-5.5-19L-1-13.5ZM3.5-11L5.5-19L1-13.5Z"/></g>`).join('')}</g></g></g></g></g>`
       : ev === 'cometa'
-        ? ENJAMBRE.map(f => `<g class="cx" style="--a:${f.a}px;animation-delay:${retraso(f.d)}"><g class="cy" style="--r:${f.rise}px;--dx:${f.dx}px;--dy:${f.dy}px;animation-delay:${retraso(f.d)}"><use href="#lu" transform="translate(1305 790) scale(${f.k})"/></g></g>`).join('')
+        ? ENJAMBRE.map(f => `<g class="cx ${compas.en('cx', f.d)}" style="--a:${f.a}px"><g class="cy ${compas.en('cy', f.d)}" style="--r:${f.rise}px;--dx:${f.dx}px;--dy:${f.dy}px"><use href="#lu" transform="translate(1305 790) scale(${f.k})"/></g></g>`).join('')
         : ev === 'rayo'
-          ? `<g class="ro" style="${ret}"><g transform="translate(70 26)"><circle cx="318" cy="704" r="24" fill="url(#rg2)"/><circle cx="346" cy="704" r="24" fill="url(#rg2)"/><path d="M308 706Q316 698 328 704Q318 711 308 706ZM336 704Q348 698 356 706Q346 711 336 704Z" fill="#ff3a28"/></g></g>`
+          ? `<g class="ro ${compas.en('ro')}"><g transform="translate(70 26)"><circle cx="318" cy="704" r="24" fill="url(#rg2)"/><circle cx="346" cy="704" r="24" fill="url(#rg2)"/><path d="M308 706Q316 698 328 704Q318 711 308 706ZM336 704Q348 698 356 706Q346 711 336 704Z" fill="#ff3a28"/></g></g>`
           : ''
 
   // Tests: el piloto de la cámara trampa del tronco destella verde si pasan o rojo si fallan.
@@ -848,7 +853,7 @@ export function bosque(s: Estado, ahoraMs: number): string {
   const veloAntes = velo(enCurso(s.esperaMs, ahoraMs, 1500) ? !s.espera : s.espera, enCurso(s.inactivoMs, ahoraMs, 1500) ? !s.inactivo : s.inactivo)
   if (veloAhora !== veloAntes) reglas.push(pasada(Math.max(s.esperaMs, s.inactivoMs), ahoraMs, 1500)('xw', `opacity:${veloAntes}`))
   const conVelo = (html: string) => (veloAhora === 1 && veloAntes === 1 ? html : `<g class="xw" opacity="${veloAhora}">${html}</g>`)
-  const clawd = s.clawd ? escenaClawd(s, ahoraMs, ev, reglas) : ''
+  const clawd = s.clawd ? escenaClawd(s, ahoraMs, ev, reglas, compas) : ''
   if (s.clawd && (ev === 'cometa' || ev === 'envio')) reglas.push(CSS_FIESTA)
   if (s.clawd && ev === 'rayo') reglas.push(CSS_TROPIEZO)
 
@@ -881,11 +886,8 @@ ${TONOS.flatMap((t, i) => t.map((c, j) => `.z${i * 3 + j}{fill:${c}}`)).join('')
 .by{animation:by 2.6s ease-in-out 1 both}@keyframes by{0%{transform:translateY(0)}14%{transform:translateY(70px)}28%{transform:translateY(130px)}40%{transform:translateY(104px)}52%{transform:translateY(122px)}66%{transform:translateY(20px)}82%{transform:translateY(-180px)}100%{transform:translateY(-440px)}}
 .br{animation:br 2.6s ease-in-out 1 both}@keyframes br{0%{transform:rotate(-20deg) scale(.6)}20%{transform:rotate(-8deg) scale(.9)}45%{transform:rotate(6deg) scale(1)}70%{transform:rotate(18deg) scale(.95)}100%{transform:rotate(28deg) scale(.8)}}
 .bw{animation:bw .16s ease-in-out infinite alternate}@keyframes bw{from{transform:rotate(-30deg)}to{transform:rotate(24deg)}}
-.cx{animation:cx 2.2s linear 1 both}@keyframes cx{0%{transform:translateX(0)}17%{transform:translateX(var(--a))}33%{transform:translateX(0)}50%{transform:translateX(calc(var(--a)*-1))}67%{transform:translateX(0)}83%{transform:translateX(var(--a))}100%{transform:translateX(0)}}
-.cy{animation:cy 2.2s linear 1 both}@keyframes cy{0%{opacity:0;transform:translate(0,0);animation-timing-function:ease-out}8%{opacity:1}60%{opacity:1;transform:translate(0,calc(var(--r)*-1));animation-timing-function:ease-in}100%{opacity:0;transform:translate(var(--dx),calc(var(--r)*-1 - var(--dy)))}}
-.ro{opacity:0;animation:ro 2.2s linear 1 both}@keyframes ro{0%{opacity:0}6%{opacity:1}58%{opacity:1}62%{opacity:0}67%{opacity:1}84%{opacity:1}92%{opacity:0}100%{opacity:0}}
 .nl{font:600 10.5px 'Segoe UI',system-ui,sans-serif;letter-spacing:1.6px;fill:#7fc890;text-anchor:middle}.nv{font:700 36px Georgia,'Times New Roman',serif;text-anchor:middle;fill:#a6f2b6;stroke:#06140c;stroke-width:.8px;paint-order:stroke}.ng{fill:#4fdc7c;stroke:none}
-${reglas.join('')}
+${compas.css(CSS_COMPAS + reglas.join(''))}
 ${ESQUINA}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>

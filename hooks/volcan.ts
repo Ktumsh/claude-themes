@@ -1,5 +1,5 @@
 import { CHISPAS_K, CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, CSS_TROPIEZO, DEFS_FIESTA, DEFS_SUENO, enFase, escala, faseAlParar, figura, GLOBO, paseo, recorrido, retrasoTarea, sombra, sprite, zetas } from './clawd.ts'
-import { AMBAR, azar, ease, enCurso, enTarea, esquina, etiquetas, EVENTO_MS, eventoVigente, luzEspera, mezcla, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, TRANS_MS, unidad, unionItems, type Estado } from './comun.ts'
+import { AMBAR, azar, ease, enCurso, enTarea, esquina, etiquetas, EVENTO_MS, eventoVigente, luzEspera, mezcla, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, TRANS_MS, unidad, unionItems, type Estado, type Compas, unCompas } from './comun.ts'
 
 const { r, n } = azar(41)
 
@@ -386,7 +386,7 @@ const PASTO_IND = 'M110 182Q108 170 104 162Q111 170 113 181ZM115 182Q117 168 122
 const ESQUINA = esquina('ind', 192)
 const CSS_BOMBA = `.bx,.px{animation-name:bx;animation-timing-function:linear;animation-fill-mode:forwards}@keyframes bx{from{transform:translateX(0)}to{transform:translateX(var(--dx))}}.by,.py,.bm{animation-delay:inherit;animation-duration:inherit}.by,.py{animation-name:by;animation-fill-mode:forwards}@keyframes by{0%{transform:translateY(0);animation-timing-function:cubic-bezier(.15,.6,.4,1)}45%{transform:translateY(var(--h));animation-timing-function:cubic-bezier(.6,0,.85,.45)}100%{transform:translateY(var(--ly))}}.bm{opacity:0;animation-name:bm;animation-fill-mode:forwards}@keyframes bm{0%{opacity:0}5%{opacity:1}92%{opacity:1}100%{opacity:0}}.sp{opacity:0;animation:sp .7s ease-out 1 forwards}@keyframes sp{0%{opacity:0}20%{opacity:1}100%{opacity:0}}`
 const CSS_COMETA = `.ft{opacity:0;transform:scaleY(0);animation:ft 2.6s 1 forwards}@keyframes ft{0%{transform:scaleY(0);opacity:0}18%{transform:scaleY(1);opacity:1}60%{transform:scaleY(.85);opacity:.9}100%{transform:scaleY(.25);opacity:0}}.ff{opacity:0;animation:ff 2.6s 1 forwards}@keyframes ff{0%{opacity:0}18%{opacity:.9}70%{opacity:.5}100%{opacity:0}}.fs{fill:#ffc25a;opacity:0;animation:fs 2.4s 1 forwards}@keyframes fs{0%{opacity:0;transform:translate(0,0);animation-timing-function:cubic-bezier(.2,.7,.4,1)}8%{opacity:1}50%{transform:translate(calc(var(--dx)*.62),var(--dy));animation-timing-function:cubic-bezier(.6,0,.9,.5)}100%{opacity:0;transform:translate(var(--dx),calc(var(--dy)*-.3))}}`
-const CSS_RAYO = `.rn{opacity:0;animation:rn 2.4s 1 forwards}@keyframes rn{0%{opacity:0}10%{opacity:1}85%{opacity:.9}100%{opacity:0}}.rl{opacity:0;animation:rl 1.6s 1 forwards}@keyframes rl{0%{opacity:0}8%{opacity:1}18%{opacity:.1}30%{opacity:.9}55%,100%{opacity:0}}.rf{opacity:0;animation:rf 1.6s 1 forwards}@keyframes rf{0%{opacity:0}8%{opacity:.14}18%{opacity:0}30%{opacity:.1}50%,100%{opacity:0}}.rb{opacity:0;animation:rb 1.6s 1 forwards}@keyframes rb{0%{opacity:0}8%{opacity:1}18%{opacity:0}30%{opacity:.85}50%,100%{opacity:0}}.tb{animation:tb 2.2s linear 1 forwards}@keyframes tb{0%,100%{transform:translate(0,0)}3%{transform:translate(-5px,1.5px)}7%{transform:translate(5px,-1.5px)}11%{transform:translate(-4px,1px)}16%{transform:translate(3.5px,-1px)}22%{transform:translate(-2.6px,.6px)}29%{transform:translate(1.8px,0)}37%{transform:translate(-1px,0)}46%{transform:translate(0,0)}}.pc{animation:pc 2.2s 1 forwards}@keyframes pc{0%{opacity:1}6%{opacity:0}9%{opacity:1}13%,58%{opacity:0}70%,100%{opacity:1}}`
+const CSS_RAYO = `.bs{animation:bs 1.6s cubic-bezier(.15,.6,.4,1) 1 both}@keyframes bs{0%{transform:translateY(0)}45%{transform:translateY(var(--h));animation-timing-function:cubic-bezier(.6,0,.85,.45)}100%{transform:translateY(var(--ly))}}.bo{animation:bo 1.6s linear 1 both}@keyframes bo{0%{opacity:0;transform:translateX(0)}2%{opacity:.7}5%,92%{opacity:1;animation-timing-function:ease}100%{opacity:0;transform:translateX(var(--dx))}}.rn{opacity:0;animation:rn 2.4s 1 forwards}@keyframes rn{0%{opacity:0}10%{opacity:1}85%{opacity:.9}100%{opacity:0}}.rl{opacity:0;animation:rl 1.6s 1 forwards}@keyframes rl{0%{opacity:0}8%{opacity:1}18%{opacity:.1}30%{opacity:.9}55%,100%{opacity:0}}.rf{opacity:0;animation:rf 1.6s 1 forwards}@keyframes rf{0%{opacity:0}8%{opacity:.14}18%{opacity:0}30%{opacity:.1}50%,100%{opacity:0}}.rb{opacity:0;animation:rb 1.6s 1 forwards}@keyframes rb{0%{opacity:0}8%{opacity:1}18%{opacity:0}30%{opacity:.85}50%,100%{opacity:0}}.tb{animation:tb 2.2s linear 1 forwards}@keyframes tb{0%,100%{transform:translate(0,0)}3%{transform:translate(-5px,1.5px)}7%{transform:translate(5px,-1.5px)}11%{transform:translate(-4px,1px)}16%{transform:translate(3.5px,-1px)}22%{transform:translate(-2.6px,.6px)}29%{transform:translate(1.8px,0)}37%{transform:translate(-1px,0)}46%{transform:translate(0,0)}}.pc{animation:pc 2.2s 1 forwards}@keyframes pc{0%{opacity:1}6%{opacity:0}9%{opacity:1}13%,58%{opacity:0}70%,100%{opacity:1}}`
 
 const tramos = (html: string[], u: { desde: number; total: number; sale: boolean }, clase: string) => {
   const resto = html.slice(u.desde).join('')
@@ -474,17 +474,16 @@ const CSS_AYUDA_BALDE =
   `.khw{animation:khw ${D_AYUDA}s linear infinite}@keyframes khw{0%,57%{transform:scaleY(0)}58.2%,63%{transform:none}64.5%{transform:translateY(9px) scaleY(0)}64.6%,100%{transform:scaleY(0)}}`
 const enMano = '<g transform="translate(1 5.2)"><use href="#kbu"/></g>'
 
-function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: string[]) {
+function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: string[], compas: Compas) {
   reglas.push(CLAWD_CSS)
-  const retEv = `style="animation-delay:${retrasoEvento(s, ahoraMs)()}"`
   const evento = (html: string, ayudante = false) => {
     if (ev === 'cometa' || ev === 'envio') {
-      const chispas = ayudante ? '' : `<g transform="translate(0 -38)" style="animation-delay:${retrasoEvento(s, ahoraMs)(0.2)}">${CHISPAS_K.map(([x, y]) => `<g class="kxs" style="--x:${x}px;--y:${y}px;animation-delay:inherit"><use href="#ks" transform="scale(2)"/></g>`).join('')}</g>`
-      return `<g class="kxh" ${retEv}>${html}</g>${chispas}`
+      const chispas = ayudante ? '' : `<g transform="translate(0 -38)">${CHISPAS_K.map(([x, y]) => `<g class="kxs ${compas.en('kxs', 0.2)}" style="--x:${x}px;--y:${y}px"><use href="#ks" transform="scale(2)"/></g>`).join('')}</g>`
+      return `<g class="kxh ${compas.en('kxh')}">${html}</g>${chispas}`
     }
     if (ev === 'rayo' && !ayudante) {
-      const ceniza = [-34, -24, -40].map((x, i) => `<g transform="translate(${x} ${-2 - i * 3})"><ellipse class="kxp" style="--x:${-6 - i * 5}px;animation-delay:${retrasoEvento(s, ahoraMs)(0.42 + i * 0.06)}" rx="${7 + i * 2}" ry="${4 + i}" fill="#7d7680"/></g>`).join('')
-      return `<g class="kxr" ${retEv}>${html}</g>${ceniza}`
+      const ceniza = [-34, -24, -40].map((x, i) => `<g transform="translate(${x} ${-2 - i * 3})"><ellipse class="kxp ${compas.en('kxp', 0.42 + i * 0.06)}" style="--x:${-6 - i * 5}px" rx="${7 + i * 2}" ry="${4 + i}" fill="#7d7680"/></g>`).join('')
+      return `<g class="kxr ${compas.en('kxr')}">${html}</g>${ceniza}`
     }
     return html
   }
@@ -555,6 +554,7 @@ export function volcan(s: Estado, ahoraMs: number): string {
   const w1 = s.trabajando ? 1 : 0
   const hayTrabajo = enCurso(s.trabajoMs, ahoraMs) && w0 !== w1
   const reglas: string[] = []
+  const compas = unCompas(s, ahoraMs, CSS_TROPIEZO + CSS_FIESTA + CSS_COMETA + CSS_RAYO + CSS_BOMBA)
 
   const c = unidad(s.contexto, 3)
   const cA = unidad(hayC ? s.contextoAntes : s.contexto, 3)
@@ -706,18 +706,19 @@ export function volcan(s: Estado, ahoraMs: number): string {
   const lucesAgua = tramos(encendidas.map(i => REFLEJO_LUZ[i]!), lu, 'xl')
 
   const bomba = (b: (typeof BOMBAS)[number], i: number, clase: string) => {
-    const d = `animation-delay:${retraso(b.d)};animation-duration:${b.dur.toFixed(2)}s`
-    return `<g class="${clase}x" style="--dx:${b.dx.toFixed(0)}px;${d}"><g class="${clase}y" style="--h:${(-b.h).toFixed(0)}px;--ly:${b.ly.toFixed(0)}px"><circle class="bm" cx="${CX}" cy="${CY}" r="${(b.r * 2.6).toFixed(1)}" fill="url(#bomba${i % 3 ? 1 : 0})"/></g></g><ellipse class="sp" cx="${(CX + b.dx).toFixed(0)}" cy="${(CY + b.ly).toFixed(0)}" rx="9" ry="3.5" fill="url(#res)" style="animation-delay:${retraso(b.d + b.dur * 0.97)}"/>`
+    const enBomba = (n: string) => (clase === 'p' ? ` ${compas.en(n, b.d, b.dur)}` : '')
+    const d = clase === 'p' ? '' : `;animation-delay:${retraso(b.d)};animation-duration:${b.dur.toFixed(2)}s`
+    return `<g class="${clase}x${enBomba('bo')}" style="--dx:${b.dx.toFixed(0)}px${d}"><g class="${clase}y${enBomba('bs')}" style="--h:${(-b.h).toFixed(0)}px;--ly:${b.ly.toFixed(0)}px"><circle${clase === 'p' ? '' : ' class="bm"'} cx="${CX}" cy="${CY}" r="${(b.r * 2.6).toFixed(1)}" fill="url(#bomba${i % 3 ? 1 : 0})"/></g></g><ellipse class="sp ${compas.en('sp', b.d + b.dur * 0.97)}" cx="${(CX + b.dx).toFixed(0)}" cy="${(CY + b.ly).toFixed(0)}" rx="9" ry="3.5" fill="url(#res)"/>`
   }
-  const chispas = CHISPAS.map(p => `<circle class="fs" cx="${CX + p.x}" cy="${CY}" r="${p.r}" style="--dx:${p.dx}px;--dy:${p.dy}px;animation-delay:${retraso(0.1 + p.d)}"/>`).join('')
+  const chispas = ev !== 'cometa' ? '' : CHISPAS.map(p => `<circle class="fs ${compas.en('fs', 0.1 + p.d)}" cx="${CX + p.x}" cy="${CY}" r="${p.r}" style="--dx:${p.dx}px;--dy:${p.dy}px"/>`).join('')
   const rayo = ev === 'rayo'
   const evento =
     ev === 'fugaz'
       ? BOMBAS_FUGAZ.map((b, i) => bomba(b, i, 'b')).join('')
       : ev === 'cometa'
-        ? `<ellipse class="ff" ${ret} cx="${CX}" cy="${CY - 70}" rx="240" ry="180" fill="url(#res)"/><g filter="url(#fuente)"><g class="ft" style="transform-origin:${CX}px ${CY}px;animation-delay:${retraso()}"><path d="M${CX - 14} ${CY + 6}C${CX - 14} ${CY - 62} ${CX - 10} ${CY - 122} ${CX - 3} ${CY - 192}C${CX} ${CY - 212} ${CX + 4} ${CY - 212} ${CX + 7} ${CY - 192}C${CX + 14} ${CY - 122} ${CX + 18} ${CY - 62} ${CX + 18} ${CY + 6}Z" fill="url(#chorro)"/></g></g>${chispas}`
+        ? `<ellipse class="ff ${compas.en('ff')}" cx="${CX}" cy="${CY - 70}" rx="240" ry="180" fill="url(#res)"/><g filter="url(#fuente)"><g class="ft ${compas.en('ft')}" style="transform-origin:${CX}px ${CY}px"><path d="M${CX - 14} ${CY + 6}C${CX - 14} ${CY - 62} ${CX - 10} ${CY - 122} ${CX - 3} ${CY - 192}C${CX} ${CY - 212} ${CX + 4} ${CY - 212} ${CX + 7} ${CY - 192}C${CX + 14} ${CY - 122} ${CX + 18} ${CY - 62} ${CX + 18} ${CY + 6}Z" fill="url(#chorro)"/></g></g>${chispas}`
         : rayo
-          ? `<g class="rn" ${ret}><ellipse class="rl" ${ret} cx="${CX + 30}" cy="${CY - 120}" rx="170" ry="110" fill="url(#chispa)"/></g><g fill="none" stroke-linejoin="round"><g class="rb" ${ret}><polyline points="1238,214 1256,260 1240,266 1270,310 1254,314 1276,350" stroke="#a58bff" stroke-width="7" stroke-opacity=".5" filter="url(#brillo)"/><polyline points="1238,214 1256,260 1240,266 1270,310 1254,314 1276,350" stroke="#f6f2ff" stroke-width="2.4"/><polyline points="1256,260 1288,276 1300,304" stroke="#f6f2ff" stroke-width="1.6"/></g><g class="rb" style="animation-delay:${retraso(0.5)}"><polyline points="1330,234 1318,268 1338,274 1324,314" stroke="#a58bff" stroke-width="6" stroke-opacity=".5" filter="url(#brillo)"/><polyline points="1330,234 1318,268 1338,274 1324,314" stroke="#f6f2ff" stroke-width="2"/></g></g>${BOMBAS.map((b, i) => bomba(b, i, 'p')).join('')}<rect class="rf" ${ret} width="1600" height="1000" fill="#ffd9c0"/>`
+          ? `<g class="rn ${compas.en('rn')}"><ellipse class="rl ${compas.en('rl')}" cx="${CX + 30}" cy="${CY - 120}" rx="170" ry="110" fill="url(#chispa)"/></g><g fill="none" stroke-linejoin="round"><g class="rb ${compas.en('rb')}"><polyline points="1238,214 1256,260 1240,266 1270,310 1254,314 1276,350" stroke="#a58bff" stroke-width="7" stroke-opacity=".5" filter="url(#brillo)"/><polyline points="1238,214 1256,260 1240,266 1270,310 1254,314 1276,350" stroke="#f6f2ff" stroke-width="2.4"/><polyline points="1256,260 1288,276 1300,304" stroke="#f6f2ff" stroke-width="1.6"/></g><g class="rb ${compas.en('rb', 0.5)}"><polyline points="1330,234 1318,268 1338,274 1324,314" stroke="#a58bff" stroke-width="6" stroke-opacity=".5" filter="url(#brillo)"/><polyline points="1330,234 1318,268 1338,274 1324,314" stroke="#f6f2ff" stroke-width="2"/></g></g>${BOMBAS.map((b, i) => bomba(b, i, 'p')).join('')}<rect class="rf ${compas.en('rf')}" width="1600" height="1000" fill="#ffd9c0"/>`
           : ''
 
   const crater = (cuantos: number, e: number, dur: number, alto: number) => Array.from({ length: cuantos }, (_, k) => vapor(CX - 12 + ((k * 7) % 24), CY + 14, k, k * 0.16, dur, -16 - 3 * k, -alto - 8 * (k % 3), e)).join('')
@@ -789,9 +790,11 @@ export function volcan(s: Estado, ahoraMs: number): string {
 
   // El campanario del pueblo grande.
   const llamada = luzEspera(s, ahoraMs, reglas, 'translate(1326 697)', 125, `<ellipse cy="52" rx="9" ry="40" fill="url(#leg)"/><path d="M-2-4h4v7h-4Z" fill="${AMBAR}"/><path d="M-1-2.6h2v4.4h-2Z" fill="#fff0cc"/>`)
-  const clawd = s.clawd ? escenaClawd(s, ahoraMs, ev, reglas) : ''
+  const clawd = s.clawd ? escenaClawd(s, ahoraMs, ev, reglas, compas) : ''
   if (s.clawd && (ev === 'cometa' || ev === 'envio')) reglas.push(CSS_FIESTA)
   if (s.clawd && ev === 'rayo') reglas.push(CSS_TROPIEZO)
+  const cTb = ev === 'rayo' ? compas.en('tb') : ''
+  const cPc = ev === 'rayo' ? compas.en('pc') : ''
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice"><defs>
 <linearGradient id="cielo" x1="0" y1="0" x2="0" y2="1000" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#03040b"/><stop offset=".38" stop-color="#090b1e"/><stop offset=".62" stop-color="#171535"/><stop offset=".72" stop-color="#2a1e40"/></linearGradient>
 <linearGradient id="cono" x1="900" y1="0" x2="1650" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#2c2a44"/><stop offset=".45" stop-color="#211f33"/><stop offset="1" stop-color="#141320"/></linearGradient>
@@ -842,15 +845,15 @@ ${s.clawd ? CLAWD_DEFS + BALDE + (s.inactivo ? DEFS_SUENO : '') + (ev === 'comet
 .b0{fill:#ffb347}.b1{fill:#ff6a2b}
 .pu{animation-name:pu;animation-timing-function:ease-in-out;animation-iteration-count:infinite;animation-direction:alternate}.fj{animation-name:fj;animation-timing-function:ease-in-out;animation-iteration-count:infinite}@keyframes fj{0%,100%{transform:scale(1,.82)}14%{transform:scale(.9,1.18)}31%{transform:scale(1.08,.9)}47%{transform:scale(.94,1.26)}63%{transform:scale(1.05,.86)}81%{transform:scale(.96,1.1)}}.gx{animation-name:gx;animation-timing-function:linear;animation-iteration-count:infinite}@keyframes gx{0%{transform:translateX(0);opacity:0}8%{opacity:1}78%{opacity:.9}100%{transform:translateX(var(--dx));opacity:0}}.gy{animation:gy 1s infinite;animation-duration:inherit;animation-delay:inherit}@keyframes gy{0%{transform:translateY(0);animation-timing-function:cubic-bezier(.2,.65,.45,1)}50%{transform:translateY(var(--h));animation-timing-function:cubic-bezier(.55,0,.8,.35)}100%{transform:translateY(0)}}.fk{animation-name:fk;animation-timing-function:ease-in-out;animation-iteration-count:infinite}@keyframes fk{0%,100%{opacity:.85;transform:scale(1)}30%{opacity:1;transform:scale(1.08)}62%{opacity:.75;transform:scale(.96)}}@keyframes pu{from{transform:scale(1)}to{transform:scale(1.12)}}
 .et{font:700 12px 'Consolas','Cascadia Mono',monospace;letter-spacing:1.6px;fill:#ff9a2a;fill-opacity:.8}.vn,.vd{font:700 30px 'Consolas','Cascadia Mono',monospace;text-anchor:end}.vn{fill:#ffc266}.vd{fill:#ff8a1a;fill-opacity:.7}
-${ev === 'fugaz' || rayo ? CSS_BOMBA : ev === 'cometa' ? CSS_COMETA : ''}${rayo ? CSS_RAYO : ''}${reglas.join('')}${cssEv}
+${compas.css((ev === 'fugaz' ? CSS_BOMBA : ev === 'cometa' ? CSS_COMETA : '') + (rayo ? CSS_RAYO : '') + reglas.join(''))}${cssEv}
 ${ESQUINA}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 <rect width="1600" height="1000" fill="url(#cielo)"/>${estrellas}${nubes}
 ${trabajo(`<g class="xh" opacity="${opHalo(c).toFixed(4)}"><ellipse cx="${CX}" cy="${CY - 30}" rx="420" ry="260" fill="url(#resn)"/></g>`)}
 ${penacho}${halo}${fondo}
-<g${rayo ? ` class="tb" ${ret}` : ''}>${paisaje}<g fill="url(#ventana)"${rayo ? ` class="pc" ${ret}` : ''}>${luces}</g></g>${vahos.join('')}
-<g clip-path="url(#lagoc)"><rect x="-60" y="${ORILLA - 10}" width="1720" height="${1010 - ORILLA}" fill="url(#agua)"/><g transform="matrix(1 0 0 -1 0 ${2 * ORILLA})" opacity=".8"><use href="#lanin" fill="#191a30"/><use href="#lejana" fill="#121326"/><use href="#conop" fill="#14131f"/><use href="#colinas" fill="#09091a"/><use href="#bosqued" fill="#08081a"/></g><rect x="-60" y="${ORILLA - 10}" width="1720" height="${1010 - ORILLA}" fill="url(#velo)"/>${reflejoLago}<g fill="url(#reflejo)">${rayo ? `<g class="pc" ${ret}>${lucesAgua}</g>` : lucesAgua}</g><g fill="#05050c" fill-opacity=".35">${ONDAS}</g></g>
+<g${rayo ? ` class="tb ${cTb}"` : ''}>${paisaje}<g fill="url(#ventana)"${rayo ? ` class="pc ${cPc}"` : ''}>${luces}</g></g>${vahos.join('')}
+<g clip-path="url(#lagoc)"><rect x="-60" y="${ORILLA - 10}" width="1720" height="${1010 - ORILLA}" fill="url(#agua)"/><g transform="matrix(1 0 0 -1 0 ${2 * ORILLA})" opacity=".8"><use href="#lanin" fill="#191a30"/><use href="#lejana" fill="#121326"/><use href="#conop" fill="#14131f"/><use href="#colinas" fill="#09091a"/><use href="#bosqued" fill="#08081a"/></g><rect x="-60" y="${ORILLA - 10}" width="1720" height="${1010 - ORILLA}" fill="url(#velo)"/>${reflejoLago}<g fill="url(#reflejo)">${rayo ? `<g class="pc ${cPc}">${lucesAgua}</g>` : lucesAgua}</g><g fill="#05050c" fill-opacity=".35">${ONDAS}</g></g>
 ${llamada}${clawd}<path d="${ORILLA_CERCA_I}" fill="#040409"/><path d="${JUNCOS}" fill="none" stroke="#040409" stroke-width="1.6" stroke-linecap="round"/><path d="${ORILLA_CERCA_D}" fill="#040409"/><path d="${ARBOLES_D}" fill="#040409"/>
 ${veloAhora === 1 && veloAntes === 1 ? brasas : `<g class="xw" opacity="${veloAhora}">${brasas}</g>`}
 ${evento}

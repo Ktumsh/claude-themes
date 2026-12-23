@@ -1,5 +1,5 @@
 import { CHISPAS_K, CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, DEFS_FIESTA, DEFS_SUENO, escala, faseAlParar, paseo, recorrido, retrasoTarea, sprite, zetas } from './clawd.ts'
-import { AMBAR, azar, enCurso, enTarea, esquina, etiquetas, eventoVigente, fundidoFijo, luzEspera, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, transcurrido, unidad, unionItems, type Estado } from './comun.ts'
+import { AMBAR, azar, enCurso, enTarea, esquina, etiquetas, eventoVigente, fundidoFijo, luzEspera, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, transcurrido, unidad, unionItems, type Estado, type Compas, unCompas } from './comun.ts'
 
 const { r, n } = azar(23)
 
@@ -383,15 +383,22 @@ const CSS_TROPIEZO =
   `.kxr{animation:kxr 2.4s 1 both}@keyframes kxr{0%,46%{transform:none}51%{transform:translate(-2px,-6px) rotate(-7deg)}57%{transform:translate(1px,8px) rotate(5deg)}62%,78%{transform:translate(1px,6px) rotate(3deg)}94%,100%{transform:none}}` +
   `.kxb{animation:kxb 2.4s 1 both}@keyframes kxb{0%,52%{transform:none}60%{transform:rotate(-4deg)}70%{transform:rotate(3deg)}82%{transform:rotate(-1.5deg)}94%,100%{transform:none}}`
 
-function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: string[], fase: ReturnType<typeof relojFase>, gotas: (x: number, d: number) => string) {
+const CSS_COMPAS =
+  `.dx{opacity:0;animation:dx 1.6s linear 1 both}@keyframes dx{0%{transform:translateX(0);opacity:0}14%{opacity:1}86%{opacity:1}100%{transform:translateX(var(--dx));opacity:0}}` +
+  `.dy{transform:translateY(80px);animation:dy 1.6s 1 both}@keyframes dy{0%{transform:translateY(80px);animation-timing-function:cubic-bezier(.2,.6,.4,1)}50%{transform:translateY(-118px);animation-timing-function:cubic-bezier(.6,0,.8,.4)}100%{transform:translateY(90px)}}` +
+  `.dr{transform:rotate(-50deg);animation:dr 1.6s linear 1 both}@keyframes dr{from{transform:rotate(-50deg)}to{transform:rotate(54deg)}}` +
+  `.go{fill:#d4eefa;opacity:0;animation:go .8s ease-out 1 forwards}@keyframes go{0%{opacity:0;transform:translate(0,0)}10%{opacity:1}50%{transform:translate(calc(var(--dx)*.6),-30px)}100%{opacity:0;transform:translate(var(--dx),10px)}}` +
+  `.ti{transform:translateX(1700px);animation:ti 2.6s linear 1 forwards}@keyframes ti{from{transform:translateX(1700px)}to{transform:translateX(-130px)}}`
+
+function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: string[], fase: ReturnType<typeof relojFase>, gotas: (x: number, d: number) => string, compas: Compas) {
   reglas.push(CLAWD_CSS, '.kln{fill:none;stroke:#dfe9f0;stroke-opacity:.55;stroke-width:.7}')
   const retraso = retrasoEvento(s, ahoraMs)
   const evento = (html: string, ayudante = false) => {
     if (ev === 'cometa' || ev === 'envio') {
-      const chispas = ayudante ? '' : `<g transform="translate(0 -38)" style="animation-delay:${retraso(0.2)}">${CHISPAS_K.map(([x, y]) => `<g class="kxs" style="--x:${x}px;--y:${y}px;animation-delay:inherit"><use href="#ks" transform="scale(2)"/></g>`).join('')}</g>`
-      return `<g class="kxh" style="animation-delay:${retraso()}">${html}</g>${chispas}`
+      const chispas = ayudante ? '' : `<g transform="translate(0 -38)">${CHISPAS_K.map(([x, y]) => `<g class="kxs ${compas.en('kxs', 0.2)}" style="--x:${x}px;--y:${y}px"><use href="#ks" transform="scale(2)"/></g>`).join('')}</g>`
+      return `<g class="kxh ${compas.en('kxh')}">${html}</g>${chispas}`
     }
-    return ev === 'rayo' && !ayudante ? `<g class="kxr" style="animation-delay:${retraso(0.55)}">${html}</g>` : html
+    return ev === 'rayo' && !ayudante ? `<g class="kxr ${compas.en('kxr', 0.55)}">${html}</g>` : html
   }
 
   let principal: string
@@ -419,7 +426,7 @@ function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: stri
     const cuerpo = `<g class="ksi" transform="translate(0 ${sentado ? U : 0})">${escala(U, sentado || s.espera ? cara : `<g class="kr" style="transform-origin:8.5px 10px">${cara}</g>`)}${cana(REPOSO)}</g>`
     principal = `<g transform="translate(0 ${PIES})">${evento(escala(U, patas) + cuerpo + escala(U, globo + (sentado ? `<g transform="translate(-4 0)">${zetas(-((ahoraMs - s.inactivoMs) / 1000))}</g>` : '')))}</g>`
   }
-  const vaiven = ev === 'rayo' ? ` class="kxb" style="animation-delay:${retraso(0.55)}"` : ''
+  const vaiven = ev === 'rayo' ? ` class="kxb ${compas.en('kxb', 0.55)}"` : ''
   const bote = `<g transform="translate(${BOTE_X} 0)"><g${vaiven}><g class="bo" style="${fase(5.6, 1, 1.3, 2)}">${principal}${BALDE}<use href="#kbh" fill="url(#kgh)"/>${BORDA}</g></g></g>`
   const salpica = ev === 'rayo' ? gotas(BOTE_X - 50, 1.85) + gotas(BOTE_X + 52, 1.92) : ''
 
@@ -470,6 +477,7 @@ export function oceano(s: Estado, ahoraMs: number): string {
   const w1 = s.trabajando ? 1 : 0
   const hayTrabajo = enCurso(s.trabajoMs, ahoraMs) && w0 !== w1
   const reglas: string[] = []
+  const compas = unCompas(s, ahoraMs, CSS_TROPIEZO + CSS_FIESTA + CSS_COMPAS)
 
   const nivel = (v: number | null) => 700 - unidad(v, 3) * 280
   const W = nivel(s.contexto)
@@ -569,10 +577,9 @@ export function oceano(s: Estado, ahoraMs: number): string {
   const ret = `style="animation-delay:${retraso()}"`
 
   const gotas = (x: number, desfase: number) =>
-    [-24, -11, 0, 13, 26].map((dx, i) => `<circle class="go" cx="${f1(x + dx * 0.45)}" cy="0" r="${1.6 - (i % 2) * 0.5}" style="--dx:${f1(dx * 0.8)}px;animation-delay:${retraso(desfase + i * 0.04)}"/>`).join('')
+    [-24, -11, 0, 13, 26].map((dx, i) => `<circle class="go ${compas.en('go', desfase + i * 0.04)}" cx="${f1(x + dx * 0.45)}" cy="0" r="${1.6 - (i % 2) * 0.5}" style="--dx:${f1(dx * 0.8)}px"/>`).join('')
   const delfin = (x0: number, x1: number, e: number, desfase: number) => {
-    const d = `animation-delay:${retraso(desfase)}`
-    return `<g transform="translate(${x0} 0) scale(${e})"><g class="dx" style="--dx:${f1((x1 - x0) / e)}px;${d}"><g class="dy" style="${d}"><g class="dr" style="${d}"><use href="#delfin"/></g></g></g></g>${gotas(x0 + (x1 - x0) * 0.3, desfase + 0.42)}${gotas(x0 + (x1 - x0) * 0.74, desfase + 1.3)}`
+    return `<g transform="translate(${x0} 0) scale(${e})"><g class="dx ${compas.en('dx', desfase)}" style="--dx:${f1((x1 - x0) / e)}px"><g class="dy ${compas.en('dy', desfase)}"><g class="dr ${compas.en('dr', desfase)}"><use href="#delfin"/></g></g></g></g>${gotas(x0 + (x1 - x0) * 0.3, desfase + 0.42)}${gotas(x0 + (x1 - x0) * 0.74, desfase + 1.3)}`
   }
   const saltos =
     ev === 'fugaz' ? delfin(330, 440, 0.36, 0) : ev === 'cometa' ? delfin(270, 400, 0.4, 0) + delfin(350, 500, 0.46, 0.3) + delfin(300, 410, 0.33, 0.5) : ''
@@ -592,7 +599,7 @@ export function oceano(s: Estado, ahoraMs: number): string {
       : ''
   const tiburon =
     ev === 'rayo'
-      ? `<g class="ti" ${ret}><path d="${lente(30, 0.4, 30, 1.2)}" fill="#cfe9f5" fill-opacity=".22"/><path d="${lente(12, 0, 16, 1.6)}" fill="#e2f3fb" fill-opacity=".5"/><g transform="translate(0 14) scale(.5)"><use href="#tiburon"/></g></g>`
+      ? `<g class="ti ${compas.en('ti')}"><path d="${lente(30, 0.4, 30, 1.2)}" fill="#cfe9f5" fill-opacity=".22"/><path d="${lente(12, 0, 16, 1.6)}" fill="#e2f3fb" fill-opacity=".5"/><g transform="translate(0 14) scale(.5)"><use href="#tiburon"/></g></g>`
       : ''
 
   const posAgua = `style="transform:translateY(${W.toFixed(2)}px)"`
@@ -613,7 +620,7 @@ export function oceano(s: Estado, ahoraMs: number): string {
   if (veloAhora !== veloAntes) reglas.push(pasada(Math.max(s.esperaMs, s.inactivoMs), ahoraMs, 1500)('xz', `opacity:${veloAntes}`))
   const conVelo = (html: string) => (veloAhora === 1 && veloAntes === 1 ? html : `<g class="xz" opacity="${veloAhora}">${html}</g>`)
 
-  const clawd = s.clawd ? `<g class="xw" ${posAgua}>${escenaClawd(s, ahoraMs, ev, reglas, fase, gotas)}</g>` : ''
+  const clawd = s.clawd ? `<g class="xw" ${posAgua}>${escenaClawd(s, ahoraMs, ev, reglas, fase, gotas, compas)}</g>` : ''
   if (s.clawd && (ev === 'cometa' || ev === 'envio')) reglas.push(CSS_FIESTA)
   if (s.clawd && ev === 'rayo') reglas.push(CSS_TROPIEZO)
 
@@ -668,17 +675,12 @@ export function oceano(s: Estado, ahoraMs: number): string {
 .lp{animation-name:lp;animation-timing-function:ease-in-out;animation-iteration-count:infinite;animation-direction:alternate}@keyframes lp{from{opacity:.6}to{opacity:1}}
 .hz{animation-name:hz;animation-timing-function:ease-in-out;animation-iteration-count:infinite;animation-direction:alternate}@keyframes hz{from{transform:scaleX(1)}to{transform:scaleX(-1)}}
 .de{opacity:0;animation-name:de;animation-timing-function:linear;animation-iteration-count:infinite}@keyframes de{0%,18%{opacity:0}25%{opacity:1}32%,100%{opacity:0}}
-.dx{opacity:0;animation:dx 1.6s linear 1 both}@keyframes dx{0%{transform:translateX(0);opacity:0}14%{opacity:1}86%{opacity:1}100%{transform:translateX(var(--dx));opacity:0}}
-.dy{transform:translateY(80px);animation:dy 1.6s 1 both}@keyframes dy{0%{transform:translateY(80px);animation-timing-function:cubic-bezier(.2,.6,.4,1)}50%{transform:translateY(-118px);animation-timing-function:cubic-bezier(.6,0,.8,.4)}100%{transform:translateY(90px)}}
-.dr{transform:rotate(-50deg);animation:dr 1.6s linear 1 both}@keyframes dr{from{transform:rotate(-50deg)}to{transform:rotate(54deg)}}
-.go{fill:#d4eefa;opacity:0;animation:go .8s ease-out 1 forwards}@keyframes go{0%{opacity:0;transform:translate(0,0)}10%{opacity:1}50%{transform:translate(calc(var(--dx)*.6),-30px)}100%{opacity:0;transform:translate(var(--dx),10px)}}
 .mo{opacity:0;animation:mo 3s linear 1 both}@keyframes mo{0%{opacity:0}10%{opacity:1}70%{opacity:1}100%{opacity:0}}
 .bl{transform:translate(0,56px);animation:bl 3s 1 both}@keyframes bl{0%{transform:translate(0,56px) rotate(0);animation-timing-function:cubic-bezier(.2,.7,.4,1)}30%{transform:translate(-16px,4px) rotate(-2deg)}58%{transform:translate(-30px,2px) rotate(1deg);animation-timing-function:cubic-bezier(.5,0,.8,.5)}100%{transform:translate(-50px,70px) rotate(10deg)}}
 .so{opacity:0;transform-origin:0 0;animation:so 3s ease-out 1 both}@keyframes so{0%,26%{opacity:0;transform:translate(0,0) scale(.35,.15)}34%{opacity:1;transform:translate(0,0) scale(.8,.85)}62%{opacity:.75;transform:translate(-6px,-6px) scale(1.05,1)}100%{opacity:0;transform:translate(-18px,-16px) scale(1.5,1.15)}}
 .ar{opacity:0;animation:ar 3s ease-out 1 both}@keyframes ar{0%,18%{opacity:0;transform:scale(.4,1)}30%{opacity:.7}100%{opacity:0;transform:scale(1.6,1)}}
-.ti{transform:translateX(1700px);animation:ti 2.6s linear 1 forwards}@keyframes ti{from{transform:translateX(1700px)}to{transform:translateX(-130px)}}
 .me{font:600 9.5px 'Segoe UI',system-ui,sans-serif;letter-spacing:1.4px;fill:#9fc6d6;text-anchor:middle}.mv{font:700 22px 'Segoe UI',system-ui,sans-serif;fill:#eef9ff;text-anchor:middle}
-${reglas.join('')}
+${compas.css(CSS_COMPAS + reglas.join(''))}
 ${ESQUINA}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>

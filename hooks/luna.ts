@@ -1,5 +1,5 @@
 import { CHISPAS_K, CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_RESPIRA, CSS_SUENO, DEFS_FIESTA, DEFS_SUENO, enFase, escala, faseAlParar, figura, GLOBO, paseo, recorrido, retrasoTarea, sombra, sprite, VELOCIDAD, zetas } from './clawd.ts'
-import { AMBAR, azar, enCurso, enTarea, esquina, etiquetas, eventoVigente, luzEspera, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, transcurrido, unidad, unionItems, type Estado } from './comun.ts'
+import { AMBAR, azar, enCurso, enTarea, esquina, etiquetas, eventoVigente, luzEspera, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, transcurrido, unidad, unionItems, type Estado, unCompas } from './comun.ts'
 
 const { r } = azar(6113)
 const u = (a: number, b: number) => a + r() * (b - a)
@@ -446,6 +446,15 @@ function vuelta(s: Estado, ahoraMs: number) {
   }
 }
 
+const CSS_COMPAS =
+  `.hl{transform-box:fill-box;transform-origin:center;animation:hl 2.7s ease-out 1 both}@keyframes hl{0%{opacity:0;transform:scale(.8)}30%{opacity:1;transform:scale(1)}70%{opacity:.85}100%{opacity:0;transform:scale(1.04)}}` +
+  `.me{animation:me 1.1s ease-out 1 both}@keyframes me{0%{opacity:0;transform:translate(0,0)}15%{opacity:1}100%{opacity:0;transform:translate(-300px,156px)}}` +
+  `.px{animation:px 1.3s linear 1 both}@keyframes px{from{transform:translateX(1238px)}to{transform:translateX(1304px)}}` +
+  `.py{animation:py 1.3s 1 both}@keyframes py{0%{transform:translateY(726px);animation-timing-function:cubic-bezier(.2,.6,.4,1)}50%{transform:translateY(664px);animation-timing-function:cubic-bezier(.6,0,.8,.4)}100%{transform:translateY(728px)}}` +
+  `.pr{animation:pr 1.3s linear 1 both}@keyframes pr{from{transform:rotate(-60deg)}to{transform:rotate(60deg)}}` +
+  `.ar{transform-box:fill-box;transform-origin:center;animation:ar 1.2s ease-out 1 both}@keyframes ar{0%{opacity:0;transform:scale(.1)}12%{opacity:.8}100%{opacity:0;transform:scale(1)}}` +
+  `.go{fill:#d6e0ff;animation:go .8s ease-out 1 both}@keyframes go{0%{opacity:0;transform:translate(0,0)}10%{opacity:1}50%{transform:translate(calc(var(--dx)*.6),-18px)}100%{opacity:0;transform:translate(var(--dx),4px)}}`
+
 function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: string[]) {
   reglas.push(CLAWD_CSS)
   const tarea = enTarea(s)
@@ -453,17 +462,16 @@ function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: stri
   const fEv = ((((s.eventoMs - s.tareaMs) / 1000 / D_TAREA) % 1) + 1) % 1
   const enBote = tarea ? fEv > 0.06 && fEv < 0.675 : !!v?.vivo && s.eventoMs < v.boteHastaMs
   const enCasa = tarea ? fEv < 0.03 || fEv > 0.705 : !v?.vivo
-  if (ev === 'cometa' || ev === 'envio') reglas.push(CSS_FIESTA(enBote ? 5 : 16))
-  if (ev === 'rayo') reglas.push(CSS_TROPIEZO(!enCasa))
-  const retEv = `style="animation-delay:${retrasoEvento(s, ahoraMs)()}"`
+  const cssEv = ev === 'cometa' || ev === 'envio' ? CSS_FIESTA(enBote ? 5 : 16) : ev === 'rayo' ? CSS_TROPIEZO(!enCasa) : ''
+  const compas = unCompas(s, ahoraMs, cssEv)
   const evento = (html: string, ayudante = false) => {
     if (ev === 'cometa' || ev === 'envio') {
-      const chispas = ayudante ? '' : `<g transform="translate(0 -38)" style="animation-delay:${retrasoEvento(s, ahoraMs)(0.2)}">${CHISPAS_K.map(([x, y]) => `<g class="kxs" style="--x:${x}px;--y:${y}px;animation-delay:inherit"><use href="#ks" transform="scale(2)"/></g>`).join('')}</g>`
-      return `<g class="kxh" ${retEv}>${html}</g>${chispas}`
+      const chispas = ayudante ? '' : `<g transform="translate(0 -38)">${CHISPAS_K.map(([x, y]) => `<g class="kxs ${compas.en('kxs', 0.2)}" style="--x:${x}px;--y:${y}px"><use href="#ks" transform="scale(2)"/></g>`).join('')}</g>`
+      return `<g class="kxh ${compas.en('kxh')}">${html}</g>${chispas}`
     }
     if (ev === 'rayo' && !ayudante) {
-      const polvo = enBote ? '' : [-34, -24, -40].map((x, i) => `<g transform="translate(${x} ${-2 - i * 3})"><ellipse class="kxp" style="--x:${-6 - i * 5}px;animation-delay:${retrasoEvento(s, ahoraMs)(0.42 + i * 0.06)}" rx="${7 + i * 2}" ry="${4 + i}" fill="#8f88a0"/></g>`).join('')
-      return `<g class="kxr" ${retEv}>${html}</g>${polvo}`
+      const polvo = enBote ? '' : [-34, -24, -40].map((x, i) => `<g transform="translate(${x} ${-2 - i * 3})"><ellipse class="kxp ${compas.en('kxp', 0.42 + i * 0.06)}" style="--x:${-6 - i * 5}px" rx="${7 + i * 2}" ry="${4 + i}" fill="#8f88a0"/></g>`).join('')
+      return `<g class="kxr ${compas.en('kxr')}">${html}</g>${polvo}`
     }
     return html
   }
@@ -510,6 +518,7 @@ function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: stri
     return `${reflejo}<g transform="translate(${est[0]} ${est[1]})"><g class="kh" ${fase}>${escala(UA, sombra())}<g class="khc" ${fase}>${evento(escala(UA, cuerpo), true)}</g></g></g>`
   }).join('')
   if (s.ayudantes > 0) reglas.push(CSS_AYUDA)
+  reglas.push(compas.css(cssEv))
 
   return `<defs>${BOTE_DEFS}</defs>${MUELLE}${ayudantes}${barca[0]}${principal}${barca[1]}`
 }
@@ -533,6 +542,7 @@ export function luna(s: Estado, ahoraMs: number): string {
   const w1 = s.trabajando ? 1 : 0
   const hayTrabajo = enCurso(s.trabajoMs, ahoraMs) && w0 !== w1
   const reglas: string[] = []
+  const compas = unCompas(s, ahoraMs, CSS_COMPAS)
 
   const astro = (v: number | null) => {
     const c = unidad(v, 3)
@@ -616,17 +626,17 @@ ${fila(8, etq.contexto, s.contexto, s.contextoTxt, 0, fundeC, '#eef1ff')}${fila(
 
   const ret = `style="animation-delay:${retraso()}"`
   const gotas = (x: number, y: number, desfase: number) =>
-    [-9, -4, 2, 7].map((dx, i) => `<circle class="go" cx="${x + dx}" cy="${y}" r="${1.6 - (i % 2) * 0.5}" style="--dx:${dx * 1.8}px;animation-delay:${retraso(desfase + i * 0.03)}"/>`).join('')
+    [-9, -4, 2, 7].map((dx, i) => `<circle class="go ${compas.en('go', desfase + i * 0.03)}" cx="${x + dx}" cy="${y}" r="${1.6 - (i % 2) * 0.5}" style="--dx:${dx * 1.8}px"/>`).join('')
   const anillos = (x: number, y: number, desfase: number) =>
-    [0, 0.22, 0.44].map((d, i) => `<ellipse class="ar" fill="url(#onda)" cx="${x}" cy="${y}" rx="${30 + i * 8}" ry="${6 + i * 1.6}" style="animation-delay:${retraso(desfase + d)}"/>`).join('')
+    [0, 0.22, 0.44].map((d, i) => `<ellipse class="ar ${compas.en('ar', desfase + d)}" fill="url(#onda)" cx="${x}" cy="${y}" rx="${30 + i * 8}" ry="${6 + i * 1.6}"/>`).join('')
   const meteoro = (x: number, y: number, desfase: number) =>
-    `<g class="me" style="animation-delay:${retraso(desfase)}"><path d="M${x} ${y}l170-88" stroke="url(#meG)" stroke-width="2.2" stroke-linecap="round"/></g>`
+    `<g class="me ${compas.en('me', desfase)}"><path d="M${x} ${y}l170-88" stroke="url(#meG)" stroke-width="2.2" stroke-linecap="round"/></g>`
   const R = 56 * M.e
   const evento =
     ev === 'fugaz'
-      ? `<g clip-path="url(#sobre)"><g class="px" ${ret}><g class="py" ${ret}><g class="pr" ${ret}><path d="${PEZ}" transform="scale(1.5)" fill="url(#pz)"/></g></g></g></g>${anillos(1240, 707, 0.06)}${anillos(1302, 708, 1.12)}${gotas(1240, 704, 0.04)}${gotas(1302, 704, 1.1)}`
+      ? `<g clip-path="url(#sobre)"><g class="px ${compas.en('px')}"><g class="py ${compas.en('py')}"><g class="pr ${compas.en('pr')}"><path d="${PEZ}" transform="scale(1.5)" fill="url(#pz)"/></g></g></g></g>${anillos(1240, 707, 0.06)}${anillos(1302, 708, 1.12)}${gotas(1240, 704, 0.04)}${gotas(1302, 704, 1.1)}`
       : ev === 'cometa'
-        ? `<circle class="hl" ${ret} cx="${f1(M.x)}" cy="${f1(M.y)}" r="${f1(R * 4.4)}" fill="url(#anillo)"/>${meteoro(330, 250, 0.15)}${meteoro(150, 150, 0.75)}${meteoro(1400, 120, 1.25)}`
+        ? `<circle class="hl ${compas.en('hl')}" cx="${f1(M.x)}" cy="${f1(M.y)}" r="${f1(R * 4.4)}" fill="url(#anillo)"/>${meteoro(330, 250, 0.15)}${meteoro(150, 150, 0.75)}${meteoro(1400, 120, 1.25)}`
         : ev === 'rayo'
           ? `<rect class="lr" ${ret} y="0" width="1600" height="${H}" fill="#04050b"/><rect class="lt" ${ret} width="1600" height="${H}" fill="url(#rojoC)"/><g class="ns" ${ret}><g transform="translate(${q(M.x - 330)} ${q(M.y + 125)})"><g filter="url(#bl6)" mask="url(#nrM)">${capas('nr', 26, 'nrG', NUBARRON.bultos.length, 'nrL')}</g></g></g>`
           : ''
@@ -712,13 +722,6 @@ ${ev === 'rayo' ? `<linearGradient id="nrF" x1="0" y1="-30" x2="0" y2="40" gradi
 .rz{transform-box:fill-box;transform-origin:center;animation-name:rz;animation-timing-function:ease-out;animation-iteration-count:infinite}@keyframes rz{0%{transform:scale(.12);opacity:0}15%{opacity:.45}100%{transform:scale(1);opacity:0}}
 .fg{animation-name:fg;animation-timing-function:ease-in-out;animation-iteration-count:infinite;animation-direction:alternate}@keyframes fg{from{opacity:.65}to{opacity:1}}
 .jc{animation-name:jc;animation-timing-function:ease-in-out;animation-iteration-count:infinite;animation-direction:alternate}@keyframes jc{from{transform:rotate(-1deg)}to{transform:rotate(1.6deg)}}
-.px{animation:px 1.3s linear 1 both}@keyframes px{from{transform:translateX(1238px)}to{transform:translateX(1304px)}}
-.py{animation:py 1.3s 1 both}@keyframes py{0%{transform:translateY(726px);animation-timing-function:cubic-bezier(.2,.6,.4,1)}50%{transform:translateY(664px);animation-timing-function:cubic-bezier(.6,0,.8,.4)}100%{transform:translateY(728px)}}
-.pr{animation:pr 1.3s linear 1 both}@keyframes pr{from{transform:rotate(-60deg)}to{transform:rotate(60deg)}}
-.ar{transform-box:fill-box;transform-origin:center;animation:ar 1.2s ease-out 1 both}@keyframes ar{0%{opacity:0;transform:scale(.1)}12%{opacity:.8}100%{opacity:0;transform:scale(1)}}
-.go{fill:#d6e0ff;animation:go .8s ease-out 1 both}@keyframes go{0%{opacity:0;transform:translate(0,0)}10%{opacity:1}50%{transform:translate(calc(var(--dx)*.6),-18px)}100%{opacity:0;transform:translate(var(--dx),4px)}}
-.hl{transform-box:fill-box;transform-origin:center;animation:hl 2.7s ease-out 1 both}@keyframes hl{0%{opacity:0;transform:scale(.8)}30%{opacity:1;transform:scale(1)}70%{opacity:.85}100%{opacity:0;transform:scale(1.04)}}
-.me{animation:me 1.1s ease-out 1 both}@keyframes me{0%{opacity:0;transform:translate(0,0)}15%{opacity:1}100%{opacity:0;transform:translate(-300px,156px)}}
 .ns{animation:ns 2.7s 1 both}@keyframes ns{0%{transform:translateX(760px);animation-timing-function:cubic-bezier(.2,.7,.3,1)}32%{transform:translateX(0)}75%{transform:translateX(-30px);opacity:1}100%{transform:translateX(-90px);opacity:0}}
 .lr{animation:lr 2.7s 1 both}@keyframes lr{0%{opacity:0}30%{opacity:.4}75%{opacity:.3}100%{opacity:0}}
 .lt{animation:lt 2.7s 1 both}@keyframes lt{0%{opacity:0}30%{opacity:1}75%{opacity:.75}100%{opacity:0}}
@@ -728,7 +731,7 @@ ${ev === 'rayo' ? `<linearGradient id="nrF" x1="0" y1="-30" x2="0" y2="40" gradi
 .bt{opacity:0;animation:bt 3s linear 1 both}@keyframes bt{0%{transform:translateX(1392px);opacity:0}16%{opacity:1}76%{opacity:1}100%{transform:translateX(1238px);opacity:0}}
 .ro{animation:ro 1.5s 2 both}@keyframes ro{0%{transform:translate(0,0) rotate(-34deg);animation-timing-function:cubic-bezier(.3,0,.6,1)}58%{transform:translate(0,0) rotate(28deg);animation-timing-function:ease-in-out}66%{transform:translate(0,-2.4px) rotate(24deg)}100%{transform:translate(0,0) rotate(-34deg)}}
 .ie{font:600 10.5px 'Segoe UI',system-ui,sans-serif;letter-spacing:2.2px;fill:#aab5d8}.iv{font:400 23px Georgia,'Times New Roman',serif;fill:#f1f3fb;text-anchor:end}
-${reglas.join('')}
+${ev === 'fugaz' || ev === 'cometa' ? compas.css(CSS_COMPAS) : ''}${reglas.join('')}
 ${ESQUINA}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>

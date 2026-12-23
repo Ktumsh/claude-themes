@@ -227,6 +227,42 @@ export function relojFase(s: Estado, ahoraMs: number) {
 }
 
 export const retrasoEvento = (s: Estado, ahoraMs: number) => (desfase = 0) => `${(desfase - (ahoraMs - s.eventoMs) / 1000).toFixed(3)}s`
+// Todo lo finito de un evento arranca y termina junto: cada animación que acaba por su cuenta repinta la escena.
+// en('go', 0.4) da la clase que reproduce .go de la fuente con ese desfase; css() cambia en la hoja las originales por ellas.
+const COMPAS_S = 3.3
+export function unCompas(s: Estado, ahoraMs: number, fuente: string) {
+  const inicio = retrasoEvento(s, ahoraMs)()
+  const reglas = new Map<string, string>()
+  const usadas = new Map<string, string>()
+  const en = (nombre: string, desfase = 0, dura?: number) => {
+    const ini = Math.round(desfase * 100)
+    const id = `${nombre}_${ini}${dura === undefined ? '' : `_${Math.round(dura * 100)}`}`
+    if (reglas.has(id)) return id
+    const corta = fuente.match(new RegExp(`animation:${nombre} ([\\d.]+)s ?(.*?) ?1 (?:both|forwards)`))
+    const curva = corta?.[2] || 'ease'
+    const cuadros = fuente.match(new RegExp(`@keyframes ${nombre}\\{((?:[^{}]*\\{[^{}]*\\})+)\\}`))?.[1]
+    const seg = dura ?? Number(corta?.[1])
+    if (cuadros === undefined || !(desfase >= 0 && desfase + seg <= COMPAS_S + 1e-9)) throw new Error(`unCompas: ${id}`)
+    const pasos = cuadros.replace(/([^{}]+)\{/g, (_, cortes: string) => {
+      const pct = cortes.split(',').flatMap(c => {
+        const p = c === 'from' ? 0 : c === 'to' ? 100 : parseFloat(c)
+        const x = +((ini + seg * p) / COMPAS_S).toFixed(2)
+        return p === 0 && x > 0 ? [0, x] : p === 100 && x < 100 ? [x, 100] : [x]
+      })
+      return `${pct.map(x => `${x}%`).join()}{`
+    })
+    usadas.set(nombre, `[class*=" ${nombre}_"]{animation:${COMPAS_S}s ${curva} ${inicio} 1 both}`)
+    reglas.set(id, `.${id}{animation-name:${id}}@keyframes ${id}{${pasos}}`)
+    return id
+  }
+  const css = (hoja: string) => {
+    for (const n of usadas.keys()) hoja = hoja.replace(new RegExp(`animation:${n} [^;}]*;?|@keyframes ${n}\\{(?:[^{}]*\\{[^{}]*\\})+\\}`, 'g'), '')
+    return hoja + [...usadas.values(), ...reglas.values()].join('')
+  }
+  return { en, css }
+}
+export type Compas = ReturnType<typeof unCompas>
+
 export const eventoVigente = (s: Estado, ahoraMs: number) => (s.evento !== null && ahoraMs - s.eventoMs < EVENTO_MS ? s.evento : null)
 
 export function azar(semilla: number) {

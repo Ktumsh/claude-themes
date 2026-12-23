@@ -1,5 +1,5 @@
 import { CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, CSS_TROPIEZO, DEFS_FIESTA, DEFS_SUENO, enFase, escala, faseAlParar, figura, paseo, recorrido, retrasoTarea, sombra, sprite, zetas } from './clawd.ts'
-import { azar, discoLunar, enCurso, enTarea, esquina, etiquetas, eventoVigente, fundidoFijo, luzEspera, mezcla, muestreada, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, transcurrido, unionItems, type Estado } from './comun.ts'
+import { azar, discoLunar, enCurso, enTarea, esquina, etiquetas, eventoVigente, fundidoFijo, luzEspera, mezcla, muestreada, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, transcurrido, unionItems, type Estado, type Compas, unCompas } from './comun.ts'
 
 const { n, r } = azar(19)
 
@@ -244,17 +244,20 @@ function tramo(nombre: string, pts: P[], desdeMs: number, ahoraMs: number, retar
 const PIE_LOMO = suelo(252)
 
 
-function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: string[]) {
+const CSS_COMPAS =
+  `.se{opacity:0;animation:se .9s ease-in 1 forwards}@keyframes se{0%{opacity:1;transform:translate(0,0) rotate(0)}100%{opacity:0;transform:translate(-30px,110px) rotate(140deg)}}` +
+  `.al{opacity:0;transform-origin:0 0;animation:al 2.6s cubic-bezier(.45,0,.75,1) 1 forwards}@keyframes al{0%{opacity:0;transform:scale(.5,.04)}10%{opacity:.95}62%{opacity:.85;transform:scale(1,1)}100%{opacity:0;transform:scale(1.4,1.1)}}`
+
+function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: string[], compas: Compas) {
   reglas.push(CLAWD_CSS)
-  const retEv = `style="animation-delay:${retrasoEvento(s, ahoraMs)()}"`
   const evento = (html: string, ayudante = false) => {
     if (ev === 'cometa' || ev === 'envio') {
-      const chispas = ayudante ? '' : `<g transform="translate(0 -38)" style="animation-delay:${retrasoEvento(s, ahoraMs)(0.2)}">${CHISPAS_K.map(([x, y]) => `<g class="kxs" style="--x:${x}px;--y:${y}px;animation-delay:inherit"><use href="#ks" transform="scale(2)"/></g>`).join('')}</g>`
-      return `<g class="kxh" ${retEv}>${html}</g>${chispas}`
+      const chispas = ayudante ? '' : `<g transform="translate(0 -38)">${CHISPAS_K.map(([x, y]) => `<g class="kxs ${compas.en('kxs', 0.2)}" style="--x:${x}px;--y:${y}px"><use href="#ks" transform="scale(2)"/></g>`).join('')}</g>`
+      return `<g class="kxh ${compas.en('kxh')}">${html}</g>${chispas}`
     }
     if (ev === 'rayo' && !ayudante) {
-      const polvo = [-34, -24, -40].map((x, i) => `<g transform="translate(${x} ${-2 - i * 3})"><ellipse class="kxp" style="--x:${-6 - i * 5}px;animation-delay:${retrasoEvento(s, ahoraMs)(0.42 + i * 0.06)}" rx="${7 + i * 2}" ry="${4 + i}" fill="#dfe3f2"/></g>`).join('')
-      return `<g class="kxr" ${retEv}>${html}</g>${polvo}`
+      const polvo = [-34, -24, -40].map((x, i) => `<g transform="translate(${x} ${-2 - i * 3})"><ellipse class="kxp ${compas.en('kxp', 0.42 + i * 0.06)}" style="--x:${-6 - i * 5}px" rx="${7 + i * 2}" ry="${4 + i}" fill="#dfe3f2"/></g>`).join('')
+      return `<g class="kxr ${compas.en('kxr')}">${html}</g>${polvo}`
     }
     return html
   }
@@ -327,6 +330,7 @@ export function cordillera(s: Estado, ahoraMs: number): string {
   const w1 = s.trabajando ? 1 : 0
   const hayTrabajo = enCurso(s.trabajoMs, ahoraMs) && w0 !== w1
   const reglas: string[] = []
+  const compas = unCompas(s, ahoraMs, CSS_TROPIEZO + CSS_FIESTA + CSS_COMPAS)
 
   const c = unidadC(s.contexto)
   const cA = unidadC(antesC)
@@ -362,7 +366,7 @@ export function cordillera(s: Estado, ahoraMs: number): string {
   const estela = ev === 'fugaz' ? fugaz(1150, 130, 0.2) : ev === 'cometa' ? fugaz(1150, 120, 0.1) + fugaz(900, 200, 0.6) + fugaz(1350, 250, 1.1) : ''
   const alud =
     ev === 'rayo'
-      ? `<g clip-path="url(#m1)"><g transform="translate(${CIMA[0] - 12} ${CIMA[1] + 20})"><path class="se" style="animation-delay:${retraso()}" d="M-5-4L4-6L7 1L1 6L-6 3Z" fill="#eef1fa"/><g transform="rotate(19)"><g class="al" style="animation-delay:${retraso(0.15)}"><path d="M-4 0C-8 60-13 120-19 180C-25 228-36 262-34 286C-30 302-17 302-12 296C-6 308 8 308 12 298C20 306 34 298 31 282C33 258 24 226 18 180C12 120 8 60 4 0Z" fill="url(#alud)" filter="url(#polvo)"/></g></g></g></g>`
+      ? `<g clip-path="url(#m1)"><g transform="translate(${CIMA[0] - 12} ${CIMA[1] + 20})"><path class="se ${compas.en('se')}" d="M-5-4L4-6L7 1L1 6L-6 3Z" fill="#eef1fa"/><g transform="rotate(19)"><g class="al ${compas.en('al', 0.15)}"><path d="M-4 0C-8 60-13 120-19 180C-25 228-36 262-34 286C-30 302-17 302-12 296C-6 308 8 308 12 298C20 306 34 298 31 282C33 258 24 226 18 180C12 120 8 60 4 0Z" fill="url(#alud)" filter="url(#polvo)"/></g></g></g></g>`
       : ''
   const penachos =
     ev === 'compacta'
@@ -405,7 +409,7 @@ export function cordillera(s: Estado, ahoraMs: number): string {
   const conVelo = (i: number, html: string) => (veloAhora[i] === 1 && veloAntes[i] === 1 ? html : `<g class="xq${i}" opacity="${veloAhora[i]}">${html}</g>`)
   if (s.espera) reglas.push('.an{animation-play-state:paused}')
   const fiesta = ev === 'cometa' || ev === 'envio'
-  const clawd = s.clawd ? escenaClawd(s, ahoraMs, ev, reglas) : ''
+  const clawd = s.clawd ? escenaClawd(s, ahoraMs, ev, reglas, compas) : ''
   if (s.clawd && fiesta) reglas.push(CSS_FIESTA)
   if (s.clawd && ev === 'rayo') reglas.push(CSS_TROPIEZO)
 
@@ -469,15 +473,13 @@ ${CAPAS.map(k => `<path id="s${k.id}" d="${k.d}"/><clipPath id="m${k.id}"><use h
 .co{fill:#fff;opacity:.85;animation-name:co;animation-timing-function:linear;animation-iteration-count:infinite}@keyframes co{to{transform:translate(var(--dx),1060px)}}
 .an{animation-name:an;animation-timing-function:linear;animation-iteration-count:infinite}@keyframes an{${KF_SENDA}}
 .fz{opacity:0;animation:fz 1.6s ease-out 1 forwards}@keyframes fz{0%{opacity:0;transform:translate(0,0)}15%{opacity:1}100%{opacity:0;transform:translate(-460px,240px)}}
-.se{opacity:0;animation:se .9s ease-in 1 forwards}@keyframes se{0%{opacity:1;transform:translate(0,0) rotate(0)}100%{opacity:0;transform:translate(-30px,110px) rotate(140deg)}}
-.al{opacity:0;transform-origin:0 0;animation:al 2.6s cubic-bezier(.45,0,.75,1) 1 forwards}@keyframes al{0%{opacity:0;transform:scale(.5,.04)}10%{opacity:.95}62%{opacity:.85;transform:scale(1,1)}100%{opacity:0;transform:scale(1.4,1.1)}}
 .pe{opacity:0;transform-origin:0 0;animation:pe 2.5s cubic-bezier(.3,.6,.5,1) 1 both}@keyframes pe{0%{opacity:0;transform:scale(.4,.6)}14%{opacity:1}45%{transform:scale(1,1)}70%{opacity:.85}100%{opacity:0;transform:scale(1.15,1.6)}}
 .pg{opacity:0;animation:pg 1.3s ease-out 1 both}@keyframes pg{0%{opacity:0;transform:translate(0,0)}15%{opacity:.9}100%{opacity:0;transform:translate(var(--gx),var(--gy))}}
 ${KF_CUMBRE.map((k, i) => `.cu${i}{opacity:0;animation:cu${i} 3s linear 1 both}@keyframes cu${i}{${k}}`).join('')}
 .bg{opacity:0;animation:bg 3s linear 1 both}@keyframes bg{0%,38%{opacity:0}42%{opacity:1}47%{opacity:.82}52%{opacity:1}58%{opacity:.88}65%{opacity:1}72%{opacity:.9}80%{opacity:.96}88%{opacity:.7}100%{opacity:0}}
 .hu{opacity:0;animation:hu 3s ease-out 1 both}@keyframes hu{0%,40%{opacity:0;transform:scale(.3,.05)}50%{opacity:.9;transform:scale(.55,.4)}78%{opacity:.75;transform:scale(1,1)}100%{opacity:0;transform:translate(-14px,-12px) scale(1.2,1.25)}}
 .et{font-family:'Segoe UI',system-ui,sans-serif;font-size:14px;letter-spacing:1.5px;fill:#e6cfa6}.va{font-family:'Segoe UI',system-ui,sans-serif;font-size:24px;font-weight:700;fill:#fff3da;text-anchor:end}
-${reglas.join('')}
+${compas.css(CSS_COMPAS + reglas.join(''))}
 ${ESQUINA}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>

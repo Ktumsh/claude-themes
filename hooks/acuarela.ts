@@ -1,4 +1,4 @@
-import { AMBAR, azar, enCurso, enTarea, esquina, etiquetas, eventoVigente, luzEspera, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, unidad, unionItems, type Estado } from './comun.ts'
+import { AMBAR, azar, enCurso, enTarea, esquina, etiquetas, eventoVigente, luzEspera, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, unidad, unionItems, type Estado, type Compas, unCompas } from './comun.ts'
 import { CHISPAS_K, CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, CSS_TROPIEZO, DEFS_FIESTA, DEFS_SUENO, enFase, escala as escalaK, faseAlParar, figura, paseo, recorrido, retrasoTarea, sombra, sprite, zetas } from './clawd.ts'
 
 const { r } = azar(8231)
@@ -442,17 +442,26 @@ function sosiego(s: Estado, ahoraMs: number, reglas: string[], ops: [number, num
   return (i: number, html: string) => (ahora[i] === 1 && antes[i] === 1 ? html : `<g class="xq${i}" opacity="${ahora[i]}">${html}</g>`)
 }
 
-function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: string[], k: EscenaK) {
+const CSS_COMPAS =
+  `.fr{transform-origin:245px 609px;animation:fr 2.5s ease-in-out 1 both}@keyframes fr{0%{transform:rotate(0)}16%{transform:rotate(9deg)}30%{transform:rotate(33deg)}40%{transform:rotate(37deg);animation-timing-function:ease-in}53%{transform:rotate(0)}61%{transform:rotate(4deg)}69%{transform:rotate(0)}76%{transform:rotate(1.2deg)}83%,100%{transform:rotate(0)}}` +
+  `.fa{transform-origin:245px 609px;animation:fa 2.5s ease-in-out 1 both}@keyframes fa{0%{transform:rotate(0)}16%{transform:rotate(-9deg)}30%{transform:rotate(-33deg)}40%{transform:rotate(-37deg);animation-timing-function:ease-in}53%{transform:rotate(0)}61%{transform:rotate(-4deg)}69%{transform:rotate(0)}76%{transform:rotate(-1.2deg)}83%,100%{transform:rotate(0)}}` +
+  `.fs{transform-origin:272px 566px;opacity:0;animation:fs 2.5s linear 1 both}@keyframes fs{0%,26%{transform:scaleY(.1);opacity:0}32%{opacity:.9}42%{transform:scaleY(1);opacity:.9}55%,100%{transform:scaleY(1);opacity:0}}` +
+  `.fp{opacity:0;animation:fp 2.5s linear 1 both}@keyframes fp{0%,30%{opacity:0}44%{opacity:1}100%{opacity:0}}` +
+  `.fd{opacity:0;animation:fd 1s cubic-bezier(.5,0,1,1) 1 both}@keyframes fd{0%{transform:translateY(0);opacity:0}6%{opacity:1}100%{transform:translateY(430px);opacity:1}}` +
+  `.fh{transform-origin:296px 306px;animation:fh 2.4s ease-in-out 1 both}@keyframes fh{0%{transform:skewX(0) scaleY(1)}12%{transform:skewX(2.2deg) scaleY(.986)}24%{transform:skewX(-1.6deg) scaleY(1)}36%{transform:skewX(1.2deg) scaleY(.992)}50%{transform:skewX(-.8deg) scaleY(1)}64%{transform:skewX(.5deg) scaleY(1)}80%{transform:skewX(-.2deg) scaleY(1)}100%{transform:skewX(0) scaleY(1)}}` +
+  `.fl{transform-origin:245px 229px;animation:fl 2.5s ease-in-out 1 both}@keyframes fl{0%{transform:rotate(0)}14%{transform:rotate(15deg)}30%{transform:rotate(-10deg)}46%{transform:rotate(7deg)}62%{transform:rotate(-4deg)}78%{transform:rotate(2deg)}100%{transform:rotate(0)}}` +
+  `.fy{transform-origin:1460px 1012px;animation:fy 2.6s ease-in-out 1 both}@keyframes fy{0%{transform:skewX(0)}20%{transform:skewX(-8deg)}40%{transform:skewX(2deg)}58%{transform:skewX(-4deg)}78%{transform:skewX(1deg)}100%{transform:skewX(0)}}`
+
+function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: string[], k: EscenaK, compas: Compas) {
   reglas.push(CLAWD_CSS)
-  const retEv = `style="animation-delay:${retrasoEvento(s, ahoraMs)()}"`
   const evento = (html: string, ayudante = false) => {
     if (ev === 'cometa' || ev === 'envio') {
-      const chispas = ayudante ? '' : `<g transform="translate(0 -38)" style="animation-delay:${retrasoEvento(s, ahoraMs)(0.2)}">${CHISPAS_K.map(([x, y]) => `<g class="kxs" style="--x:${x}px;--y:${y}px;animation-delay:inherit"><use href="#ks" transform="scale(2)"/></g>`).join('')}</g>`
-      return `<g class="kxh" ${retEv}>${html}</g>${chispas}`
+      const chispas = ayudante ? '' : `<g transform="translate(0 -38)">${CHISPAS_K.map(([x, y]) => `<g class="kxs ${compas.en('kxs', 0.2)}" style="--x:${x}px;--y:${y}px"><use href="#ks" transform="scale(2)"/></g>`).join('')}</g>`
+      return `<g class="kxh ${compas.en('kxh')}">${html}</g>${chispas}`
     }
     if (ev === 'rayo' && !ayudante) {
-      const polvo = [-34, -24, -40].map((x, i) => `<g transform="translate(${x} ${-2 - i * 3})"><ellipse class="kxp" style="--x:${-6 - i * 5}px;animation-delay:${retrasoEvento(s, ahoraMs)(0.42 + i * 0.06)}" rx="${7 + i * 2}" ry="${4 + i}" fill="${k.polvo}"/></g>`).join('')
-      return `<g class="kxr" ${retEv}>${html}</g>${polvo}`
+      const polvo = [-34, -24, -40].map((x, i) => `<g transform="translate(${x} ${-2 - i * 3})"><ellipse class="kxp ${compas.en('kxp', 0.42 + i * 0.06)}" style="--x:${-6 - i * 5}px" rx="${7 + i * 2}" ry="${4 + i}" fill="${k.polvo}"/></g>`).join('')
+      return `<g class="kxr ${compas.en('kxr')}">${html}</g>${polvo}`
     }
     return html
   }
@@ -587,6 +596,7 @@ export function acuarela(s: Estado, ahoraMs: number): string {
   const w0 = s.trabajoAntes
   const hayTrabajo = enCurso(s.trabajoMs, ahoraMs) && w0 !== w1
   const reglas: string[] = []
+  const compas = unCompas(s, ahoraMs, CSS_TROPIEZO + CSS_FIESTA + CSS_COMPAS)
   const calma = sosiego(s, ahoraMs, reglas, [[0, 0.35]])
 
   const c = unidad(s.contexto, 3)
@@ -649,10 +659,10 @@ export function acuarela(s: Estado, ahoraMs: number): string {
   const reflejoFuegos = ev === 'cometa' ? `<g mask="url(#kl)"><g transform="matrix(1 0 0 -1 0 ${2 * AGUA})" opacity=".45">${fuegos(true)}</g><ellipse class="fx" style="${ret()}" cx="1300" cy="590" rx="220" ry="50" fill="url(#gx)"/></g>` : ''
 
   const rafaga = ev === 'rayo'
-  const cls = (k: string, d = 0) => (rafaga ? ` class="${k}" style="${ret(d)}"` : '')
+  const cls = (k: string, d = 0) => (rafaga ? ` class="${k} ${compas.en(k, d)}"` : '')
   const goteo = rafaga
-    ? `<path class="fs" style="${ret(0.1)}" d="M271 566Q278 566 282 576Q286 590 290 604Q284 606 280 602Q277 586 273 574Z" fill="#9fb0d4" fill-opacity=".75"/><ellipse class="fp" style="${ret(0.1)}" cx="288" cy="607" rx="16" ry="3" fill="#8e9ec4" fill-opacity=".55"/>` +
-      GOTEO.map(k => `<g transform="translate(${k.x} 614)"><g class="fd" style="${ret(k.d)}"><path d="M0 0Q${k.e * 1.6} ${4 * k.e} ${k.e * 1.6} ${6 * k.e}A${k.e * 1.6} ${k.e * 1.6} 0 0 1-${k.e * 1.6} ${6 * k.e}Q-${k.e * 1.6} ${4 * k.e} 0 0Z" fill="#b6c4e2" fill-opacity=".85"/></g></g>`).join('')
+    ? `<path class="fs ${compas.en('fs', 0.1)}" d="M271 566Q278 566 282 576Q286 590 290 604Q284 606 280 602Q277 586 273 574Z" fill="#9fb0d4" fill-opacity=".75"/><ellipse class="fp ${compas.en('fp', 0.1)}" cx="288" cy="607" rx="16" ry="3" fill="#8e9ec4" fill-opacity=".55"/>` +
+      GOTEO.map(k => `<g transform="translate(${k.x} 614)"><g class="fd ${compas.en('fd', k.d)}"><path d="M0 0Q${k.e * 1.6} ${4 * k.e} ${k.e * 1.6} ${6 * k.e}A${k.e * 1.6} ${k.e * 1.6} 0 0 1-${k.e * 1.6} ${6 * k.e}Q-${k.e * 1.6} ${4 * k.e} 0 0Z" fill="#b6c4e2" fill-opacity=".85"/></g></g>`).join('')
     : ''
 
   const luzFarol = `<circle cx="245" cy="258" r="66" fill="url(#lh)"/><rect x="235" y="246" width="20" height="30" fill="#ffc06a" fill-opacity=".42"/><g class="ll" style="${fase(1.1, 1, 0, 2)}"><path d="M245 249Q249 255 248 259A3 3 0 0 1 242 259Q241 255 245 249Z" fill="#ffd98e"/><path d="M245 253Q247 257 246.4 259A1.4 1.4 0 0 1 243.6 259Q243 257 245 253Z" fill="#fff4cf"/></g>`
@@ -706,10 +716,11 @@ export function acuarela(s: Estado, ahoraMs: number): string {
 <text x="24" y="38" class="et">${etq.contexto}</text>${valor(40, s.contexto, s.contextoTxt, 0, fundeC)}<text x="24" y="72" class="et">${etq.limite}</text>${valor(74, s.limite, s.limiteTxt, 1, fundeL)}
 <path d="M12 94H224L234 124H2Z" fill="#2a1c12"/>${PASTILLAS}<path d="M30 89h16v8H30ZM190 89h16v8h-16Z" fill="#a88a52"/><path d="M2 124H234V190H2Z" fill="url(#mf)"/><path d="M2 124H234V127H2Z" fill="#8a6440" fill-opacity=".6"/><path d="M111 125h14v9h-14Z" fill="#b39258"/></g>`
 
-  const clawd = s.clawd ? escenaClawd(s, ahoraMs, ev, reglas, CLAWD_ATRIL) : ''
+  const clawd = s.clawd ? escenaClawd(s, ahoraMs, ev, reglas, CLAWD_ATRIL, compas) : ''
   if (s.clawd && (ev === 'cometa' || ev === 'envio')) reglas.push(CSS_FIESTA)
   if (s.clawd && ev === 'rayo') reglas.push(CSS_TROPIEZO)
 
+  const cFy = cls('fy')
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice"><defs>${s.clawd ? CLAWD_DEFS + (s.inactivo ? DEFS_SUENO : '') + (ev === 'cometa' || ev === 'envio' ? DEFS_FIESTA : '') + (s.ayudantes || s.ayudantesAntes ? DEFS_HOJA : '') : ''}
 <linearGradient id="ci" x1="0" y1="0" x2="0" y2="560" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#070b24"/><stop offset=".3" stop-color="#111a48"/><stop offset=".52" stop-color="#212c66"/><stop offset=".68" stop-color="#363c7c"/><stop offset=".8" stop-color="#584e88"/><stop offset=".9" stop-color="#8e668c"/><stop offset=".97" stop-color="#bf8088"/><stop offset="1" stop-color="#d29486"/></linearGradient>
 <radialGradient id="gw"><stop offset="0" stop-color="#ffdcaa"/><stop offset=".22" stop-color="#f8ae88" stop-opacity=".66"/><stop offset=".55" stop-color="#c47a90" stop-opacity=".24"/><stop offset="1" stop-color="#c27890" stop-opacity="0"/></radialGradient>
@@ -772,14 +783,6 @@ ${compacta ? `<linearGradient id="qr" x1="337" y1="528" x2="306" y2="482" gradie
 .rk{opacity:0;animation:rk 2s linear 1 both}@keyframes rk{0%{transform:translate(0,0);opacity:0;animation-timing-function:cubic-bezier(.2,.6,.4,1)}3%{opacity:1}38%{transform:translate(var(--dx),var(--dy));opacity:1}41%,100%{transform:translate(var(--dx),var(--dy));opacity:0}}
 .bu{opacity:0;animation:bu 2s linear 1 both}@keyframes bu{0%,38%{transform:scale(.1);opacity:0;animation-timing-function:cubic-bezier(.1,.7,.3,1)}41%{transform:scale(.45);opacity:1}72%{transform:translateY(7px) scale(.96);opacity:.85}100%{transform:translateY(22px) scale(1.06);opacity:0}}
 .fx{opacity:0;animation:fx 2.7s linear 1 both}@keyframes fx{0%,15%{opacity:0}22%{opacity:1}40%{opacity:.5}50%{opacity:1}70%{opacity:.7}100%{opacity:0}}
-.fr{transform-origin:245px 609px;animation:fr 2.5s ease-in-out 1 both}@keyframes fr{0%{transform:rotate(0)}16%{transform:rotate(9deg)}30%{transform:rotate(33deg)}40%{transform:rotate(37deg);animation-timing-function:ease-in}53%{transform:rotate(0)}61%{transform:rotate(4deg)}69%{transform:rotate(0)}76%{transform:rotate(1.2deg)}83%,100%{transform:rotate(0)}}
-.fa{transform-origin:245px 609px;animation:fa 2.5s ease-in-out 1 both}@keyframes fa{0%{transform:rotate(0)}16%{transform:rotate(-9deg)}30%{transform:rotate(-33deg)}40%{transform:rotate(-37deg);animation-timing-function:ease-in}53%{transform:rotate(0)}61%{transform:rotate(-4deg)}69%{transform:rotate(0)}76%{transform:rotate(-1.2deg)}83%,100%{transform:rotate(0)}}
-.fs{transform-origin:272px 566px;opacity:0;animation:fs 2.5s linear 1 both}@keyframes fs{0%,26%{transform:scaleY(.1);opacity:0}32%{opacity:.9}42%{transform:scaleY(1);opacity:.9}55%,100%{transform:scaleY(1);opacity:0}}
-.fp{opacity:0;animation:fp 2.5s linear 1 both}@keyframes fp{0%,30%{opacity:0}44%{opacity:1}100%{opacity:0}}
-.fd{opacity:0;animation:fd 1s cubic-bezier(.5,0,1,1) 1 both}@keyframes fd{0%{transform:translateY(0);opacity:0}6%{opacity:1}100%{transform:translateY(430px);opacity:1}}
-.fh{transform-origin:296px 306px;animation:fh 2.4s ease-in-out 1 both}@keyframes fh{0%{transform:skewX(0) scaleY(1)}12%{transform:skewX(2.2deg) scaleY(.986)}24%{transform:skewX(-1.6deg) scaleY(1)}36%{transform:skewX(1.2deg) scaleY(.992)}50%{transform:skewX(-.8deg) scaleY(1)}64%{transform:skewX(.5deg) scaleY(1)}80%{transform:skewX(-.2deg) scaleY(1)}100%{transform:skewX(0) scaleY(1)}}
-.fl{transform-origin:245px 229px;animation:fl 2.5s ease-in-out 1 both}@keyframes fl{0%{transform:rotate(0)}14%{transform:rotate(15deg)}30%{transform:rotate(-10deg)}46%{transform:rotate(7deg)}62%{transform:rotate(-4deg)}78%{transform:rotate(2deg)}100%{transform:rotate(0)}}
-.fy{transform-origin:1460px 1012px;animation:fy 2.6s ease-in-out 1 both}@keyframes fy{0%{transform:skewX(0)}20%{transform:skewX(-8deg)}40%{transform:skewX(2deg)}58%{transform:skewX(-4deg)}78%{transform:skewX(1deg)}100%{transform:skewX(0)}}
 .v1{animation:v1 3s step-end 1 both}@keyframes v1{0%{opacity:1}40%,100%{opacity:0}}.v2{opacity:0;animation:v2 3s step-end 1 both}@keyframes v2{0%{opacity:0}40%,100%{opacity:1}}
 .fq{transform-origin:386px 578px;animation:fq 3s 1 both}@keyframes fq{0%,3%{transform:scale(0);animation-timing-function:cubic-bezier(.5,0,.3,1)}36%,100%{transform:scale(1)}}
 .lv{transform-origin:296px 442px;animation:lv 3s 1 both}@keyframes lv{0%,40%{transform:translate(0,0) rotate(0);opacity:1;animation-timing-function:cubic-bezier(.45,0,.8,.6)}56%{opacity:1}72%,100%{transform:translate(-240px,40px) rotate(-14deg);opacity:0}}
@@ -787,7 +790,7 @@ ${compacta ? `<linearGradient id="qr" x1="337" y1="528" x2="306" y2="482" gradie
 .vb{animation:vb 3s cubic-bezier(.4,0,.7,1) 1 both}@keyframes vb{from{transform:translate(1300px,614px)}to{transform:translate(1478px,604px) scale(.86)}}.vo{opacity:0;animation:vo 3s linear 1 both}@keyframes vo{0%{opacity:0}12%,72%{opacity:1}96%,100%{opacity:0}}
 .jn,.nd,.nr{animation-timing-function:ease-in-out;animation-iteration-count:infinite;animation-direction:alternate}.jn{transform-origin:1460px 1012px;animation-name:jn}@keyframes jn{from{transform:skewX(-1.4deg)}to{transform:skewX(1.1deg)}}.nd{animation-name:nd}@keyframes nd{from{transform:translateX(-24px)}to{transform:translateX(24px)}}.nr{animation-name:nr}@keyframes nr{from{transform:translateX(30px)}to{transform:translateX(-30px)}}
 .et{font-family:'Segoe UI',system-ui,sans-serif;font-size:12px;letter-spacing:1.6px;fill:#e8d3ae}.va{font-family:'Segoe UI',system-ui,sans-serif;font-size:21px;font-weight:700;fill:#fff1d6;text-anchor:end}
-${reglas.join('')}
+${compas.css(CSS_COMPAS + reglas.join(''))}
 ${ESQUINA}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
@@ -809,7 +812,7 @@ ${calma(0, `<g class="xb" opacity="${brillo(n)}">${BRILLOS_CALIDOS.map(b => `<pa
 <path d="${FLORES.tallos}" fill="none" stroke="#18212b" stroke-width=".9"/><path d="${FLORES.cabezas[0]}" fill="#cfc8e2" fill-opacity=".8"/><path d="${FLORES.cabezas[1]}" fill="#e2a2b6" fill-opacity=".75"/><path d="${FLORES.cabezas[2]}" fill="#e0cc84" fill-opacity=".7"/><path d="${MATAS}" fill="#111821"/><path d="${GRAMA}" fill="#0c1118"/>
 <rect class="xv" width="1600" height="1000" fill="#04060f" fill-opacity=".5" clip-path="url(#kv)" opacity="${n.toFixed(4)}"/>
 ${ventanas}${estela(1285, 646, 30, 0.9, 1284)}${MUELLE}<path d="${BOTES_D}" fill="#16142a"/><path d="${BOTES_INT}" fill="#3e3350"/><path class="xv" d="${MUELLE_SIL}${BOTES_D}" fill="#04060f" fill-opacity=".5" opacity="${n.toFixed(4)}"/><use href="#vg" transform="translate(1283.4 558) scale(.8)"/>${puerto}${cielo}${reflejoFuegos}${velero}
-<g${cls('fy')}><g class="jn" style="${fase(9, 1, 0, 2)}"><path d="${JUNCOS.atras}" fill="#191b33"/><path d="${JUNCOS.tallos}" fill="#100f1c"/><path d="${JUNCOS.cabezas}" fill="#2a1d22"/><path d="${JUNCOS.frente}" fill="#0a0b16"/></g></g>
+<g${cFy}><g class="jn" style="${fase(9, 1, 0, 2)}"><path d="${JUNCOS.atras}" fill="#191b33"/><path d="${JUNCOS.tallos}" fill="#100f1c"/><path d="${JUNCOS.cabezas}" fill="#2a1d22"/><path d="${JUNCOS.frente}" fill="#0a0b16"/></g></g>
 <g class="xt" opacity="${w1}"><ellipse cx="310" cy="845" rx="230" ry="70" fill="url(#lg)"/></g>
 ${patas}${mastil}${tablero}<path d="M210 312H390V582H210Z" fill="#000" fill-opacity=".22" filter="url(#fpa)"/>${hoja}${arranque}${pinzas}${bandeja}${paleta}${frasco}${clawd}${goteo}${salpicon}${farol}${llamada}${polillas}
 ${indicador}

@@ -608,7 +608,7 @@ export function ocaso(s: Estado, ahoraMs: number): string {
   if (s.clawd && ev === 'rayo') reglas.push(CSS_TROPIEZO)
 
   const ret = `style="animation-delay:${retraso()}"`
-  const aves = BANDADA.map(b => `<g transform="translate(${b.x} ${b.y}) scale(${b.e})"><g class="al" style="animation-delay:${retraso(b.d)}"><path d="M-12 2Q-6-6 0 0Q6-6 12 2"/></g></g>`).join('')
+  const aves = BANDADA.map(b => `<g transform="translate(${b.x} ${b.y}) scale(${b.e})"><g class="al" style="animation-delay:${retraso(b.d - 0.6)}"><path d="M-12 2Q-6-6 0 0Q6-6 12 2"/></g></g>`).join('')
   const evCielo = ev === 'fugaz' ? `<g class="bv" ${ret}><g fill="none" stroke="#14050d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${aves}</g></g>` : ''
   const evSol =
     ev === 'cometa'
@@ -695,7 +695,7 @@ ${COPAS.map((k, i) => `<g id="h${i}">${k.hojas}</g><g id="f${i}">${k.falda}</g><
 .sw{animation-name:sw;animation-timing-function:ease-in-out;animation-iteration-count:infinite;animation-direction:alternate}@keyframes sw{from{transform:rotate(-2.6deg)}to{transform:rotate(2.6deg)}}
 .bri{animation-name:bri;animation-timing-function:ease-in-out;animation-iteration-count:infinite;animation-direction:alternate}@keyframes bri{from{opacity:.35}to{opacity:1}}
 .bv{opacity:0;animation:bv 2.7s linear 1 both}@keyframes bv{0%{opacity:0;transform:translate(1700px,560px) scale(1.7)}8%{opacity:1}75%{opacity:1}100%{opacity:0;transform:translate(1060px,400px) scale(.7)}}
-.al{animation:al .3s ease-in-out 9 alternate both}@keyframes al{from{transform:scaleY(1)}to{transform:scaleY(-.55)}}
+.al{animation:al .3s ease-in-out infinite alternate}@keyframes al{from{transform:scaleY(1)}to{transform:scaleY(-.55)}}
 .gf{opacity:0;animation:gf 2.4s ease-in-out 1 both}@keyframes gf{0%{opacity:0}10%{opacity:.9}17%{opacity:.5}26%{opacity:1}60%{opacity:.85}100%{opacity:0}}
 .hb{opacity:0;animation:hb 2.8s 1 both}@keyframes hb{0%{opacity:0;transform:translateX(720px);animation-timing-function:cubic-bezier(.2,.6,.3,1)}15%{opacity:.95}62%{opacity:.9;transform:translateX(0)}100%{opacity:0;transform:translateX(-60px)}}
 .ht{opacity:0;animation:ht 2.8s 1 both}@keyframes ht{0%{opacity:0}35%,62%{opacity:1}100%{opacity:0}}

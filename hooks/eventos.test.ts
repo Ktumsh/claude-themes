@@ -1,5 +1,5 @@
 import { expect, mock, test } from 'claude-code/testing'
-import { ESTADO_INICIAL, siguiente } from './comun.ts'
+import { ESTADO_INICIAL, siguiente, unCompas } from './comun.ts'
 import { nevada } from './nevada.ts'
 import { TEMAS } from './temas.ts'
 
@@ -117,4 +117,22 @@ test('los bucles de los ayudantes siguen el reloj aunque la escena se redibuje',
   const a = retardo(60_000)
   const b = retardo(61_000)
   expect(((a - b + 6) % 6).toFixed(2)).toBe('1.00')
+})
+
+test('unCompas mete el desfase en los keyframes y da a todo el mismo inicio y fin', () => {
+  const hoja = '.go{opacity:0;animation:go 1s linear 1 both}@keyframes go{0%{opacity:0}50%{opacity:1}100%{opacity:0}}'
+  const compas = unCompas({ ...ESTADO_INICIAL, evento: 'rayo', eventoMs: 1_000 }, 1_000, hoja)
+  const css = (compas.en('go', 0.33), compas.en('go', 1.65), compas.css(hoja))
+  expect(css).toContain('@keyframes go_33{0%,10%{opacity:0}25.15%{opacity:1}40.3%,100%{opacity:0}}')
+  expect(css).toContain('@keyframes go_165{0%,50%{opacity:0}')
+  expect(css.match(/animation:/g)?.length).toBe(1)
+  expect(css).not.toContain('@keyframes go{')
+})
+
+test('los eventos no usan clases de unCompas sin sus keyframes', () => {
+  for (const [id, tema] of Object.entries(TEMAS))
+    for (const evento of ['fugaz', 'cometa', 'rayo', 'envio'] as const) {
+      const svg = tema.escena(siguiente(ESTADO_INICIAL, 1_000, { evento }), 1_000)
+      for (const [, clase] of svg.matchAll(/ class="[a-z]+ ([a-z]+\d?_\d+(?:_\d+)?)"/gi)) expect(`${id} ${svg.includes(`@keyframes ${clase}{`)}`).toBe(`${id} true`)
+    }
 })

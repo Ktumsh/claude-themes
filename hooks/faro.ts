@@ -1,5 +1,5 @@
 import { CHISPAS_K, CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, DEFS_FIESTA, DEFS_SUENO, enFase, escala, faseAlParar, figura, GLOBO, paseo, recorrido, retrasoTarea, sombra, sprite, VELOCIDAD, zetas } from './clawd.ts'
-import { AMBAR, azar, enCurso, enTarea, esquina, etiquetas, eventoVigente, luzEspera, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, transcurrido, unidad, unionItems, type Estado } from './comun.ts'
+import { AMBAR, azar, enCurso, enTarea, esquina, etiquetas, eventoVigente, luzEspera, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, transcurrido, unidad, unionItems, type Estado, type Compas, unCompas } from './comun.ts'
 
 const { r, n } = azar(7331)
 
@@ -477,17 +477,22 @@ const andante = (anda: number, espera: number, mira: number) => {
   return `<use class="kw1" href="#k1" style="animation-delay:${espera.toFixed(2)}s;animation-iteration-count:${n}"/><use class="kw2" href="#k2" opacity="0" style="animation-delay:${(espera - 0.25).toFixed(2)}s;animation-iteration-count:${n}"/><use href="#kb"/><use href="#ko" x="${mira}"/>`
 }
 
-function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: string[]) {
+const CSS_COMPAS =
+  `.ro{opacity:0;animation:ro 2.4s 1 both}@keyframes ro{0%{opacity:0}10%{opacity:.16}40%{opacity:.1}100%{opacity:0}}` +
+  `.rl{opacity:0;animation:rl 2.4s linear 1 both}@keyframes rl{0%{opacity:0}6%{opacity:.95}12%{opacity:.15}20%{opacity:1}28%{opacity:.3}40%{opacity:.9}70%{opacity:.6}100%{opacity:0}}` +
+  `.gp{opacity:0;animation:gp 2.2s 1 both}@keyframes gp{0%{opacity:0;transform:scale(.5,.06);animation-timing-function:cubic-bezier(.15,.75,.35,1)}10%{opacity:.75}42%{opacity:.7;transform:translate(-6px,0) skewX(4deg) scale(1,1);animation-timing-function:ease-in}100%{opacity:0;transform:translate(-34px,26px) skewX(16deg) scale(1.25,.62)}}` +
+  `.ww{opacity:0;animation:ww 2.4s ease-out 1 both}@keyframes ww{0%{opacity:0;transform:scale(.25,1)}12%{opacity:.6}100%{opacity:0;transform:scale(1.15,1.3)}}`
+
+function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: string[], compas: Compas) {
   reglas.push(CLAWD_CSS)
-  const retEv = `style="animation-delay:${retrasoEvento(s, ahoraMs)()}"`
   const evento = (html: string, ayudante = false) => {
     if (ev === 'cometa' || ev === 'envio') {
-      const chispas = ayudante ? '' : `<g transform="translate(0 -32)" style="animation-delay:${retrasoEvento(s, ahoraMs)(0.2)}">${CHISPAS_K.map(([x, y]) => `<g class="kxs" style="--x:${x}px;--y:${y}px;animation-delay:inherit"><use href="#ks" transform="scale(2)"/></g>`).join('')}</g>`
-      return `<g class="kxh" ${retEv}>${html}</g>${chispas}`
+      const chispas = ayudante ? '' : `<g transform="translate(0 -32)">${CHISPAS_K.map(([x, y]) => `<g class="kxs ${compas.en('kxs', 0.2)}" style="--x:${x}px;--y:${y}px"><use href="#ks" transform="scale(2)"/></g>`).join('')}</g>`
+      return `<g class="kxh ${compas.en('kxh')}">${html}</g>${chispas}`
     }
     if (ev === 'rayo' && !ayudante) {
-      const polvo = [-24, -14, -30].map((x, i) => `<g transform="translate(${x} ${-2 - i * 3})"><ellipse class="kxp" style="--x:${-6 - i * 5}px;animation-delay:${retrasoEvento(s, ahoraMs)(0.42 + i * 0.06)}" rx="${6 + i * 2}" ry="${3 + i}" fill="#b4c9d6"/></g>`).join('')
-      return `<g class="kxr" ${retEv}>${html}</g>${polvo}`
+      const polvo = [-24, -14, -30].map((x, i) => `<g transform="translate(${x} ${-2 - i * 3})"><ellipse class="kxp ${compas.en('kxp', 0.42 + i * 0.06)}" style="--x:${-6 - i * 5}px" rx="${6 + i * 2}" ry="${3 + i}" fill="#b4c9d6"/></g>`).join('')
+      return `<g class="kxr ${compas.en('kxr')}">${html}</g>${polvo}`
     }
     return html
   }
@@ -562,6 +567,7 @@ export function faro(s: Estado, ahoraMs: number): string {
   const w1 = s.trabajando ? 1 : 0
   const hayTrabajo = enCurso(s.trabajoMs, ahoraMs) && w0 !== w1
   const reglas: string[] = []
+  const compas = unCompas(s, ahoraMs, CSS_TROPIEZO + CSS_FIESTA + CSS_COMPAS)
 
   const c = unidad(s.contexto, 3)
   const cA = unidad(antesC, 3)
@@ -663,12 +669,12 @@ ${filaInd(60, '<path d="M20 64C25 70 26 74 20 79C14 74 15 70 20 64ZM20 72C22 75 
   const pasoVelo = pasada(Math.max(s.esperaMs, s.inactivoMs), ahoraMs, 1500)
   veloAhora.forEach((o, i) => o !== veloAntes[i] && reglas.push(pasoVelo(`xv${i}`, `opacity:${veloAntes[i]}`)))
   const conVelo = (i: number, html: string) => (veloAhora[i] === 1 && veloAntes[i] === 1 ? html : `<g class="xv${i}" opacity="${veloAhora[i]}">${html}</g>`)
-  const clawd = s.clawd ? escenaClawd(s, ahoraMs, ev, reglas) : ''
+  const clawd = s.clawd ? escenaClawd(s, ahoraMs, ev, reglas, compas) : ''
   if (s.clawd && (ev === 'cometa' || ev === 'envio')) reglas.push(CSS_FIESTA)
   if (s.clawd && ev === 'rayo') reglas.push(CSS_TROPIEZO)
   const evento =
     ev === 'rayo'
-      ? `<rect class="ro" ${ret} width="1600" height="1000" fill="#6e1420"/>`
+      ? `<rect class="ro ${compas.en('ro')}" width="1600" height="1000" fill="#6e1420"/>`
       : ev === 'fugaz'
         ? gaviota
         : ev === 'compacta'
@@ -681,6 +687,9 @@ ${filaInd(60, '<path d="M20 64C25 70 26 74 20 79C14 74 15 70 20 64ZM20 72C22 75 
   const llamada = luzEspera(s, ahoraMs, reglas, 'translate(350 559)', 105, `<ellipse cy="98" rx="8" ry="44" fill="url(#leg)"/><circle r="2.8" fill="${AMBAR}"/><circle r="1.3" fill="#fff0cc"/>`)
   const barco = ev === 'envio' ? `<g transform="translate(1196 722)"><g class="bv" ${ret}><g class="bk" ${ret}>${BARCO.replace('RET', retraso())}</g></g></g>` : ''
 
+  const cRl = ev === 'rayo' ? compas.en('rl') : ''
+  const cWw = ev === 'rayo' ? compas.en('ww', 0.05) : ''
+  const golpes = ev === 'rayo' ? GOLPE.map(g => `<g class="gp ${compas.en('gp', g.d)}" style="transform-origin:${g.x}px 708px">${g.forma}</g>`).join('') : ''
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice"><defs>${s.clawd ? CLAWD_DEFS + DEF_LATA + (s.inactivo ? DEFS_SUENO : '') + (ev === 'cometa' || ev === 'envio' ? DEFS_FIESTA : '') : ''}
 <linearGradient id="cielo" x1="0" y1="0" x2="0" y2="570" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#040913"/><stop offset=".6" stop-color="#0b1a2c"/><stop offset="1" stop-color="#1d3550"/></linearGradient>
 <linearGradient id="luz" x1="1301" y1="0" x2="-220" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff2c8" stop-opacity=".55"/><stop offset=".4" stop-color="#fff2c8" stop-opacity=".16"/><stop offset="1" stop-color="#fff2c8" stop-opacity="0"/></linearGradient>
@@ -734,10 +743,6 @@ ${senal ? `<radialGradient id="mastil"><stop offset="0" stop-color="${senal}" st
 .fc{opacity:0;animation:fc 1.9s 1 both}@keyframes fc{0%{opacity:0}10%{opacity:1}55%{opacity:.8}100%{opacity:0}}
 .fk{opacity:0;animation:fk 1.9s 1 both}@keyframes fk{0%{opacity:0;transform:translate(0,0);animation-timing-function:cubic-bezier(.1,.8,.3,1)}6%{opacity:1}45%{transform:translate(var(--dx),var(--dy));animation-timing-function:cubic-bezier(.5,0,.9,.6)}80%{opacity:.7}100%{opacity:0;transform:translate(calc(var(--dx)*1.12),calc(var(--dy) + 70px))}}
 .bl{animation:bl 1.9s 1 both}@keyframes bl{0%,100%{opacity:.35}30%{opacity:1}}
-.ro{opacity:0;animation:ro 2.4s 1 both}@keyframes ro{0%{opacity:0}10%{opacity:.16}40%{opacity:.1}100%{opacity:0}}
-.rl{opacity:0;animation:rl 2.4s linear 1 both}@keyframes rl{0%{opacity:0}6%{opacity:.95}12%{opacity:.15}20%{opacity:1}28%{opacity:.3}40%{opacity:.9}70%{opacity:.6}100%{opacity:0}}
-.gp{opacity:0;animation:gp 2.2s 1 both}@keyframes gp{0%{opacity:0;transform:scale(.5,.06);animation-timing-function:cubic-bezier(.15,.75,.35,1)}10%{opacity:.75}42%{opacity:.7;transform:translate(-6px,0) skewX(4deg) scale(1,1);animation-timing-function:ease-in}100%{opacity:0;transform:translate(-34px,26px) skewX(16deg) scale(1.25,.62)}}
-.ww{opacity:0;animation:ww 2.4s ease-out 1 both}@keyframes ww{0%{opacity:0;transform:scale(.25,1)}12%{opacity:.6}100%{opacity:0;transform:scale(1.15,1.3)}}
 .cr{animation:cr 3s ease-in-out 1 both}@keyframes cr{0%,100%{opacity:1;transform:scaleY(1)}30%,58%{opacity:.08;transform:scaleY(.35)}}
 .cs{opacity:0;animation:cs 3s ease-out 1 both}@keyframes cs{0%{opacity:0;transform:translateY(-4px)}12%{opacity:1}55%{opacity:.55;transform:translateY(12px)}100%{opacity:0;transform:translateY(24px)}}
 .cg{opacity:0;animation:cg 3s ease-in-out 1 both}@keyframes cg{0%,100%{opacity:0}28%,60%{opacity:1}}
@@ -746,13 +751,13 @@ ${senal ? `<radialGradient id="mastil"><stop offset="0" stop-color="${senal}" st
 .bw{opacity:0;animation:bw 3s ease-out 1 both}@keyframes bw{0%{opacity:0;transform:scaleX(.3)}40%,100%{opacity:1;transform:scaleX(1)}}
 .df{opacity:0;animation:df 3s ease-out 1 both}@keyframes df{0%{opacity:0}5%{opacity:1}14%{opacity:.05}23%{opacity:1}32%{opacity:.05}41%{opacity:1}62%,100%{opacity:0}}
 .et{font:600 10.5px 'Segoe UI',system-ui,sans-serif;letter-spacing:1.6px;fill:#a9bccb}.va{font:700 21px 'Segoe UI',system-ui,sans-serif;fill:#f7e8c6;text-anchor:end}
-${[...new Set(reglas)].join('')}
+${compas.css(CSS_COMPAS + [...new Set(reglas)].join(''))}
 ${ESQUINA}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 <rect width="1600" height="1000" fill="url(#cielo)"/>${estrellas}${nubes}
 <path d="M30 568C60 557 92 552 122 554C150 548 172 542 198 546C224 548 244 558 266 568Z" fill="#0d1c2b"/>
-${conVelo(0, `<g class="xbo" opacity="${brilloHaz(fuel).toFixed(4)}"><g class="xbr" style="transform-origin:${L[0]}px ${L[1]}px;transform:${alcance(fuel)}"><g class="hz" style="${haz}"><g filter="url(#suave)">${HAZ('url(#luz)')}</g>${ev === 'rayo' ? `<g class="rl" ${ret}>${HAZ('url(#roja)')}</g>` : ''}</g></g></g>`)}
+${conVelo(0, `<g class="xbo" opacity="${brilloHaz(fuel).toFixed(4)}"><g class="xbr" style="transform-origin:${L[0]}px ${L[1]}px;transform:${alcance(fuel)}"><g class="hz" style="${haz}"><g filter="url(#suave)">${HAZ('url(#luz)')}</g>${ev === 'rayo' ? `<g class="rl ${cRl}">${HAZ('url(#roja)')}</g>` : ''}</g></g></g>`)}
 ${fila(0)}${fila(1)}${fila(2)}${fila(3)}
 <g class="bt" style="${fase(7, K_MAR, 0, 2)}"><path d="M302 608L372 606C368 612 364 618 356 621H312C306 617 304 612 302 608Z" fill="#0a121a"/><path d="M322 608V594H344V608Z" fill="#1a2530"/><path d="M326 598H332V603H326Z" fill="#ffd27e"/><path d="M350 606V560M350 568L372 604" stroke="#141d26" stroke-width="1.6"/><circle${ev === 'cometa' ? ` class="bl" ${ret}` : ''} cx="350" cy="559" r="9" fill="url(#halo)" opacity=".35"/><circle cx="350" cy="559" r="1.8" fill="#ffe8b0"/>${mastil}${llamada}</g>
 ${ev === 'cometa' ? bengala : ''}${fila(4)}${fila(5)}${fila(6)}${ev === 'cometa' ? reflejoB : ''}
@@ -763,8 +768,8 @@ ${ROCA}${ESCALERA}${TORRE}
 ${humo}
 <g class="xho" opacity="${luzLampara(fuel).toFixed(4)}"><path d="M1288 328V304H1314V328Z" fill="url(#vidrio)"/></g>${ev === 'envio' ? `<path class="df" ${ret} d="M1288 328V304H1314V328Z" fill="#fffbf0"/>` : ''}${LINTERNA}
 <g class="xho" opacity="${luzLampara(fuel).toFixed(4)}"><g class="xhw" opacity="${halo(w1).toFixed(4)}"><circle cx="${L[0]}" cy="${L[1]}" r="300" fill="url(#halo)"/></g><circle class="fl" style="${haz}" cx="${L[0]}" cy="${L[1]}" r="170" fill="url(#destello)"/></g>
-${ev === 'rayo' ? `<circle class="rl" ${ret} cx="${L[0]}" cy="${L[1]}" r="130" fill="url(#alarma)"/>` : ''}${ev === 'envio' ? `<g class="df" ${ret}><circle cx="${L[0]}" cy="${L[1]}" r="150" fill="url(#destello)"/><path d="M1201 317Q1301 312.5 1401 317Q1301 321.5 1201 317Z" fill="url(#glare)"/></g>` : ''}
-${clawd}<g fill="#e4f0f7"${ev === 'compacta' ? ` class="cr" style="transform-origin:0 706px;animation-delay:${retraso()}"` : ''}>${conVelo(1, rocios)}${ev === 'rayo' ? `<path class="ww" style="transform-origin:1212px 704px;animation-delay:${retraso(0.05)}" d="${ESPUMON}" filter="url(#vapor)"/>${GOLPE.map(g => `<g class="gp" style="transform-origin:${g.x}px 708px;animation-delay:${retraso(g.d)}">${g.forma}</g>`).join('')}` : ''}<g class="xl" opacity="${(0.12 + 0.8 * c).toFixed(4)}"><path d="${LAZO[0]}" fill-opacity=".7"/><path d="${LAZO[1]}" fill-opacity=".35"/></g></g>
+${ev === 'rayo' ? `<circle class="rl ${cRl}" cx="${L[0]}" cy="${L[1]}" r="130" fill="url(#alarma)"/>` : ''}${ev === 'envio' ? `<g class="df" ${ret}><circle cx="${L[0]}" cy="${L[1]}" r="150" fill="url(#destello)"/><path d="M1201 317Q1301 312.5 1401 317Q1301 321.5 1201 317Z" fill="url(#glare)"/></g>` : ''}
+${clawd}<g fill="#e4f0f7"${ev === 'compacta' ? ` class="cr" style="transform-origin:0 706px;animation-delay:${retraso()}"` : ''}>${conVelo(1, rocios)}${ev === 'rayo' ? `<path class="ww ${cWw}" style="transform-origin:1212px 704px" d="${ESPUMON}" filter="url(#vapor)"/>${golpes}` : ''}<g class="xl" opacity="${(0.12 + 0.8 * c).toFixed(4)}"><path d="${LAZO[0]}" fill-opacity=".7"/><path d="${LAZO[1]}" fill-opacity=".35"/></g></g>
 ${fila(7)}${barco}${fila(8)}${fila(9)}${fila(10)}
 <g class="xro" opacity="${(0.55 * fuel).toFixed(4)}"><g class="rf" style="${fase(3.4, 1, 0, 2)}"><path d="M1296 712C1286 800 1262 900 1236 1000H1366C1340 900 1316 800 1306 712Z" fill="url(#columna)" filter="url(#suave)"/><path d="${REFLEJO}" fill="#ffd98a" fill-opacity=".6"/></g></g>
 ${evento}

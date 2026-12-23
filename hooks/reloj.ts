@@ -1,4 +1,4 @@
-import { AMBAR, azar, enCurso, enTarea, esquina, etiquetas, eventoVigente, luzEspera, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, TRANS_MS, transcurrido, unidad, unionItems, type Estado } from './comun.ts'
+import { AMBAR, azar, enCurso, enTarea, esquina, etiquetas, eventoVigente, luzEspera, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, TRANS_MS, transcurrido, unidad, unionItems, type Estado, type Compas, unCompas } from './comun.ts'
 import { CHISPAS_K, CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, CSS_TROPIEZO, DEFS_FIESTA, DEFS_SUENO, enFase, escala, faseAlParar, figura, GLOBO, type P, paseo, recorrido, retrasoTarea, sombra, sprite, zetas } from './clawd.ts'
 
 const { r: rnd, n: ent } = azar(1812)
@@ -396,6 +396,7 @@ const CSS_TAREA =
   `.ktl{animation:ktl ${D_TAREA}s linear infinite}@keyframes ktl{0%,100%{transform:translateY(4px)}3%,21%{transform:translateY(0)}24%,38%{transform:translateY(-4px) rotate(-16deg)}41%,63%{transform:translateY(0)}66%,78%{transform:translateY(-4px) rotate(-16deg)}81%,96%{transform:translateY(0)}}`
 
 // Tendido queda sobre la tarima, no delante de su canto.
+const CSS_CHISPA = '.cs{opacity:0;animation:cs .55s cubic-bezier(.1,.7,.5,1) 1 both}@keyframes cs{0%{opacity:0;transform:translate(0,0)}8%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y))}}'
 const CSS_CAIDA = CSS_TROPIEZO.replaceAll('translate(-16px,0)', 'translate(-14px,-27px)')
 
 const PUESTOS = [1204, 1244, 1284]
@@ -406,17 +407,17 @@ const cepillo = (x: number) => {
 }
 const CEPILLOS = PUESTOS.map(cepillo)
 
-function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: string[]) {
+function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: string[], compas: Compas) {
   reglas.push(CLAWD_CSS)
   const retraso = retrasoEvento(s, ahoraMs)
   const evento = (html: string, ayudante = false) => {
     if (ev === 'cometa' || ev === 'envio') {
-      const chispas = ayudante ? '' : `<g transform="translate(0 -42)">${CHISPAS_K.map(([x, y]) => `<g class="kxs" style="--x:${x}px;--y:${y}px;animation-delay:${retraso(0.2)}"><use href="#ks" transform="scale(2)"/></g>`).join('')}</g>`
-      return `<g class="kxh" style="animation-delay:${retraso()}">${html}</g>${chispas}`
+      const chispas = ayudante ? '' : `<g transform="translate(0 -42)">${CHISPAS_K.map(([x, y]) => `<g class="kxs ${compas.en('kxs', 0.2)}" style="--x:${x}px;--y:${y}px"><use href="#ks" transform="scale(2)"/></g>`).join('')}</g>`
+      return `<g class="kxh ${compas.en('kxh')}">${html}</g>${chispas}`
     }
     if (ev === 'rayo' && !ayudante) {
-      const polvo = [-34, -24, -40].map((x, i) => `<g transform="translate(${x} ${-2 - i * 3})"><ellipse class="kxp" style="--x:${-6 - i * 5}px;animation-delay:${retraso(0.72 + i * 0.06)}" rx="${7 + i * 2}" ry="${4 + i}" fill="#b59a74"/></g>`).join('')
-      return `<g class="kxr" style="animation-delay:${retraso(T_CAE)}">${html}</g>${polvo}`
+      const polvo = [-34, -24, -40].map((x, i) => `<g transform="translate(${x} ${-2 - i * 3})"><ellipse class="kxp ${compas.en('kxp', 0.72 + i * 0.06)}" style="--x:${-6 - i * 5}px" rx="${7 + i * 2}" ry="${4 + i}" fill="#b59a74"/></g>`).join('')
+      return `<g class="kxr ${compas.en('kxr', T_CAE)}">${html}</g>${polvo}`
     }
     return html
   }
@@ -489,6 +490,7 @@ export function reloj(s: Estado, ahoraMs: number): string {
   const hayTrabajo = enCurso(s.trabajoMs, ahoraMs) && w0 !== w1
   const conLuz = s.trabajando || hayTrabajo
   const reglas: string[] = []
+  const compas = unCompas(s, ahoraMs, CSS_CAIDA + CSS_FIESTA + CSS_CHISPA)
 
   const [c, cA] = [unidad(s.contexto, 3), unidad(antesC, 3)]
   const tren = unionItems(N - 1, c, cA, c !== cA)
@@ -569,7 +571,7 @@ export function reloj(s: Estado, ahoraMs: number): string {
   else if (ev === 'rayo')
     evento =
       `<g transform="translate(${f1(TRABA[0])} ${f1(TRABA[1])})"><g class="ce" ${ret}><circle r="80" fill="url(#ascua)"/></g><g class="ll" ${ret}>${LLAVE}</g>` +
-      `${CHISPAS.map(k => `<g class="cs" style="--x:${k.x}px;--y:${k.y}px;animation-delay:${retraso(k.d)}"><path d="M${-k.l / 2}-1.5L${k.l / 2} 0L${-k.l / 2} 1.5Z" fill="#ffd98a" transform="rotate(${f1((Math.atan2(k.y, k.x) * 180) / Math.PI)})"/></g>`).join('')}</g>`
+      `${CHISPAS.map(k => `<g class="cs ${compas.en('cs', k.d)}" style="--x:${k.x}px;--y:${k.y}px"><path d="M${-k.l / 2}-1.5L${k.l / 2} 0L${-k.l / 2} 1.5Z" fill="#ffd98a" transform="rotate(${f1((Math.atan2(k.y, k.x) * 180) / Math.PI)})"/></g>`).join('')}</g>`
 
   const senal = ev === 'aprueba' || ev === 'reprueba' ? SENAL[ev] : null
   if (senal) reglas.push(`.sl{opacity:0;animation:sl 2.6s ease-out 1 both}@keyframes sl{${senal[1]}}`)
@@ -598,7 +600,7 @@ export function reloj(s: Estado, ahoraMs: number): string {
     `<g class="ind"><path d="M34 100h12v90H34zM130 100h12v90H130z" fill="#22140b"/><rect x="4" y="6" width="176" height="116" rx="7" fill="#080402" fill-opacity=".5"/><rect width="176" height="116" rx="7" fill="#a87a38"/><rect x="2.5" y="2.5" width="171" height="111" rx="5" fill="url(#placa)"/>` +
     `${fila(20, etq.contexto, s.contexto, s.contextoTxt, antesC, 0, fundeC, pasoC)}${fila(72, etq.limite, s.limite, s.limiteTxt, antesL, 1, fundeL, pasoL)}<path d="M9 6.6a2.4 2.4 0 1 0 .01 0zM167 6.6a2.4 2.4 0 1 0 .01 0zM9 104.6a2.4 2.4 0 1 0 .01 0zM167 104.6a2.4 2.4 0 1 0 .01 0z" fill="#e0b25e"/></g>`
 
-  const clawd = s.clawd ? escenaClawd(s, ahoraMs, ev, reglas) : ''
+  const clawd = s.clawd ? escenaClawd(s, ahoraMs, ev, reglas, compas) : ''
   if (s.clawd && (suena || vuela)) reglas.push(CSS_FIESTA)
   if (s.clawd && ev === 'rayo') reglas.push(CSS_CAIDA)
 
@@ -618,7 +620,7 @@ export function reloj(s: Estado, ahoraMs: number): string {
     rayo:
       `.ll{opacity:0;animation:ll ${D_ERROR}s linear 1 both}@keyframes ll{0%{opacity:0;transform:translate(8px,-250px) rotate(-70deg);animation-timing-function:cubic-bezier(.5,0,.9,.6)}2%{opacity:1}11.5%{transform:rotate(-142deg)}20%{transform:translate(1px,-1px) rotate(-137deg)}28%{transform:rotate(-143deg)}37%{transform:translate(1px,0) rotate(-138deg)}46%{transform:rotate(-142deg)}54%{transform:translate(0,-1px) rotate(-139deg)}61.5%{transform:rotate(-142deg);animation-timing-function:cubic-bezier(.2,.6,.5,1)}70%{transform:translate(-22px,-48px) rotate(-230deg);animation-timing-function:cubic-bezier(.5,0,.9,.7)}98%{opacity:1}100%{opacity:0;transform:translate(-44px,470px) rotate(-560deg)}}` +
       `.ce{opacity:0;animation:ce ${D_ERROR}s linear 1 both}@keyframes ce{0%,11%{opacity:0}13%{opacity:1}22%{opacity:.5}28%{opacity:1}38%{opacity:.55}45%{opacity:.95}61%{opacity:.7}76%,100%{opacity:0}}` +
-      '.cs{opacity:0;animation:cs .55s cubic-bezier(.1,.7,.5,1) 1 both}@keyframes cs{0%{opacity:0;transform:translate(0,0)}8%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y))}}',
+      CSS_CHISPA,
   }
   const DEFS_EVENTO: Record<string, string> = {
     cometa: '<linearGradient id="golpe"><stop offset="0" stop-color="#fff0c4" stop-opacity=".1"/><stop offset=".3" stop-color="#fff0c4" stop-opacity=".75"/><stop offset="1" stop-color="#fff0c4" stop-opacity="0"/></linearGradient>',
@@ -636,7 +638,7 @@ export function reloj(s: Estado, ahoraMs: number): string {
 .fl{animation:fl ease-in-out infinite alternate}@keyframes fl{0%{transform:scale(1,1)}30%{transform:scale(.9,1.08)}55%{transform:scale(1.04,.95)}80%{transform:scale(.94,1.1)}100%{transform:scale(1,.98)}}
 .mt{animation:mt ease-in-out infinite alternate}@keyframes mt{from{opacity:.15;transform:translate(0,14px)}to{opacity:.75;transform:translate(10px,-22px)}}
 .et{font:11px Georgia,'Times New Roman',serif;letter-spacing:1.6px;fill:#d8b98a}.va{font:700 20px Georgia,'Times New Roman',serif;fill:#ffe3ae;text-anchor:end}
-${CSS_EVENTO[ev ?? ''] ?? ''}${reglas.join('')}
+${compas.css((CSS_EVENTO[ev ?? ''] ?? '') + reglas.join(''))}
 ${ESQUINA}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>

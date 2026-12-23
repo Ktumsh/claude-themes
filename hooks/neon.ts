@@ -1,5 +1,5 @@
 import { CHISPAS_K, CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, DEFS_FIESTA, DEFS_SUENO, enFase, escala, faseAlParar, figura, GLOBO, paseo, recorrido, retrasoTarea, sombra, sprite, zetas } from './clawd.ts'
-import { AMBAR, azar, enCurso, enTarea, esquina, etiquetas, eventoVigente, luzEspera, mezcla, msTrabajados, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, transcurrido, unidad, unionItems, type Estado } from './comun.ts'
+import { AMBAR, azar, enCurso, enTarea, esquina, etiquetas, eventoVigente, luzEspera, mezcla, msTrabajados, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, transcurrido, unidad, unionItems, type Compas, type Estado, unCompas } from './comun.ts'
 
 const SUELO = 885
 const AGUA = 897
@@ -558,18 +558,23 @@ const BRILLO_PASARELA = `<g filter="url(#neb)" opacity=".6"><path d="M1236 790h5
 const REFLEJO_PASARELA = `<path d="${PILAS_PAS.map(x => `M${x - 10} 951h20l-3 44h-14z`).join('')}" fill="url(#kre)"/>`
 
 
-function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: string[]) {
+const CSS_COMPAS =
+  `.fx{opacity:0;animation:fx 1.4s cubic-bezier(.15,.7,.3,1) 1 forwards}@keyframes fx{0%{opacity:0;transform:scale(.12)}.5%{opacity:1}45%{opacity:1}100%{opacity:0;transform:scale(1)}}` +
+  `.fc{animation:fc 1.4s ease-in 1 both}@keyframes fc{from{transform:translateY(0)}to{transform:translateY(26px)}}` +
+  `.fg{opacity:0;animation:fg 1.2s ease-out 1 forwards}@keyframes fg{0%{opacity:0}12%{opacity:.55}100%{opacity:0}}` +
+  FUEGOS.map((f, i) => `.fr${i}{animation:fr${i} .5s cubic-bezier(.2,.6,.4,1) 1 both}@keyframes fr${i}{0%{opacity:0;transform:translateY(${f.y0 - f.y}px)}1%,80%{opacity:1}100%{opacity:0;transform:translateY(0)}}`).join('')
+
+function escenaClawd(s: Estado, ahoraMs: number, ev: string | null, reglas: string[], compas: Compas) {
   reglas.push(CLAWD_CSS, `.ktm .kw1{animation-delay:${enFase(ahoraMs, 0.3)}}.ktm .kw2{animation-delay:${enFase(ahoraMs, 0.3, 0.15)}}`, GOTAS_T.map(([d, t], k) => `.kgo.kg${k}{animation-duration:${t}s;animation-delay:${enFase(ahoraMs, t, d)}}`).join(''))
-  const retEv = retrasoEvento(s, ahoraMs)
   const evento = (html: string, ayudante = false) => {
     if (ev === 'cometa' || ev === 'envio') {
-      const chispas = ayudante ? '' : `<g transform="translate(0 -38)" style="animation-delay:${retEv(0.2)}">${CHISPAS_K.map(([x, y]) => `<g class="kxs" style="--x:${x}px;--y:${y}px;animation-delay:inherit"><use href="#ks" transform="scale(2)"/></g>`).join('')}</g>`
-      return `<g class="kxh" style="animation-delay:${retEv()}">${html}</g>${chispas}`
+      const chispas = ayudante ? '' : `<g transform="translate(0 -38)">${CHISPAS_K.map(([x, y]) => `<g class="kxs ${compas.en('kxs', 0.2)}" style="--x:${x}px;--y:${y}px"><use href="#ks" transform="scale(2)"/></g>`).join('')}</g>`
+      return `<g class="kxh ${compas.en('kxh')}">${html}</g>${chispas}`
     }
     if (ev === 'rayo' && !ayudante) {
-      const gotas = SALPICA.map(([x, y, d]) => `<path class="kxp" style="--x:${x}px;--y:${y}px;animation-delay:${retEv(0.4 + d)}" d="M0-2.4c1.1 1.5 1.3 2.8 0 2.8s-1.1-1.3 0-2.8z"/>`).join('')
-      const corona = `<path class="kxq" style="animation-delay:${retEv(0.42)}" d="M-9 0c2-1 2.6-4 3.4-6.4c.4 2.6 1 4 1.8 4.4c.8-1.6 1.2-4.6 2.2-7c.6 3.2 1.2 5 2 5.8c.8-1 1.6-2.6 2.2-4.6c.4 2.6.6 4.6.4 7.8z" fill-opacity=".6"/>`
-      return `<g class="kxr" style="animation-delay:${retEv()}">${html}</g><g transform="translate(-4 0)scale(1.5)" fill="#cfc4ff">${corona}${gotas}</g>`
+      const gotas = SALPICA.map(([x, y, d]) => `<path class="kxp ${compas.en('kxp', 0.4 + d)}" style="--x:${x}px;--y:${y}px" d="M0-2.4c1.1 1.5 1.3 2.8 0 2.8s-1.1-1.3 0-2.8z"/>`).join('')
+      const corona = `<path class="kxq ${compas.en('kxq', 0.42)}" d="M-9 0c2-1 2.6-4 3.4-6.4c.4 2.6 1 4 1.8 4.4c.8-1.6 1.2-4.6 2.2-7c.6 3.2 1.2 5 2 5.8c.8-1 1.6-2.6 2.2-4.6c.4 2.6.6 4.6.4 7.8z" fill-opacity=".6"/>`
+      return `<g class="kxr ${compas.en('kxr')}">${html}</g><g transform="translate(-4 0)scale(1.5)" fill="#cfc4ff">${corona}${gotas}</g>`
     }
     return html
   }
@@ -664,6 +669,7 @@ export function neon(s: Estado, ahoraMs: number): string {
   const hayTrabajo = enCurso(s.trabajoMs, ahoraMs) && w0 !== w1
   const extras = s.trabajando || hayTrabajo
   const reglas: string[] = []
+  const compas = unCompas(s, ahoraMs, CSS_TROPIEZO + CSS_FIESTA + CSS_COMPAS)
   const ret = `style="animation-delay:${retraso()}"`
 
   const c = unidad(s.contexto, 3)
@@ -765,12 +771,11 @@ export function neon(s: Estado, ahoraMs: number): string {
 ${tubo('lb', 34, 47, etq.contexto, '#35e4ff', '#d6fbff')}${valor(53, s.contexto, s.contextoTxt, 0, fundeC)}
 ${tubo('lb', 34, 103, etq.limite, '#35e4ff', '#d6fbff')}${valor(109, s.limite, s.limiteTxt, 1, fundeL)}</g>`
 
-  if (ev === 'cometa') FUEGOS.forEach((f, i) => reglas.push(`.fr${i}{opacity:0;animation:fr${i} .5s cubic-bezier(.2,.6,.4,1) 1 forwards}@keyframes fr${i}{0%{opacity:1;transform:translateY(${f.y0 - f.y}px)}80%{opacity:1}100%{opacity:0;transform:translateY(0)}}`))
   const fuego = (f: (typeof FUEGOS)[number], i: number) => {
     const col = NUCLEO[f.c]!
-    return `<g transform="translate(${f.x} ${f.y})"><g class="fr${i}" style="animation-delay:${retraso(f.d)}"><path d="M0 0V30" stroke="url(#estela)" stroke-width="2.2" stroke-linecap="round"/><circle r="2.2" fill="#fff4e0"/></g><g class="fx" style="animation-delay:${retraso(f.d + 0.5)}"><circle r="${Math.round(f.R * 1.5)}" fill="url(#${HALOS[f.c]})"/><g class="fc" style="animation-delay:${retraso(f.d + 0.5)}"><g fill="none" stroke-linecap="round"><path d="${f.capas[0]}" stroke="${col}" stroke-width="1.4" stroke-opacity=".55"/><path d="${f.capas[1]}" stroke="${col}" stroke-width="1.8" stroke-opacity=".85"/><path d="${f.capas[2]}" stroke="${CALIDO[f.c]}" stroke-width="3.2"/></g></g></g></g>`
+    return `<g transform="translate(${f.x} ${f.y})"><g class="fr ${compas.en(`fr${i}`, f.d)}"><path d="M0 0V30" stroke="url(#estela)" stroke-width="2.2" stroke-linecap="round"/><circle r="2.2" fill="#fff4e0"/></g><g class="fx ${compas.en('fx', f.d + 0.5)}"><circle r="${Math.round(f.R * 1.5)}" fill="url(#${HALOS[f.c]})"/><g class="fc ${compas.en('fc', f.d + 0.5)}"><g fill="none" stroke-linecap="round"><path d="${f.capas[0]}" stroke="${col}" stroke-width="1.4" stroke-opacity=".55"/><path d="${f.capas[1]}" stroke="${col}" stroke-width="1.8" stroke-opacity=".85"/><path d="${f.capas[2]}" stroke="${CALIDO[f.c]}" stroke-width="3.2"/></g></g></g></g>`
   }
-  const destellos = ev === 'cometa' ? FUEGOS.map(f => `<ellipse class="fg" style="animation-delay:${retraso(f.d + 0.5)}" cx="${f.x}" cy="${f.y}" rx="420" ry="260" fill="url(#${HALOS[f.c]})"/>`).join('') : ''
+  const destellos = ev === 'cometa' ? FUEGOS.map(f => `<ellipse class="fg ${compas.en('fg', f.d + 0.5)}" cx="${f.x}" cy="${f.y}" rx="420" ry="260" fill="url(#${HALOS[f.c]})"/>`).join('') : ''
   const fuegos = ev === 'cometa' ? FUEGOS.map(fuego).join('') : ''
   const tren = ev === 'fugaz' ? `<g clip-path="url(#salida)"><g transform="translate(0 548)"><g class="tr" ${ret}>${TREN}</g></g></g>` : ''
   const foco = ev === 'aprueba' || ev === 'reprueba' ? FOCO[ev] : null
@@ -802,7 +807,7 @@ ${tubo('lb', 34, 103, etq.limite, '#35e4ff', '#d6fbff')}${valor(109, s.limite, s
         `.lt{font:800 11px 'Segoe UI',system-ui,sans-serif;letter-spacing:1px;text-anchor:middle}`,
     )
   const destello = ev === 'rayo' ? `<rect class="fl" ${ret} width="1600" height="1000" fill="#c9b8ff"/>` : ''
-  const pasarela = s.clawd ? `<g transform="translate(0 -24)">${PASARELA}${apaga(tenue(`<g class="xh2" opacity="${luzCartel(2, L)}">${BRILLO_PASARELA}</g>`) + NEON_PASARELA)}${escenaClawd(s, ahoraMs, ev, reglas)}</g>` : ''
+  const pasarela = s.clawd ? `<g transform="translate(0 -24)">${PASARELA}${apaga(tenue(`<g class="xh2" opacity="${luzCartel(2, L)}">${BRILLO_PASARELA}</g>`) + NEON_PASARELA)}${escenaClawd(s, ahoraMs, ev, reglas, compas)}</g>` : ''
   const defsClawd = s.clawd ? CLAWD_DEFS + DEFS_PARAGUAS + (s.inactivo ? DEFS_SUENO : '') + (ev === 'cometa' || ev === 'envio' ? DEFS_FIESTA : '') : ''
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice"><defs>
@@ -852,15 +857,12 @@ ${KF_AUTOS}
 @keyframes fa{0%,100%{opacity:1}6%{opacity:.15}9%{opacity:1}12%{opacity:.2}14%{opacity:.9}55%{opacity:1}58%{opacity:.1}61%{opacity:.8}64%{opacity:.1}67%{opacity:1}}
 @keyframes fb{0%,100%{opacity:.12}30%{opacity:.12}33%{opacity:.9}36%{opacity:.1}40%{opacity:.55}43%{opacity:.1}70%{opacity:.12}72%{opacity:.7}75%{opacity:.12}}
 .tr{animation:tr 2.7s cubic-bezier(.5,0,.9,.6) 1 both}@keyframes tr{from{transform:translateX(1150px)}to{transform:translateX(2160px)}}
-.fx{opacity:0;animation:fx 1.4s cubic-bezier(.15,.7,.3,1) 1 forwards}@keyframes fx{0%{opacity:1;transform:scale(.12)}45%{opacity:1}100%{opacity:0;transform:scale(1)}}
-.fc{animation:fc 1.4s ease-in 1 both}@keyframes fc{from{transform:translateY(0)}to{transform:translateY(26px)}}
-.fg{opacity:0;animation:fg 1.2s ease-out 1 forwards}@keyframes fg{0%{opacity:0}12%{opacity:.55}100%{opacity:0}}
 .ap{animation:ap 2.6s linear 1 both}@keyframes ap{0%{opacity:1}6%{opacity:.2}12%{opacity:1}20%{opacity:.1}26%{opacity:.8}34%,70%{opacity:0}78%{opacity:.6}84%{opacity:.05}92%{opacity:.9}100%{opacity:1}}
 .fl{opacity:0;animation:fl 1.6s 1}@keyframes fl{0%{opacity:0}5%{opacity:.26}12%{opacity:.02}20%{opacity:.18}32%,100%{opacity:0}}
 .bo{opacity:0;animation:bo 1.6s 1}@keyframes bo{0%{opacity:0}4%{opacity:1}12%{opacity:.1}20%{opacity:.9}34%,100%{opacity:0}}
 .cf{opacity:0;animation:cf 1.6s 1}@keyframes cf{0%{opacity:0}3%{opacity:.9}12%{opacity:.2}20%{opacity:.8}40%,100%{opacity:0}}
 .vl{font:700 30px 'Segoe UI',system-ui,sans-serif;text-anchor:end}.lb{font:700 12.5px 'Segoe UI',system-ui,sans-serif;letter-spacing:2px}
-${reglas.join('')}
+${compas.css((ev === 'cometa' ? CSS_COMPAS : '') + reglas.join(''))}
 ${ESQUINA}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
