@@ -322,7 +322,7 @@ export const TEMAS: Record<string, Tema> = Object.fromEntries([
     },
   }),
   tema('ocaso', ocaso, {
-    superficies: ['#170c14', '#20121b', '#291823', '#321e2b'], textos: ['#fbeef0', '#e0c7cc', '#b4979e'], acento: '#ff9a5c', tinte: '#170c14',
+    superficies: ['#170c14', '#20121b', '#291823', '#321e2b'], textos: ['#fbeef0', '#e0c7cc', '#b4979e'], acento: '#ff9a5c', tinte: '#170c14', refuerzo: 0.2,
     sonido: {
       escala: ['F5', 'A5', 'C6', 'F6'],
       ambiente: {
