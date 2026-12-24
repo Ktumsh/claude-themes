@@ -46,6 +46,7 @@
   "bosque|kw": "patas de Clawd con steps(1): alternar el par de patas es el paso",
   "bosque|kto": "mirada de Clawd con steps(1): los ojos cambian de lado al girar; el ciclo empieza y termina en su lugar de reposo",
   "bosque|ktq": "patas de Clawd con steps(1): pisan solo mientras se desplaza; el ciclo empieza y termina quieto",
+  "faro|ll": "lluvia en mosaico: dos copias separadas por (360, 1000) y el ciclo avanza justo un período, así el cuadro final es igual al inicial",
   "faro|kw": "patas de Clawd con steps(1): alternar el par de patas es el paso",
   "faro|kto": "mirada de Clawd con steps(1): los ojos cambian de lado al girar; el ciclo empieza y termina en su lugar de reposo",
   "faro|ktq": "patas de Clawd con steps(1): pisan solo mientras se desplaza; el ciclo empieza y termina quieto",

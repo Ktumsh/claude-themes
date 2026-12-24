@@ -292,8 +292,8 @@ export const TEMAS: Record<string, Tema> = Object.fromEntries([
     },
   }),
   tema('faro', faro, {
-    horizonte: 0.54,
-    superficies: ['#08121c', '#0d1925', '#13212f', '#192939'], textos: ['#edf3f8', '#c3d1dd', '#93a6b6'], acento: '#f2c46b', tinte: '#08121c',
+    horizonte: 0.5, refuerzo: 0.2,
+    superficies: ['#0a1413', '#101d1b', '#172724', '#1e322e'], textos: ['#eef4f0', '#c6d5cd', '#96aaa1'], acento: '#f2c46b', tinte: '#0a1413',
     sonido: {
       escala: ['C5', 'E5', 'G5', 'C6'],
       ambiente: {
