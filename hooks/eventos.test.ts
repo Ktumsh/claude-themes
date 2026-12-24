@@ -1,5 +1,5 @@
 import { expect, mock, test } from 'claude-code/testing'
-import { ESTADO_INICIAL, siguiente, unCompas } from './comun.ts'
+import { ESTADO_INICIAL, esquina, siguiente, unCompas } from './comun.ts'
 import { nevada } from './nevada.ts'
 import { TEMAS } from './temas.ts'
 
@@ -168,6 +168,17 @@ test('los bucles de los ayudantes siguen el reloj aunque la escena se redibuje',
   const a = retardo(60_000)
   const b = retardo(61_000)
   expect(((a - b + 5) % 5).toFixed(2)).toBe('1.00')
+})
+
+test('el letrero queda entero y cerca del borde en toda proporción de ventana', () => {
+  const [, base, cortes] = /^\.ind\{(.*?)\}(.*)$/.exec(esquina('ind', 100))!
+  const reglas = [...cortes!.matchAll(/min-aspect-ratio:(\d+)\/100\)\{\.ind\{(.*?)\}/g)].map(m => [Number(m[1]), m[2]!] as const)
+  for (let a = 70; a < 400; a++) {
+    const regla = reglas.filter(([min]) => min <= a).at(-1)?.[1] ?? base!
+    const pie = Number(/,(-?\d+)px/.exec(regla)![1]) + 100
+    const visible = a > 160 ? 500 + 80_000 / a : 1000
+    expect(pie <= visible + 1 && pie > visible - 50).toBe(true)
+  }
 })
 
 test('unCompas mete el desfase en los keyframes y da a todo el mismo inicio y fin', () => {

@@ -295,14 +295,25 @@ const cuadros = (nombre: string, ks: K[], decl: (v: K) => string, anim: string) 
 const CSS_TAREA =
   TAREA.css + cuadros('ktb', BOTE_K, mover, `${D_TAREA}s linear infinite`) + cuadros('kts', PIE_K, pisa, `${D_TAREA}s linear infinite`) + cuadros('ktr', REMO_K, remar, `${D_TAREA}s linear infinite`)
 const SALIDA = 1690
-const REFLEJO_FAROL = `<ellipse cy="9" rx="11" ry="4" fill="url(#kfg)"/><path d="M-6 0h12M-4.5 5h9M-5.5 10h11M-3 15h6M-1.8 20h3.6" stroke="#ffc56c" stroke-opacity=".75" stroke-width="1.3" stroke-linecap="round"/>`
+// Reflejo del farol: ondas ahusadas que se ensanchan hacia el frente; las sueltas van aparte para moverse a otro ritmo.
+const [ONDAS_FAROL, ONDAS_SUELTAS] = (() => {
+  const k = azar(6151)
+  const w = (a: number, b: number) => a + k.r() * (b - a)
+  const onda = (x: number, y: number, L: number, h: number) => `M${f1(x - L / 2)} ${f1(y)}q${f1(L * w(0.35, 0.65))} ${f1(-h)} ${f1(L)} 0q${f1(-L * w(0.35, 0.65))} ${f1(h)} ${f1(-L)} 0Z`
+  const serie = (n: number, y0: number, y1: number, abre: number, largo: number) =>
+    Array.from({ length: n }, (_, i) => {
+      const t = (i + w(0.15, 0.85)) / n
+      return onda(w(-1, 1) * abre * (0.4 + t), y0 + (y1 - y0) * t ** 1.15, largo * (0.7 + 0.5 * t) * w(0.6, 1.25), 0.5 + 0.3 * t)
+    }).join('')
+  return [serie(11, 22.4, 39, 1.8, 6), serie(11, 25, 52, 4, 5.2)]
+})()
 const TAREAS: Tarea[] = [
   {
     sitio: [1432, 766],
     ciclo: 4.2,
     mano: '<g class="wa yb0"><g id="yt0"><circle cx="-3.4" cy="-6" r="20" fill="url(#kfg)"/><path d="M.4 8V-12.4H-4V-11.4H-.6V8Z" fill="#6f5140"/><path d="M-6-8.4L-4.8-10.4H-2L-.8-8.4V-2.8H-6Z" fill="#ffdf9a"/><path d="M-4.4-7.6h2v4h-2z" fill="#fff6d8"/><path d="M-6.4-8.8H-.4L-1.8-10.8H-5ZM-6.4-3.2H-.4V-2H-6.4Z" fill="#2a2a30"/></g></g>',
-    efecto: `<g class="wb yb0"><g transform="translate(-3.4 21)scale(.44)">${REFLEJO_FAROL}</g></g>`,
-    css: '.yc0{animation-name:yc0;transform-origin:8.5px 10px}@keyframes yc0{0%,8%,94%,100%{transform:none}26%,40%{transform:translateX(-1px)rotate(-4deg)}60%,76%{transform:translateX(1px)rotate(4deg)}}.wa{animation-name:wa;transform-origin:0 6px}@keyframes wa{0%,8%,94%,100%{transform:none}26%,40%{transform:translateY(-4px)rotate(-14deg)}60%,76%{transform:translateY(-4px)rotate(12deg)}}.wb{animation-name:wb}@keyframes wb{0%,8%,94%,100%{transform:none}26%,40%{transform:translateX(-4px)}60%,76%{transform:translateX(4px)}}',
+    efecto: `<g transform="translate(-3.4 0)"><g class="wb yb0"><ellipse cy="33" rx="8" ry="17" fill="url(#kfg)" opacity=".75"/><path d="${ONDAS_FAROL}" fill="#ffd58c" opacity=".8"/></g><path class="wk yb0" d="${ONDAS_SUELTAS}" fill="#ffb860" opacity=".45"/></g>`,
+    css: '.yc0{animation-name:yc0;transform-origin:8.5px 10px}@keyframes yc0{0%,8%,94%,100%{transform:none}26%,40%{transform:translateX(-1px)rotate(-4deg)}60%,76%{transform:translateX(1px)rotate(4deg)}}.wa{animation-name:wa;transform-origin:0 6px}@keyframes wa{0%,8%,94%,100%{transform:none}26%,40%{transform:translateY(-4px)rotate(-14deg)}60%,76%{transform:translateY(-4px)rotate(12deg)}}.wb{animation-name:wb}@keyframes wb{0%,8%,94%,100%{transform:none}26%,40%{transform:translateX(-4px)}60%,76%{transform:translateX(4px)}}.wk{animation-name:wk}@keyframes wk{0%,100%{opacity:.45;transform:none}20%{opacity:.25}40%{opacity:.5;transform:translateX(-3px)}56%{opacity:.25}76%{opacity:.5;transform:translateX(3px)}}',
   },
   {
     sitio: [1511, 766],

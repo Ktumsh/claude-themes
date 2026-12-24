@@ -315,8 +315,8 @@ export function esquina(clase: string, alto: number) {
     const abajo = a > 1.6 ? 500 + 800 / a : 1000
     return `transform:translate(${(izq + 28).toFixed(0)}px,${(abajo - alto).toFixed(0)}px)`
   }
-  const cortes = [0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.8, 2, 2.2, 2.4, 2.7, 3, 3.5]
-  return `.${clase}{${pos(0.7)}}` + cortes.map((a, i) => `@media (min-aspect-ratio:${Math.round(a * 100)}/100){.${clase}{${pos(a > 1.6 ? (cortes[i + 1] ?? 4) : a)}}}`).join('')
+  const cortes = [0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 2, 2.2, 2.4, 2.7, 3, 3.5]
+  return `.${clase}{${pos(0.7)}}` + cortes.map((a, i) => `@media (min-aspect-ratio:${Math.round(a * 100)}/100){.${clase}{${pos(a >= 1.6 ? (cortes[i + 1] ?? 4) : a)}}}`).join('')
 }
 
 // Luna vista desde el sur; `defsLuna` va en los <defs> de la escena. Bajo 40 px las manchas tenues no se distinguen.

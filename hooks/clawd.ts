@@ -12,12 +12,12 @@ export const CLAWD_DEFS =
   `<path id="k2" d="M3 8h1v2H3zm2 0h1v2H5zm6 0h1v2h-1zm2 0h1v2h-1z" fill="${COLOR}"/>` +
   `<path id="ko" d="M4 2h1v2H4zm8 0h1v2h-1z" fill="${OSCURO}"/>` +
   `<path id="kt" d="M-1 0h11v2H-1z" fill="#5e3a20"/><ellipse id="ksh" cx="8.5" cy="10" rx="9" ry="1.3" fill="#060a1673"/>`
-export const DEFS_SUENO = `<path id="kc" d="M4 3.4h1v.6H4zm8 0h1v.6h-1z" fill="${OSCURO}"/><path id="kz" d="M0 0h3v1H2v1H1v1h2v1H0V3h1V2h1V1H0z" fill="#f2f6ff"/>`
+export const DEFS_SUENO = `<path id="kc" d="M4 3.4h1v.6H4zm8 0h1v.6h-1z" fill="${OSCURO}"/><path id="kz" d="M0 0h5v1H4v1H3v1H2v1h3v1H0V4h1V3h1V2h1V1H0z" fill="#f2f6ff"/>`
 export const DEFS_FIESTA = `<path id="ks" d="M1 0h1v1h1v1H2v1H1V2H0V1h1z" fill="#ffd27a"/>`
 
 export const CLAWD_CSS = `.kw1,.kw2{animation:kw .5s steps(1) infinite}.kw2{animation-delay:-.25s}@keyframes kw{0%{opacity:1}50%{opacity:0}}`
 export const CSS_RESPIRA = `.kr{animation:kr 3.2s ease-in-out infinite alternate}@keyframes kr{to{transform:scale(1.02,.96)}}`
-export const CSS_SUENO = `.kzz{animation:kzz 3s linear infinite}@keyframes kzz{0%{opacity:0;transform:translate(0,0)}25%{opacity:.85}100%{opacity:0;transform:translate(5px,-12px)}}`
+export const CSS_SUENO = `.kzz{animation:kzz 3s linear infinite}@keyframes kzz{0%{opacity:0;transform:translate(0,0) scale(.8)}25%{opacity:.85}100%{opacity:0;transform:translate(5px,-15px) scale(1.3)}}`
 export const CSS_ESPERA = `.kb3{animation:kb3 1.4s ease-in-out infinite alternate}@keyframes kb3{from{opacity:.35}to{opacity:1}}`
 
 export type Ojos = 'abiertos' | 'cerrados'
@@ -37,7 +37,7 @@ export function sprite({ ojos = 'abiertos', mira = 0, anda = false as boolean | 
 export const sombra = () => '<use href="#ksh"/>'
 
 export const zetas = (desfase = 0) =>
-  [0, 1].map(i => `<g transform="translate(${14 + i * 2} ${-4 - i * 3})"><g class="kzz" style="animation-delay:${(desfase - i * 1.5).toFixed(2)}s"><use href="#kz" class="kz" transform="scale(${1.4 + i * 0.3})"/></g></g>`).join('')
+  [0, 1].map(i => `<g transform="translate(15 -4)"><g class="kzz" opacity="${1 - i}" style="animation-delay:${(desfase - i * 1.5).toFixed(2)}s"><use href="#kz" class="kz"/></g></g>`).join('')
 
 // Recorrido en bucle con paradas: [fracción del ciclo, x, y, mira]. Keyframes de posición, mirada y patas (solo pisan al desplazarse).
 export function recorrido(nombre: string, puntos: [number, number, number, number][], dur: number) {
