@@ -51,7 +51,7 @@ test('los tests que pasan o fallan destellan en verde o rojo, y un merge cuenta 
   expect(rojo).toContain('#ff5a48')
   expect(rojo).not.toContain('class="ti"')
   await $.tool.call({ tool: 'Bash', command: 'gh pr merge 12 --squash' } as never)
-  expect(await fondo($, 'oceano')).toContain('class="so"')
+  expect(await fondo($, 'oceano')).toContain('url(#lejana)')
 })
 
 test('con el turno principal terminado, el subagente en segundo plano es el ayudante y Clawd descansa', { timeoutMs: 15_000 }, async ($, on) => {

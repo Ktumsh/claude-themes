@@ -196,7 +196,7 @@ export const TEMAS: Record<string, Tema> = Object.fromEntries([
     },
   }),
   tema('oceano', oceano, {
-    horizonte: 0.54,
+    horizonte: 0.48,
     superficies: ['#061624', '#0a1e30', '#0f263b', '#142e46'], textos: ['#e8f4fb', '#bcd5e4', '#8aa9bd'], acento: '#4fb8f0', tinte: '#061624',
     letra: 'serif',
     sonido: {
