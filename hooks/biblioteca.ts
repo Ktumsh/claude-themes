@@ -1,4 +1,4 @@
-import { AMBAR, apretar, azar, enCurso, enTarea, esquina, etiquetas, eventoVigente, luzEspera, mezcla, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, TRANS_MS, transcurrido, unidad, type Estado } from './comun.ts'
+import { AMBAR, apretar, azar, defsLuna, discoLunar, enCurso, enTarea, esquina, etiquetas, eventoVigente, luzEspera, mezcla, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, TRANS_MS, transcurrido, unidad, type Estado } from './comun.ts'
 import { CHISPAS_K, CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, CSS_TROPIEZO, cuadrilla, DEFS_FIESTA, DEFS_SUENO, escala, faseAlParar, figura, GLOBO, type P, paseo, recorrido, retrasoTarea, sombra, sprite, type Tarea, zetas } from './clawd.ts'
 
 const { r: rnd, n: ent } = azar(18470613)
@@ -39,6 +39,7 @@ class Lomos {
   tonos: string[] = TONOS.map(() => '')
   sombra = ''
   luz = ''
+  brillo = ''
   oro = ''
   filete = ''
   tejuelo = ''
@@ -49,10 +50,11 @@ class Lomos {
     const alto = Math.round(h)
     this.tonos[t] += `M${f1(x)} ${f1(b)}v${f1(-h)}q${f1(w / 2)}-3 ${w} 0v${f1(h)}z`
     this.sombra += caja(j, y, f1(x + w - j), h)
-    this.luz += caja(i, y, w > 14 ? 3 : 2, h)
+    this.brillo += `M${i + 1.5} ${f1(y)}v${f1(h)}`
     if (e < 0.62) for (const k of e < 0.3 ? [0.12, 0.16, 0.8] : [0.09, 0.27, 0.72, 0.88]) this.filete += `M${f1(x)} ${f1(y + Math.round(alto * k) + 0.7)}h${w}`
     if (e > 0.42 && e < 0.86 && w > 12) this.tejuelo += caja(x + 1, y + Math.round(h * 0.3), w - 2, Math.round(h * 0.17))
-    if (b > VY + 60) this.canto += `M${f1(x + 1)} ${f1(y - 1)}l1.5-${f1((y - VY) * 0.018 + 2)}h${f1(w - 2)}l-1 ${f1((y - VY) * 0.018 + 2)}z`
+    const c = Math.round((y - VY) * 0.018 + 2)
+    if (b > VY + 60) this.canto += `M${Math.round(x + 1)} ${Math.round(y - 1)}l1-${c}h${Math.round(w - 2)}l-1 ${c}z`
   }
   apoya({ x, b, w, h, t }: Libro) {
     const a = 0.2 + (w % 1) * 0.12
@@ -72,7 +74,7 @@ class Lomos {
   }
   svg() {
     const p = (d: string, fill: string, o?: number) => (d ? `<path d="${d}" fill="${fill}"${o ? ` fill-opacity="${o}"` : ''}/>` : '')
-    return this.tonos.map((d, i) => p(d, TONOS[i]!)).join('') + p(this.canto, '#c2b088', 0.5) + p(this.tejuelo, '#140c0a', 0.5) + p(this.luz, '#fff', 0.12) + p(this.sombra, '#000', 0.34) + p(this.oro, '#e0b660', 0.72) + (this.filete ? `<path d="${this.filete}" stroke="#e0b660" stroke-opacity=".72" stroke-width="1.4"/>` : '')
+    return this.tonos.map((d, i) => p(d, TONOS[i]!)).join('') + p(this.canto, '#c2b088', 0.5) + p(this.tejuelo, '#140c0a', 0.5) + p(this.luz, '#fff', 0.12) + (this.brillo ? `<path d="${this.brillo}" stroke="#fff" stroke-opacity=".12" stroke-width="2.7"/>` : '') + p(this.sombra, '#000', 0.34) + p(this.oro, '#e0b660', 0.72) + (this.filete ? `<path d="${this.filete}" stroke="#e0b660" stroke-opacity=".72" stroke-width="1.4"/>` : '')
   }
 }
 
@@ -167,20 +169,23 @@ function mueble(x0: number, cerca: boolean) {
       (cerca ? `<path d="${caja(172, 150, 12, 652)}" fill="#24493a"/><path d="${caja(184, 150, 7, 652)}" fill="#0c211a"/><path d="${caja(177, 158, 1.6, 640)}" fill="#c79a4b" fill-opacity=".6"/>` : '') +
       `<path d="${caja(370, 150, 30, 656)}" fill="url(#pilastra)"/><path d="${caja(376, 186, 2, 586)}${caja(384, 186, 2, 586)}${caja(392, 186, 2, 586)}" fill="#071510" fill-opacity=".6"/><path d="${caja(366, 168, 36, 9)}${caja(366, 782, 36, 9)}" fill="#c79a4b"/>` +
       `<path d="${caja(x0, 806, w + 4, 26)}" fill="#1d3d30"/><path d="${caja(x0, 806, w + 4, 2)}" fill="#c79a4b" fill-opacity=".55"/><path d="${caja(x0, 822, w + 4, 10)}" fill="#0b1f18"/>` +
-      `<path d="M${x0} 108H410L404 128H402V146H398V158H${x0}Z" fill="url(#cornisa)"/><path d="${caja(x0, 108, 410 - x0, 3)}${caja(x0, 144, 402 - x0, 2.4)}" fill="#d3a656" fill-opacity=".85"/>`,
+      `<path d="M${x0} 108H410L404 128H402V158H${x0}Z" fill="url(#cornisa)"/><path d="${caja(x0, 108, 410 - x0, 3)}${caja(x0, 144, 402 - x0, 2.4)}" fill="#d3a656" fill-opacity=".85"/>`,
   }
 }
 const cant = (x: number, y: number) => pr(x, y, 0.87)
+const vuelta = (x: number, y0: number, y1: number, k = 348 / (800 - x)) => poli([[x, y0], pr(x, y0, k), pr(x, y1, k), [x, y1]])
 const costado = (tinte = 'url(#costado)') => {
   const q = (y0: number, y1: number, m = 0) => {
     const [a, b, c, d] = [[400 + m * 13, y0], pr(400, y0, 0.87 + m * 0.03), pr(400, y1, 0.87 + m * 0.03), [400 + m * 13, y1]] as P[]
     return poli([a!, b!, c!, d!])
   }
   return (
-    `<path d="${q(112, 832)}" fill="${tinte}"/><path d="${q(196, 470, 1)}${q(500, 776, 1)}" fill="#0a1d17" fill-opacity=".55"/>` +
-    `<path d="${q(112, 116)}${q(146, 149)}${q(806, 808)}" fill="#d3a656" fill-opacity=".6"/>`
+    `<path d="${q(112, 832)}" fill="${tinte}"/><path d="${q(196, 470, 1)}${q(500, 776, 1)}" fill="#0a1d17" fill-opacity=".55"/>`
   )
 }
+const VUELTAS =
+    `<path d="${poli([[410, 108], pr(410, 108, 348 / 390), pr(404, 128, 348 / 396), [404, 128]])}" fill="#2b5646"/><path d="${vuelta(402, 128, 158)}" fill="#18372c"/><path d="${vuelta(404, 806, 832)}" fill="#122a21"/>` +
+    `<path d="${vuelta(410, 108, 111)}${vuelta(402, 144, 146.4)}${vuelta(404, 806, 808)}" fill="#d3a656" fill-opacity=".6"/><path d="${vuelta(402, 168, 177, 0.97)}${vuelta(402, 782, 791, 0.97)}" fill="#7d602e"/>`
 
 // Galería superior: baranda torneada y estantes en penumbra.
 function galeria(x0: number, paso: number) {
@@ -192,17 +197,21 @@ function galeria(x0: number, paso: number) {
   for (const y of [-52, 44]) for (let x = 376; x > x0; ) {
     const w = ent(9, 22)
     const h = Math.round(ent(44, 72))
-    libros += caja(x - w, y - h, w - 0.8, h)
+    if (y > 0 || x0 > 0) libros += caja(x - w, y - h, w - 0.8, h)
     x -= w
   }
   return (
     `<path d="${caja(x0, -190, 400 - x0, 300)}" fill="#0a1d18"/><path d="${libros}" fill="#24403a"/><path d="${caja(x0, 44, 380 - x0, 8)}${caja(x0, -52, 380 - x0, 8)}" fill="#17332a"/><path d="${caja(376, -190, 24, 300)}" fill="#1b3a2f"/>` +
     `<path d="${poli([[400, -190], cant(400, -190), cant(400, 112), [400, 112]])}" fill="#0c211b"/>` +
-    `<g fill="#3a6a54"><path${mitad ? ' id="bl"' : ''} d="${bal}"/>${mitad ? `<use href="#bl" x="${-mitad}"/>` : ''}</g><path d="${caja(x0, 58, 406 - x0, 9)}" fill="#4a7a62"/><path d="${caja(x0, 58, 406 - x0, 2)}" fill="#d3a656" fill-opacity=".7"/>`
+    `<g fill="#3a6a54"><path${mitad ? ' id="bl"' : ''} d="${bal}"/>${mitad ? `<use href="#bl" x="${-mitad}"/>` : ''}</g><path d="${caja(x0, 58, 400 - x0, 9)}" fill="#4a7a62"/><path d="${caja(x0, 58, 400 - x0, 2)}" fill="#d3a656" fill-opacity=".7"/><path d="${caja(386, 52, 18, 56)}" fill="url(#pilastra)"/><path d="${caja(383, 46, 24, 6)}${caja(384, 101, 22, 7)}" fill="#4a7a62"/><path d="${caja(383, 46, 24, 1.6)}" fill="#d3a656" fill-opacity=".7"/><circle cx="395" cy="40.500" r="5.500" fill="url(#bola)"/>`
   )
 }
 
 const RIB = `<path d="M400-170A400 400 0 0 1 800-570V-540A370 370 0 0 0 430-170Z" fill="#1f4335"/><path d="M430-170A370 370 0 0 1 800-540V-535A365 365 0 0 0 435-170Z" fill="#d3a656" fill-opacity=".42"/>`
+const IMPOSTA =
+  `<path d="${caja(286, -206, 122, 16)}" fill="#26503f"/><path d="${caja(286, -190, 116, 7)}" fill="#0c211b"/><path d="${vuelta(408, -206, -190)}" fill="#1c3f32"/><path d="${caja(286, -206, 122, 3)}${vuelta(408, -206, -203)}" fill="#d3a656" fill-opacity=".5"/>`
+const MENSULA =
+  '<path d="M400-162H434C433-138 418-134 414-112C411-100 406-94 400-90Z" fill="#285543"/><path d="M400-162H434C433-154 430-149 427-145C420-150 410-152 400-152Z" fill="#0a1d17" fill-opacity=".5"/><path d="M396-173H441V-162H396Z" fill="#2f5f4c"/><path d="M396-173H441V-170H396Z" fill="#d3a656" fill-opacity=".55"/>'
 const MODULO = (() => {
   const surtido = () => {
     const l = new Lomos()
@@ -210,7 +219,7 @@ const MODULO = (() => {
     return l.svg()
   }
   const m = mueble(286, false)
-  return apretar(`<g id="ma">${RIB}${galeria(286, 17)}${m.fondo}</g><g id="la">${surtido()}</g><g id="lb">${surtido()}</g><g id="mb">${m.frente}${costado()}</g>`)
+  return apretar(`<g id="co">${costado()}</g><g id="cv">${VUELTAS}</g><g id="ma">${galeria(286, 17)}${IMPOSTA}${RIB}${MENSULA}${m.fondo}</g><g id="la">${surtido()}</g><g id="lb">${surtido()}</g><g id="mb"><use href="#co"/>${m.frente}<use href="#cv"/></g>`)
 })()
 
 const modulo = (l: string) => `<use href="#ma"/><use href="#l${l}"/><use href="#mb"/>`
@@ -220,21 +229,21 @@ const NAVE = PLANOS.map((k, i) => {
   return `<g transform="${t}">${modulo('ab'[i % 2]!)}${espejo(modulo('ba'[i % 2]!))}</g><rect x="-20" y="-20" width="1640" height="1040" fill="url(#bruma)" fill-opacity="${[0.5, 0.46, 0.44, 0.5][i]}"/>`
 }).join('')
 
-// Fondo de la nave: muro, ventanal y bóveda.
-const ARBOLES = (() => {
-  let d = 'M738 512V474C770 462 830 462 862 472V512Z'
-  for (const [x, h] of [[746, 30], [753, 44], [757, 36], [766, 24], [776, 18], [787, 12], [813, 11], [822, 17], [832, 26], [841, 21], [847, 38], [854, 31]] as P[]) {
-    const [w, y] = [h * 0.2 + 2, 474 - h]
-    d += `M${x} ${f1(y)}l${f1(w * 0.55)} ${f1(h * 0.42)}h${f1(-w * 0.2)}l${f1(w * 0.65)} ${f1(h * 0.62)}h${f1(-2 * w)}l${f1(w * 0.65)} ${f1(-h * 0.62)}h${f1(-w * 0.2)}Z`
-  }
-  return d
-})()
+// Fondo de la nave: muro, ventanal y bóveda. El ventanal va sobre la bruma para que la luna se vea nítida.
+const MURO = '<path d="M700 545V295A100 100 0 0 1 900 295V545Z" fill="#12332b"/>'
+const PINO = 'M0-44l2 7-1 1 4 6-2 1 5 7-3 0 6 8-4 1 6 9-5-1 1 5H-2l0-5-6 2 5-9-4 0 5-8-2 0 3-8-1 0z'
+const LUNA: P = [829, 278]
 const VENTANAL = (() => {
   const arco = (m: number) => `M${738 + m} 512V${300}A${62 - m} ${62 - m} 0 0 1 ${862 - m} 300V512Z`
-  const plomos = [758, 779, 800, 821, 842].map(x => caja(x - 0.8, 250 - (x === 800 ? 12 : x === 779 || x === 821 ? 8 : 0), x === 800 ? 3 : 1.6, 262 + (x === 800 ? 12 : x === 779 || x === 821 ? 8 : 0))).join('') + [300, 342, 384, 426, 468].map(y => caja(738, y, 124, 1.6)).join('')
+  const plomos = [758, 779, 800, 821, 842].map(x => { const h = x === 800 ? 12 : x === 779 || x === 821 ? 8 : 0; return caja(x - 0.8, 250 - h, x === 800 ? 3 : 1.6, 262 + h) }).join('') + [300, 342, 384, 426, 468].map(y => caja(738, y, 124, 1.6)).join('')
+  const pinos = [[745, 497, 1.5], [757, 500, 1.1], [738, 492, 1.1], [768, 497, 0.75], [778, 499, 0.5], [823, 499, 0.55], [833, 499, 0.85], [856, 497, 1.55], [846, 501, 1.15], [863, 494, 1]].map(([x, y, k]) => `<use href="#pi" transform="translate(${x} ${y})scale(${k})"/>`).join('')
   return (
-    `<path d="M700 545V295A100 100 0 0 1 900 295V545Z" fill="#12332b"/><path d="${arco(-7)}" fill="#1f4a3c"/><path d="${arco(0)}" fill="url(#noche)"/><circle cx="826" cy="292" r="90" fill="url(#lunaHalo)"/><circle cx="826" cy="292" r="9" fill="#c3dccb"/>` +
-    `<path d="M738 418C760 408 776 414 800 404S842 408 862 396V512H738Z" fill="#2c6a6c" fill-opacity=".6"/><path d="${ARBOLES}" fill="#0c2f2d"/><path d="${plomos}" fill="#0a211c"/><path d="M730 512h140v7H730z" fill="#2b5b4a"/>`
+    `<path d="${arco(-7)}" fill="#1f4b40"/><clipPath id="vt"><path d="${arco(0)}"/></clipPath><g clip-path="url(#vt)"><path d="M730 230H870V512H730z" fill="url(#noche)"/><path d="M752 296h1.200v1.200h-1.200zM768 268h1v1h-1zM789 254h1.300v1.300h-1.300zM791 318h1v1h-1zM748 340h1v1h-1zM811 336h1.200v1.200h-1.200zM770 326h1v1h-1zM854 322h1v1h-1z" fill="#e2f6ea" fill-opacity=".8"/>` +
+    `<circle cx="${LUNA[0]}" cy="${LUNA[1]}" r="90" fill="url(#lunaHalo)"/><g transform="translate(${LUNA.join(' ')})">${discoLunar(13, '#6f9c98')}</g>` +
+    '<path d="M738 412l9-8 6 4 12-17 7 6 5-5 10 14 6-4 9 11 12-14 8 7 13-22 9 12 6-4 14 18v66H738z" fill="#2e676b"/><path d="M765 391l7 6 5-5 10 14-7 1-5-6-3 6zM835 384l9 12 6-4 12 16-9-2-6-4-2 8-6-12zM814 398l8 7 3-5-1 10-7-3z" fill="#7fb9ae" fill-opacity=".45"/><path d="M738 440C756 428 772 436 790 432S826 440 862 424V470H738z" fill="#20525a"/>' +
+    '<path d="M738 462H862V492H738z" fill="#3b7779"/><path d="M819 466h20v1.200h-20zM823 470.500h15v1.200h-15zM816 475h22v1.300h-22zM824 480h11v1.300h-11zM818 485h19v1.400h-19zM768 469h13v1h-13zM780 478h16v1h-16z" fill="#e6f8ea" fill-opacity=".6"/>' +
+    `<path d="M738 490C760 482 778 496 800 495S842 484 862 491V512H738z" fill="#0c2f2d"/><g fill="#0c2f2d"><path id="pi" d="${PINO}"/>${pinos}</g></g>` +
+    `<path d="${plomos}" fill="#0c2822"/><path d="M730 512h140v7H730z" fill="#316453"/><path d="M730 519h140v3H730z" fill="#061712" fill-opacity=".5"/>`
   )
 })()
 const NERVIOS = [200, 222, 245, 270, 295, 318, 340].map(a => {
@@ -249,6 +258,7 @@ const PISO = (() => {
   let testas = ''
   for (let i = -15; i < 15; i++) for (let j = 0; j < 3; j++) {
     const y = 560 + 460 * rnd() ** 1.4
+    if (j) continue
     const e = (y - VY) / 95
     testas += `M${f1(VX + (i * 14 + 3) * e)} ${f1(y)}h${f1(14 * e)}`
   }
@@ -256,14 +266,14 @@ const PISO = (() => {
   const banda = (a: number, b: number) => poli([pr(VX + a, 830, 0.25), pr(VX + b, 830, 0.25), pr(VX + b, 830, 1.5), pr(VX + a, 830, 1.5)])
   return (
     `<path d="M-20 545H1620V1020H-20Z" fill="url(#piso)"/><path d="${juntas}${testas}" fill="none" stroke="#050b08" stroke-opacity=".55" stroke-width="1.5"/>` +
-    `<path d="${f(178)}" fill="url(#alfombra)"/><path d="${banda(-168, -160)}${banda(160, 168)}${banda(-150, -147)}${banda(147, 150)}" fill="#c79a4b" fill-opacity=".36"/><path d="${f(150)}" fill="url(#lunaPiso)"/>`
+    `<path d="${f(178)}" fill="url(#alfombra)"/><path d="${banda(-168, -160)}${banda(160, 168)}${banda(-150, -147)}${banda(147, 150)}" fill="#c79a4b" fill-opacity=".36"/><path d="${f(150)}" fill="url(#lunaPiso)"/><path d="${[-26, -13, 0, 13, 26].map(x => `M${800 + x} 546L${f1(800 + x * 2.1)} 650`).join('')}M762 558h76M754 578h92M742 606h116" fill="none" stroke="#0b1e18" stroke-opacity=".3" stroke-width="1.6"/>`
   )
 })()
 
 const LADO = mueble(-70, true)
-const DEFS_CERCA = apretar(`<g id="cf">${LADO.fondo}</g><g id="cg">${LADO.frente}${costado()}${galeria(-70, 21)}</g>`)
+const DEFS_CERCA = apretar(`<g id="cf">${LADO.fondo}</g><g id="cg"><use href="#co"/>${galeria(-70, 21)}${LADO.frente}<use href="#cv"/></g>`)
 const [CERCA_FONDO, CERCA_FRENTE] = ['<use href="#cf"/>', '<use href="#cg"/>']
-const SILUETA = `M-70-20H400L${cant(400, 112).map(f1).join(' ')}V${f1(cant(400, 832)[1])}L404 832H-70Z`
+const SILUETA = `M-70-20H${cant(400, 0)[0]}V${f1(cant(400, 832)[1])}L404 832H-70Z`
 
 // Pilas: cada libro acostado es una caja en fuga; las caras superiores van primero y los frentes las tapan.
 type Tumbado = { x0: number; x1: number; h: number; t: number; lomo: boolean; e: number }
@@ -292,7 +302,9 @@ function pila(cx: number, base: number, libros: Tumbado[], n: number, desde = 0)
     const izq = cx < VX
     const lx = izq ? b : a
     if (y1 > VY) {
-      const tapa = poli([[a, y1], pr(a, y1, F), pr(b, y1, F), [b, y1]])
+      const encima = i < n - 1 ? libros[i + 1]!.h - 1 : 99
+      const k = Math.max(F, 1 - encima / (y1 - VY))
+      const tapa = poli([[a, y1], pr(a, y1, k), pr(b, y1, k), [b, y1]])
       tapas[t] += tapa
       if (i === n - 1) luz += tapa
     }
@@ -355,8 +367,8 @@ const ESCALERA = (() => {
   }
   const cuerpo = `${riel(56, 10, 11)}${riel(153, -10, 11)}${peldanos}`
   return (
-    `<path d="${caja(-70, 176, 442, 5)}" fill="#a97f3c"/><path d="${caja(-70, 176, 442, 1.6)}" fill="#f0cf8a" fill-opacity=".8"/>` +
-    `<path d="${cuerpo}" transform="translate(-15 9)" fill="#020705" fill-opacity=".45"/><path d="${cuerpo}" fill="url(#riel)"/><path d="${cantos}${riel(56, 10, 2.4)}${riel(153, -10, 2.4)}" fill="#d59a63" fill-opacity=".6"/>` +
+    `<path d="${caja(-70, 176, 442, 5)}" fill="#a97f3c"/><path d="${caja(-70, 176, 442, 1.6)}" fill="#f0cf8a" fill-opacity=".8"/><circle cx="373" cy="178.5" r="5" fill="url(#bola)"/>` +
+    `<use href="#ec" transform="translate(-15 9)" fill="#020705" fill-opacity=".45"/><g fill="url(#riel)"><path id="ec" d="${cuerpo}"/></g><path d="${cantos}${riel(56, 10, 2.4)}${riel(153, -10, 2.4)}" fill="#d59a63" fill-opacity=".6"/>` +
     `<path d="M66 190V172a7 7 0 0 1 14 0v5h-4v-5a3 3 0 0 0-5 0v18zM141 190V172a7 7 0 0 1 14 0v5h-4v-5a3 3 0 0 0-5 0v18z" fill="#c79a4b"/>`
   )
 })()
@@ -373,12 +385,11 @@ const FONDO_Y = mesaK(KA)
 const MESA_X = 1138
 const MESA_XA = VX + ((MESA_X - VX) * KA) / KF
 const ESCRITORIO = (() => {
-  const cajon = (x: number, y: number, w: number, h: number) =>
-    `<path d="${caja(x, y, w, h)}" fill="#170c07"/><path d="${caja(x + 2, y + 2, w - 4, h - 4)}" fill="url(#cajon)"/><path d="${caja(x + 9, y + 8, w - 18, 1.6)}" fill="#d08f58" fill-opacity=".4"/><path d="M${x + w / 2 - 15} ${y + h / 2 - 3}h6c0 9 18 9 18 0h6c0 17-30 17-30 0z" fill="#d3a656"/>`
+  const cajon = `<g id="cj"><path d="${caja(0, 0, 158, 57)}" fill="#170c07"/><path d="${caja(2, 2, 154, 53)}" fill="url(#cajon)"/><path d="${caja(9, 8, 140, 1.6)}" fill="#d08f58" fill-opacity=".4"/><path d="M64 26h6c0 9 18 9 18 0h6c0 17-30 17-30 0z" fill="#d3a656"/></g><use href="#cj" y="61"/><use href="#cj" y="122"/>`
   const lado = poli([[MESA_X + 12, MESA_Y + 20], pr(MESA_X + 12, MESA_Y + 20, KA / KF), pr(MESA_X + 12, 925, KA / KF), [MESA_X + 12, 925]])
   return apretar(
-    `<path d="M1090 ${f1(pr(0, 925, KA / KF)[1])}L1120 940H1640V850Z" fill="#010403" fill-opacity=".5"/><path d="${lado}" fill="#1c0f09"/><path d="${caja(MESA_X + 12, MESA_Y + 18, 500, 207)}" fill="url(#frente)"/><path d="${caja(1336, MESA_Y + 34, 170, 191)}" fill="#0a0504"/>` +
-      cajon(1164, MESA_Y + 34, 158, 50) + cajon(1164, MESA_Y + 90, 158, 58) + cajon(1164, MESA_Y + 154, 158, 62) + cajon(1520, MESA_Y + 34, 130, 50) + cajon(1520, MESA_Y + 90, 130, 58) + cajon(1520, MESA_Y + 154, 130, 62) +
+    `<path d="M1090 ${f1(pr(0, 925, KA / KF)[1])}L1120 940H1640V850Z" fill="#010403" fill-opacity=".5"/><path d="${lado}" fill="#1c0f09"/><path d="${caja(MESA_X + 12, MESA_Y + 18, 500, 207)}" fill="url(#frente)"/><path d="${caja(1336, MESA_Y + 34, 170, 191)}" fill="#0d0704"/><path d="M1506 748V939L1444 887V748z" fill="#241109"/><path d="M1336 939V887H1444L1506 939z" fill="#160d08"/><path d="M1336 748H1506V770H1336z" fill="url(#bajo)"/>` +
+      `<g id="cjs" transform="translate(1164 ${MESA_Y + 34})">${cajon}</g><use href="#cjs" transform="translate(562)scale(.823 1)"/>` + `<path d="M1146 931H1336V941H1146zM1506 931H1640V941H1506z" fill="#2a160d"/><path d="M1146 931H1336V932.500H1146zM1506 931H1640V932.500H1506z" fill="#d08f58" fill-opacity=".35"/>` +
       `<path d="${poli([[MESA_X, MESA_Y], [MESA_XA, FONDO_Y], [1640, FONDO_Y], [1640, MESA_Y]])}" fill="url(#tapa)"/><path d="${poli([[1176, MESA_Y - 9], pr(1176, MESA_Y - 9, 0.9), [1640, pr(0, MESA_Y - 9, 0.9)[1]], [1640, MESA_Y - 9]])}" fill="#1e4a39"/>` +
       `<path d="${poli([[MESA_X, MESA_Y], [MESA_X, MESA_Y + 19], pr(MESA_X, MESA_Y + 19, KA / KF), [MESA_XA, FONDO_Y]])}" fill="#2a160d"/><path d="${caja(MESA_X, MESA_Y, 500, 19)}" fill="url(#cantoMesa)"/><path d="${caja(MESA_X, MESA_Y, 500, 2)}" fill="#f2b577" fill-opacity=".6"/><path d="${caja(MESA_X + 10, MESA_Y + 19, 490, 12)}" fill="#0a0504" fill-opacity=".6"/>`,
   )
@@ -387,7 +398,8 @@ const ESCRITORIO = (() => {
 // Tubo neumático de vidrio con abrazaderas de latón y su estación sobre la mesa.
 const TX = 1180
 const [TUBO, ESTACION] = (() => {
-  const abraza = [70, 250, 432].map(y => `<path d="M${TX - 19} ${y}h38v15h-38z" fill="url(#latonH)"/><path d="M${TX + 17} ${y + 4}h22v7h-22z" fill="#7a5526"/>`).join('')
+  const abraza =
+    `<g id="ab"><circle cx="${TX + 35}" cy="127.500" r="9" fill="#5e3f1a"/><circle cx="${TX + 35}" cy="126.800" r="8" fill="url(#laton)"/><path d="M${TX + 17} 124h18v7h-18z" fill="#8a6230"/><path d="M${TX + 17} 124h18v1.600h-18z" fill="#ffe2a0" fill-opacity=".5"/><circle cx="${TX + 36}" cy="127.500" r="3" fill="#ffe2a0"/><path d="M${TX - 19} 120h38v15h-38z" fill="url(#latonH)"/></g><use href="#ab" y="146"/><use href="#ab" y="312"/>`
   return [
     `<path d="M${TX - 14}-20h28V566h-28z" fill="url(#vidrio)"/><path d="M${TX - 9}-20h3.5V566h-3.5zM${TX + 8}-20h1.6V566h-1.6z" fill="#dff5ea" fill-opacity=".4"/>${abraza}`,
     `<g transform="translate(${TX} 693)"><path d="M-46 1C-30 8 34 8 50 0L46-8H-40Z" fill="#000" fill-opacity=".45"/><path d="M-32 0V-86C-32-104-20-112-19-128H19C20-112 32-104 32-86V0Z" fill="url(#latonH)"/><path d="M-36-8h72V2h-72zM-22-133h44v9h-44zM-34-92h68v5h-68z" fill="url(#latonH)"/><path d="M-36-8h72v1.6h-72zM-22-133h44v1.6h-44z" fill="#ffe7ad" fill-opacity=".7"/>` +
@@ -463,7 +475,7 @@ const DEFS =
   lin('cornisa', VERT, [[0, '#4a7a62'], [0.45, '#23483a'], [1, '#122b22']]) +
   lin('costado', '', [[0, '#1f4537'], [1, '#12291f']]) +
   radial('bruma', [[0, '#1d5450', 0.3], [0.12, '#184843', 0.42], [0.35, '#0e322d', 0.62], [1, '#061712', 0.75]], `${USO} cx="800" cy="400" r="760"`) +
-  lin('noche', VERT, [[0, '#235f6b'], [0.6, '#4f918d'], [1, '#7fae9c']]) +
+  lin('noche', VERT, [[0, '#133f49'], [0.45, '#275f64'], [0.72, '#478079'], [1, '#478079']]) + defsLuna('#f1faec', '#cfe5d4') +
   radial('boveda', [[0, '#1b4a3e'], [0.4, '#0f2e26'], [1, '#06140f']], `${USO} cx="800" cy="330" r="640"`) +
   radial('lunaHalo', [[0, '#d5f2dc', 0.34], [0.2, '#c9f0dc', 0.18], [0.5, '#a5dccb', 0.07], [1, '#a5dccb', 0]]) +
   lin('piso', VERT, [[0, '#1d3a30'], [0.3, '#1a2620'], [0.62, '#1f1710'], [1, '#120c08']]) +
@@ -471,6 +483,7 @@ const DEFS =
   lin('lunaPiso', `${USO} x1="0" y1="545" x2="0" y2="900"`, [[0, '#bfe6d4', 0.3], [0.4, '#8cc9b8', 0.12], [1, '#8cc9b8', 0]]) +
   lin('nogal', VERT, [[0, '#6b3d24'], [1, '#2a160d']]) +
   lin('riel', `${USO} x1="0" y1="168" x2="0" y2="884"`, [[0, '#8a5432'], [0.5, '#744328'], [1, '#3a2014']]) +
+  radial('bola', [[0, '#ffe2a0'], [0.45, '#b8863c'], [1, '#5e3f1a']], 'cx=".36" cy=".3" r=".75"') +
   lin('laton', '', [[0, '#7a5526'], [0.4, '#f0cb80'], [1, '#6d4a20']]) +
   lin('latonH', '', [[0, '#5b3d18'], [0.25, '#c4954a'], [0.42, '#ffe2a0'], [0.6, '#b78840'], [1, '#4a3012']]) +
   radial('platillo', [[0, '#5b3d18'], [0.7, '#9a7034'], [1, '#e0b660']]) +
@@ -492,9 +505,20 @@ const DEFS =
   radial('oscuroD', [[0, NEGRO, 0], [0.16, NEGRO, 0.1], [0.4, NEGRO, 0.42], [0.7, NEGRO, 0.7], [1, NEGRO, 0.84]], `${USO} cx="${1600 - VELA.x}" cy="470" r="600"`) +
   radial('oscuroI', [[0, NEGRO, 0], [0.25, NEGRO, 0.16], [0.6, NEGRO, 0.5], [1, NEGRO, 0.8]], `${USO} cx="${APLIQUE[0]}" cy="${APLIQUE[1]}" r="600"`) +
   radial('calor', [[0, '#ffd58a', 0.6], [0.06, '#ffc46c', 0.4], [0.16, '#ffad4c', 0.22], [0.36, '#f0913a', 0.1], [0.66, '#d87a30', 0.03], [1, '#d87a30', 0]]) +
-  `<clipPath id="camara"><path d="M-19-14V-52A19 19 0 0 1 19-52V-14Z"/></clipPath><clipPath id="barra"><path d="${caja(0, 0, 144, 8)}"/></clipPath>` +
-  lin('indic', VERT, [[0, '#1d4435'], [1, '#0f281f']])
+  `<clipPath id="camara"><path d="M-19-14V-52A19 19 0 0 1 19-52V-14Z"/></clipPath><clipPath id="barra"><path d="${caja(0, 0, 144, 9)}"/></clipPath>` +
+  lin('ficha', VERT, [[0, '#d9c798'], [1, '#b8a272']])
 
+// Mueble de fichas: dos cajones con su tarjeta en un marco de latón; sigue hacia abajo con más cajones.
+const FICHERO = (() => {
+  const caras = [12, 74, 136].map(y => caja(5, y, 168, 58)).join('')
+  const marco = (y: number) => `<path d="${caja(9, y + 3, 158, 48)}" fill="#a97f3c"/><path d="${caja(9, y + 3, 158, 1.4)}${caja(9, y + 3, 1.4, 48)}" fill="#ffe7ad" fill-opacity=".7"/><path d="${caja(12, y + 6, 152, 42)}" fill="url(#ficha)"/><path d="${caja(12, y + 6, 152, 2)}" fill="#3a2412" fill-opacity=".35"/><path d="M75 ${y + 51}h26c0 9-5 11-13 11s-13-2-13-11z" fill="#7a5526"/><path d="M77 ${y + 51}h22c0 6-4 8-11 8s-11-2-11-8z" fill="#d3a656"/>`
+  return apretar(
+    '<path d="M0 0H202V230H0z" fill="#010403" fill-opacity=".45"/><path d="M178 6L192-5V230H178z" fill="#1c0f09"/><path d="M0 4H178V230H0z" fill="#4a2816"/>' +
+      `<path d="${caras}" fill="#170c07"/><path d="${[12, 74, 136].map(y => caja(6.5, y + 1.5, 165, 55)).join('')}" fill="#5f351f"/><path d="${[12, 74, 136].map(y => caja(6.5, y + 1.5, 165, 1.4)).join('')}" fill="#d08f58" fill-opacity=".5"/>` +
+      `<g id="mr">${marco(12)}</g><use href="#mr" y="62"/>` + '<path d="M75 158h26c0 9-5 11-13 11s-13-2-13-11z" fill="#7a5526"/><path d="M77 158h22c0 6-4 8-11 8s-11-2-11-8z" fill="#d3a656"/>' +
+      '<path d="M-6 0L8-11H198L184 0z" fill="#8a5432"/><path d="M184 0L198-11V-3L184 8z" fill="#2a160d"/><path d="M-6 0H184V8H-6z" fill="#7a482b"/><path d="M-6 0H184V1.600H-6z" fill="#f2b577" fill-opacity=".6"/><path d="M0 8H178V12H0z" fill="#0a0504" fill-opacity=".55"/>',
+  )
+})()
 const lomosInd = (() => {
   const { r } = azar(77)
   let x = 0
@@ -557,7 +581,7 @@ const caida = (n: number) => {
     const dy = 886 - (j % 3) * 14 - y - b.h
     const t = 0.34 + (k - 1 - j) * 0.08
     const css = escalon(`ca${j}`, [[0, 'opacity:0;transform:none'], [0.02, 'opacity:1'], [0.14, `transform:translateX(${f1(-1.2 * j)}px) rotate(-1.5deg)`], [t, `transform:translateX(${3 + 4 * j}px) rotate(3deg);animation-timing-function:cubic-bezier(.4,.1,.9,.6)`], [t + 0.5, `transform:translate(${dx * 0.86}px,${f1(dy)}px) rotate(${a * 5}deg);animation-timing-function:ease-out`], [t + 0.62, `transform:translate(${f1(dx * 0.95)}px,${f1(dy - 16)}px) rotate(${a * 2.4}deg);animation-timing-function:ease-in`], [t + 0.76, `transform:translate(${dx}px,${f1(dy)}px) rotate(${a}deg)`], [2.15, `opacity:1;transform:translate(${dx}px,${f1(dy)}px) rotate(${a}deg)`], [2.55, `opacity:0;transform:translate(${dx}px,${f1(dy)}px) rotate(${a}deg)`]])
-    return [{ css, html: `<g class="ca${j}" style="transform-origin:${BANCO[0]}px ${f1(y + b.h / 2)}px;RET">${pila(...BANCO, P_BANCO, i + 1, i)}</g>` }]
+    return [{ css, html: `<g class="ca${j}" style="transform-origin:${BANCO[0]}px ${f1(y + b.h / 2)}px;RET"><g id="cd${j}">${pila(...BANCO, P_BANCO, i + 1, i)}</g></g>` }]
   })
 }
 const POLVO = ([[400, 884, 74], [468, 890, 96], [350, 892, 62]] as P3[]).map(([x, y, w]) => apretar(`<g transform="translate(${x} ${y})"><g class="POL" style="RET"><path d="M${-w} 4C${-w * 0.9} -14 ${-w * 0.4} -10 ${-w * 0.3} -20S${w * 0.2} -30 ${w * 0.36} -18S${w * 0.95} -12 ${w} 4Z" fill="url(#polvo)"/></g></g>`))
@@ -655,7 +679,7 @@ const SALIDA = 1660
 
 const ESQUINA = esquina('ind', 144)
 const TULIPA = 'M-9 27C-23 14-17-6-9-14L-8-27H8L9-14C17-6 23 14 9 27Z'
-const ESTATICO_FONDO = apretar(`<rect x="-20" y="-20" width="1640" height="1040" fill="url(#boveda)"/><path d="${NERVIOS}" stroke="#2f6a55" stroke-opacity=".28" stroke-width="3"/>${PISO}${VENTANAL}${NAVE}`)
+const ESTATICO_FONDO = apretar(`<rect x="-20" y="-20" width="1640" height="1040" fill="url(#boveda)"/><path d="${NERVIOS}" stroke="#2f6a55" stroke-opacity=".28" stroke-width="3"/>${PISO}${MURO}${NAVE}${VENTANAL}`)
 const DEFS_FIJOS = apretar(DEFS)
 
 export function biblioteca(s: Estado, ahoraMs: number): string {
@@ -733,7 +757,7 @@ export function biblioteca(s: Estado, ahoraMs: number): string {
   const nBanco = cuenta(c, 4, 15)
   const caidos = cae ? caida(nBanco) : []
   reglas.push(...caidos.map(q => q.css))
-  const banco = cae ? `${pila(...BANCO, P_BANCO, nBanco - caidos.length)}<g class="pc" style="${ret}">${pila(...BANCO, P_BANCO, nBanco, nBanco - caidos.length)}</g>` : pilaEn(...BANCO, P_BANCO, nBanco, cuenta(cA, 4, 15))
+  const banco = cae ? `${pila(...BANCO, P_BANCO, nBanco - caidos.length)}<g class="pc" style="${ret}">${caidos.map((_, j) => `<use href="#cd${j}"/>`).join('')}</g>` : pilaEn(...BANCO, P_BANCO, nBanco, cuenta(cA, 4, 15))
   const pilon = (cx: number, by: number, libros: Tumbado[], min: number, max: number, desde: number, pie = '') => pilaEn(cx, by, libros, cuenta(c, min, max, desde), cuenta(cA, min, max, desde), pie)
   const derrumbe = cae ? caidos.map(q => q.html.replace('RET', ret)).join('') + POLVO.map((q, i) => q.replace('RET', ret).replace('POL', `po${i}`)).join('') : ''
   const vuelos = ev === 'compacta' ? RUTAS.map(([x0, y0, , , t], i) => `<g transform="translate(${x0} ${y0})"><g class="vo${i}" style="${ret}">${VOLADOR(t)}</g></g>`).join('') : ''
@@ -765,15 +789,15 @@ export function biblioteca(s: Estado, ahoraMs: number): string {
   if (fundeL) reglas.push(textoL('xi1', 'opacity:0'), textoL('xo1', 'opacity:1'))
   const cifra = (y: number, i: 0 | 1, etiqueta: string, v: number | null, previo: number | null, funde: boolean) =>
     `<text x="16" y="${y}" class="et">${etiqueta}</text><text x="160" y="${y + 1}" class="va${funde ? ` xi${i}` : ''}">${pct(v)}</text>${funde ? `<text x="160" y="${y + 1}" class="va xo${i}" opacity="0">${pct(previo)}</text>` : ''}`
-  const barra = (a: number, b: number) => apretar(` d="${lomosInd.slice(a, b).map(q => caja(16 + q.x, 52 - q.h, q.w, q.h)).join('')}"`)
+  const barra = (a: number, b: number) => apretar(` d="${lomosInd.slice(a, b).map(q => caja(16 + q.x, 58 - q.h * 0.86, q.w, q.h * 0.86)).join('')}"`)
   const [nI, nIA] = [c, unidad(antesC, 3)].map(v => Math.round(lomosInd.length * v)) as [number, number]
   const [i0, i1] = [Math.min(nI, nIA), Math.max(nI, nIA)]
   if (i1 > i0) reglas.push(pasada(s.contextoMs, ahoraMs)('xr0', `opacity:${+(nIA > nI)}`))
   const corre = (v: number) => `transform:translateX(${f1(144 * v)}px)`
   const indicador =
-    `<g class="ind"><rect x="4" y="6" width="176" height="116" rx="5" fill="#020705" fill-opacity=".5"/><rect width="176" height="116" rx="5" fill="#b98c45"/><rect x="2" y="2" width="172" height="112" rx="4" fill="url(#indic)"/><path d="M7 7h162v102H7zM8.2 8.2v99.6h159.6V8.2z" fill="#d3a656" fill-opacity=".45" fill-rule="evenodd"/>` +
-    `${cifra(29, 0, etq.contexto, s.contexto, s.contextoTxt, fundeC)}<path${barra(0, lomosInd.length)} fill="#071610"/>${i0 ? `<path${barra(0, i0)} fill="#d9a94f"/>` : ''}${i1 > i0 ? `<path class="xr0" opacity="${+(nI > nIA)}"${barra(i0, i1)} fill="#d9a94f"/>` : ''}<path d="${caja(16, 52, 144, 1.6)}" fill="#6f9a82"/>` +
-    `${cifra(79, 1, etq.limite, s.limite, s.limiteTxt, fundeL)}<g transform="translate(16 92)"><path d="${caja(0, 0, 144, 8)}" fill="#071610"/><g clip-path="url(#barra)"><path ${enLimite('xr1', corre)} d="${caja(0, 0, 144, 8)}" fill="#f3e2b6"/></g><path d="${[1, 2, 3, 4].map(i => caja(i * 28.8 - 0.8, 0, 1.6, 8)).join('')}" fill="#8c2f27"/></g></g>`
+    `<g class="ind">${FICHERO}` +
+    `${cifra(35, 0, etq.contexto, s.contexto, s.contextoTxt, fundeC)}<path${barra(0, lomosInd.length)} fill="#a08a5c"/>${i0 ? `<path${barra(0, i0)} fill="#8a3a24"/>` : ''}${i1 > i0 ? `<path class="xr0" opacity="${+(nI > nIA)}"${barra(i0, i1)} fill="#8a3a24"/>` : ''}<path d="${caja(16, 58, 144, 1.4)}" fill="#6f4a2a"/>` +
+    `${cifra(97, 1, etq.limite, s.limite, s.limiteTxt, fundeL)}<g transform="translate(16 109)"><path d="${caja(0, 0, 144, 9)}" fill="#a08a5c"/><g clip-path="url(#barra)"><path ${enLimite('xr1', corre)} d="${caja(0, 0, 144, 9)}" fill="#8a4a1c"/></g><path d="${[1, 2, 3, 4].map(i => caja(i * 28.8 - 0.8, 0, 1.6, 9)).join('')}" fill="#4a120c"/></g></g>`
 
   const festeja = ev === 'cometa' || manda
   const clawd = s.clawd ? leer(s, ahoraMs, ev, reglas) : ''
@@ -806,7 +830,7 @@ ${indicador}
 .mt{animation:mt ease-in-out infinite alternate}@keyframes mt{from{opacity:.2;transform:translate(-8px,16px)}to{opacity:.65;transform:translate(10px,-24px)}}
 .hm{opacity:0;animation:hm linear infinite}@keyframes hm{0%{opacity:0;transform:scale(.5)}25%{opacity:.7}100%{opacity:0;transform:translate(8px,-46px) scale(1.2)}}
 .es{animation:es linear infinite alternate}@keyframes es{from{transform:translateX(-8px)}to{transform:translateX(12px)}}.et2{animation:et2 ease-in-out infinite alternate}@keyframes et2{from{transform:rotate(-3deg)}to{transform:translateY(-2px) rotate(4deg)}}
-.et{font:11px Georgia,'Times New Roman',serif;letter-spacing:1.5px;fill:#c9d8bf}.va{font:700 20px Georgia,'Times New Roman',serif;fill:#ffe9b8;text-anchor:end}.ho{font:700 13px Georgia,'Times New Roman',serif;fill:#ffdf9c;text-anchor:middle}.lt{font-family:Georgia,'Times New Roman',serif;font-weight:700;fill:#ffd978}
+.et,.va{font:700 11px Georgia,'Times New Roman',serif;font-variant-numeric:lining-nums;letter-spacing:1.2px;fill:#5a3820}.va{font-size:19px;letter-spacing:0;fill:#2a150b;text-anchor:end}.ho{font:700 13px Georgia,'Times New Roman',serif;fill:#ffdf9c;text-anchor:middle}.lt{font-family:Georgia,'Times New Roman',serif;font-weight:700;fill:#ffd978}
 ${CSS_EVENTO[ev ?? ''] ?? ''}${[...new Set(reglas)].join('')}
 ${ESQUINA}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}

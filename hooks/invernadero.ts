@@ -1,7 +1,8 @@
 import { AMBAR, azar, defsLuna, discoLunar, enCurso, enTarea, esquina, etiquetas, eventoVigente, fundidoFijo, luzEspera, mezcla, muestreada, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, TRANS_MS, transcurrido, unidad, type Estado } from './comun.ts'
+import { CIPRES, ROBLE } from './invernadero-relieve.ts'
 import { CHISPAS_K, CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, DEFS_FIESTA, DEFS_SUENO, escala, figura, GLOBO, type P, sombra, sprite, zetas } from './clawd.ts'
 
-const { r: rnd, n: ent } = azar(7340291)
+const { r: rnd, n: ent } = azar(2046091344)
 const f1 = (v: number) => +v.toFixed(1)
 const o2 = (v: number) => +v.toFixed(2)
 const o3 = (v: number) => +v.toFixed(3)
@@ -84,24 +85,24 @@ const enTecho = (g: number, z: number, s = 1) => pr(s * techo(g)[0], techo(g)[1]
 const cuad = (a: P, b: P, c: P, d: P) => poli([a, b, c, d])
 const LUNA: P = [1296, 236]
 
-// Jardín.
-// Arboleda continua: cada árbol es un domo irregular y la línea nunca baja del seto.
-function arboleda(arboles: [number, number, number][], suelo: (x: number) => number, paso: number, base: number) {
-  const p: P[] = []
-  for (let x = -30; x <= 1640; x += paso * (0.7 + rnd() * 0.6)) {
-    let y = suelo(x)
-    for (const [cx, w, h] of arboles) {
-      const u = Math.abs(x - cx) / w
-      if (u < 1) y = Math.min(y, suelo(x) - h * (1 - u ** 2.4) ** 0.6)
-    }
-    p.push([Math.round(x), Math.round(y + (rnd() - 0.5) * 7)])
-  }
-  return `M-30 ${base}L${p[0]!.join(' ')}${p.slice(1).map(([x, y], i) => { const [u, v] = p[i]!; const [dx, dy] = [x - u, y - v]; const n = 0.62 * Math.hypot(dx, dy); const l = Math.hypot(dx, dy); return `Q${Math.round((u + x) / 2 + (dy / l) * n)} ${Math.round((v + y) / 2 - (dx / l) * n)} ${x} ${y}` }).join('')}V${base}z`
+// Jardín: arboleda en la bruma, seto recortado con su paso, naranjos en bola y cipreses. La luz viene de la luna.
+const { n: entJ } = azar(5521)
+const arbol = (id: string, a: typeof ROBLE) => `<g id="${id}"><path d="${a.masa}"/><path id="${id}l" d="${a.luz}" fill="#8fd6d2" fill-opacity=".15"/></g>`
+const planta0 = (id: string) => ([x, y, k, a = Math.abs(k!)]: number[]) => `<use href="#${id}" transform="translate(${x} ${y})scale(${k}${k === a ? '' : ` ${a}`})"/>`
+const DEFS_JARDIN = arbol('tr', ROBLE) + arbol('cy', CIPRES) + `<g id="fi">${[[8, 2, 1.02], [140, 5, -0.86, 0.78], [262, 0, 1.2, 1.08], [366, 4, -0.8, 0.86]].map(planta0('tr')).join('')}</g><g id="fs">${[[0, 572, 0.8, 0.5], [118, 566, -0.7, 0.42], [205, 574, 0.66, 0.52], [306, 568, -0.86, 0.46]].map(planta0('trl')).join('')}</g>`
+const seto = (x0: number, x1: number) => {
+  const arriba: string[] = []
+  for (let x = x0; x < x1; x += entJ(18, 34)) arriba.push(`${Math.round(x)} ${Math.round(496 + entJ(-2, 2))}`)
+  return `M${arriba.join('L')}L${x1} 496V556H${x0}z`
 }
-const cipres = (x: number, h: number, base: number) => `M${x - h * 0.09} ${base}C${f1(x - h * 0.13)} ${f1(base - h * 0.45)} ${f1(x - h * 0.04)} ${f1(base - h * 0.8)} ${x} ${f1(base - h)}C${f1(x + h * 0.05)} ${f1(base - h * 0.78)} ${f1(x + h * 0.12)} ${f1(base - h * 0.4)} ${f1(x + h * 0.09)} ${base}z`
-const LEJANOS = arboleda([[-10, 90, 110], [110, 80, 84], [240, 90, 104], [352, 64, 62], [470, 76, 84], [575, 58, 58], [676, 62, 44], [905, 60, 50], [1000, 74, 82], [1105, 62, 60], [1196, 84, 98], [1310, 70, 72], [1430, 96, 108], [1560, 88, 88]], x => 452 + 5 * Math.sin(x / 90), 25, 530)
-const CERCANOS = arboleda([[40, 100, 96], [196, 56, 50], [505, 60, 62], [1080, 66, 70], [1356, 66, 58], [1530, 96, 90]], x => 500 + 4 * Math.sin(x / 60), 19, 548) + [[318, 130], [410, 150], [588, 112], [616, 84], [1010, 118], [1240, 132]].map(([x, h]) => cipres(x!, h!, 530)).join('')
-const SENDERO = 'M764 660C770 618 790 590 789 566C788 552 798 544 806 534C803 546 804 554 809 566C820 592 832 620 838 660z'
+const SETO = `<g fill="#2b6870"><path id="se" d="${seto(-20, 764)}${seto(836, 1620)}"/></g><use href="#se" y="5" fill="url(#cerca)"/>`
+const JARDIN =
+  `<path d="M-20 474H1620V540H-20z" fill="#153f4b"/><g fill="#153f4b">${[[-14, 518, 1], [452, 520, 0.86], [1180, 516, -0.98], [1262, 518, 1.04]].map(planta0('fi')).join('')}</g><path d="M-20 400H1620V540H-20z" fill="url(#bruma)"/>` +
+  `<path d="M-20 508H1620V660H-20z" fill="url(#prado)"/>` +
+  traza('M790 552C795 540 812 534 806 524H811C820 536 812 544 814 552zM752 660C762 622 784 584 787 552H815C819 584 838 622 850 660z', 'url(#senda)') +
+  `<g fill="#0f323b">${[[318, 540, 1.02], [404, 542, 1.24], [592, 536, 0.86], [622, 536, 0.6], [1006, 538, 0.98], [1236, 540, 1.12]].map(planta0('cy')).join('')}${[[40, 546, 1.12], [190, 540, 0.62], [510, 538, -0.72], [1086, 540, 0.8], [1350, 540, -0.68], [1532, 546, 1.1]].map(planta0('tr')).join('')}</g>` +
+  SETO + [-10, 390, 870, 1262].map(x => `<use href="#fs" x="${x}"/>`).join('') +
+  `<g fill="#0b2a32">${[[750, 566, 0.52], [850, 566, -0.52]].map(planta0('tr')).join('')}</g>`
 const ESTRELLAS = Array.from({ length: 22 }, () => `M${Math.round(ent(0, 1600))} ${Math.round(ent(20, 330))}h${rnd() < 0.2 ? 2.2 : 1.5}v1.6h-1.6z`).join('')
 
 // Vidrio: paños entre costillas y correas.
@@ -120,7 +121,7 @@ const PANOS = (() => {
           if (q.some(([x, y]) => y > 0 && x > 0 && x < 1600)) d[Math.floor(rnd() * 3)] += poli(q)
         }
       }
-  return traza(d[0]!, '#8fd0dc', 0.035) + traza(d[1]!, '#8fd0dc', 0.06) + traza(d[2]!, '#03101a', 0.16)
+  return traza(d[1]!, '#8fd0dc', 0.06) + traza(d[2]!, '#03101a', 0.16)
 })()
 const REFLEJOS = (() => {
   let d = ''
@@ -131,8 +132,8 @@ const REFLEJOS = (() => {
   for (const [s, zc, w] of [[-1, 7.9, 0.4], [-1, 5.7, 0.26], [1, 6.9, 0.3], [1, 5.6, 0.2], [1, 4.4, 0.2]] as const)
     d += cuad(pr(s * ANCHO, ZOCALO, zc), pr(s * ANCHO, ZOCALO, zc - w), pr(s * ANCHO, ALERO, zc - w - 0.3), pr(s * ANCHO, ALERO, zc - 0.3))
   let f = ''
-  for (const [X, w] of [[-2.9, 0.3], [-2.45, 0.1], [-1.5, 0.22], [0.95, 0.34], [2.3, 0.26], [2.68, 0.08]] as const) f += cuad(pr(X, ZOCALO, FONDO), pr(X + w, ZOCALO, FONDO), pr(X + w + 0.7, 3.4, FONDO), pr(X + 0.7, 3.4, FONDO))
-  return traza(d, 'url(#reflejo)') + traza(f, 'url(#reflejoF)')
+  for (const [X, w, y] of [[-2.8, 0.22, 3.7], [-1.45, 0.16, 3.2], [1, 0.26, 3.9], [2.35, 0.14, 3.3]] as const) f += `M${f1(pr(X, 1, FONDO)[0])} 540Q${f1(pr(X + 0.14, 2.2, FONDO)[0])} 420 ${pr(X + 0.8, y, FONDO).map(f1).join(' ')}L${pr(X + 0.8 + w * 2.4, y, FONDO).map(f1).join(' ')}Q${f1(pr(X + 0.3 + w, 2.2, FONDO)[0])} 420 ${f1(pr(X + w, 1, FONDO)[0])} 540z`
+  return `<g filter="url(#rv)">${traza(d, 'url(#reflejo)')}${traza(f, 'url(#reflejoF)')}</g>`
 })()
 const arco = (z: number) => {
   const [a, b, c, d] = [pr(-ANCHO, ZOCALO, z), pr(-ANCHO, ALERO, z), pr(ANCHO, ALERO, z), pr(ANCHO, ZOCALO, z)]
@@ -220,6 +221,7 @@ const SUELO = (() => {
     z = z2
     i++
   }
+  for (const [k, a, b, za, zb] of [[1, 2.22, 2.74, 3.3, 3.98], [0, 2.76, 3.4, 3.3, 3.98], [2, 2.22, 2.96, 4, 4.7], [1, 2.98, 3.6, 4, 4.7]] as const) for (const s of [-1, 1]) d[k] += cuad(pr(s * a, 0, za), pr(s * b, 0, za), pr(s * b, 0, zb), pr(s * a, 0, zb))
   let ranuras = ''
   for (let q = 3.3; q < 8.9; q *= 1.055) ranuras += cuad(pr(-0.21, 0, q), pr(0.21, 0, q), pr(0.21, 0, q * 1.029), pr(-0.21, 0, q * 1.029))
   juntas.push(traza(cuad(pr(-0.28, 0, 2.6), pr(0.28, 0, 2.6), pr(0.28, 0, FONDO), pr(-0.28, 0, FONDO)), '#17383a'), traza(ranuras, '#050f12'))
@@ -228,14 +230,15 @@ const SUELO = (() => {
 const ZOCALOS = (() => {
   const [a, b] = [pr(-ANCHO, ZOCALO, FONDO), pr(-0.62, 0, FONDO)]
   let h = ''
-  for (let i = 0; i < 6; i++) for (let k = 0; k < 5; k++) for (const s of [-1, 1]) if (rnd() < 0.82) {
+  for (let i = 0; i < 6; i++) for (let k = 0; k < 5; k++) for (const s of [-1, 1]) if (rnd() < 0.82 && s > 0) {
     const x = 0.66 + k * 0.24 + (i % 2) * 0.12
-    h += cuad(pr(s * x, 0.02 + i * 0.11, FONDO), pr(s * (x + 0.22), 0.02 + i * 0.11, FONDO), pr(s * (x + 0.22), 0.11 + i * 0.11, FONDO), pr(s * x, 0.11 + i * 0.11, FONDO))
+    h += cuad(pr(s * x, 0.11 + i * 0.095, FONDO), pr(s * (x + 0.22), 0.11 + i * 0.095, FONDO), pr(s * (x + 0.22), 0.185 + i * 0.095, FONDO), pr(s * x, 0.185 + i * 0.095, FONDO))
   }
-  return [-1, 1].map(s => traza(cuad(pr(s * ANCHO, ZOCALO, FONDO), pr(s * 0.62, ZOCALO, FONDO), pr(s * 0.62, 0, FONDO), pr(s * ANCHO, 0, FONDO)) + cuad(pr(s * ANCHO, ZOCALO, FONDO), pr(s * ANCHO, ZOCALO, 3), pr(s * ANCHO, 0, 3), pr(s * ANCHO, 0, FONDO)), '#0e2326')).join('') + traza(h, '#1b383a') + traza(`M${f1(a[0])} ${f1(a[1] - 4)}H${f1(b[0])}v7H${f1(a[0])}zM${f1(1600 - b[0])} ${f1(a[1] - 4)}H${f1(1600 - a[0])}v7H${f1(1600 - b[0])}z`, '#34605f')
+  return [-1, 1].map(s => traza(cuad(pr(s * ANCHO, ZOCALO, FONDO), pr(s * 0.62, ZOCALO, FONDO), pr(s * 0.62, 0, FONDO), pr(s * ANCHO, 0, FONDO)) + cuad(pr(s * ANCHO, ZOCALO, FONDO), pr(s * ANCHO, ZOCALO, 3), pr(s * ANCHO, 0, 3), pr(s * ANCHO, 0, FONDO)), '#0e2326')).join('') + `<path id="la" d="${h}" fill="#1b383a"/><use href="#la" transform="matrix(-1 0 0 1 1600 0)"/>` + traza(`M${f1(a[0])} ${f1(a[1] - 4)}H${f1(b[0])}v7H${f1(a[0])}zM${f1(1600 - b[0])} ${f1(a[1] - 4)}H${f1(1600 - a[0])}v7H${f1(1600 - b[0])}z`, '#34605f')
 })()
-const mesa = (s: 1 | -1) => {
-  const q = (X: number, Y: number, z: number) => pr(s * X, Y, z)
+const ESPEJO = 'transform="matrix(-1 0 0 1 1600 0)"'
+const MESA_DER = (() => {
+  const q = pr
   let liston = ''
   let claro = ''
   const cortes = [BORDE]
@@ -262,15 +265,15 @@ const mesa = (s: 1 | -1) => {
     traza(cuad(q(BORDE, 0.34, FRENTE), q(BORDE, 0.34, FONDO), q(BORDE, 0.29, FONDO), q(BORDE, 0.29, FRENTE)), '#1a3a3a') +
     traza([5.2, 6.8, 8.7].map(z => pata(BORDE + 0.04, z, 38 / z)).join(''), '#163132') +
     traza(cuad(q(BORDE, MESA, FRENTE), q(ANCHO, MESA, FRENTE), q(ANCHO, MESA, FONDO), q(BORDE, MESA, FONDO)), '#0a1817') + traza(liston, '#2b3a33') + traza(claro, '#33443a') +
-    traza(cuad(q(BORDE, MESA, FRENTE), q(ANCHO, MESA, FRENTE), q(ANCHO, MESA, FONDO), q(BORDE, MESA, FONDO)), s > 0 ? 'url(#mesaD)' : 'url(#mesaI)') +
+    traza(cuad(q(BORDE, MESA, FRENTE), q(ANCHO, MESA, FRENTE), q(ANCHO, MESA, FONDO), q(BORDE, MESA, FONDO)), 'url(#mesaD)') +
     traza(cuad(q(BORDE, MESA, FRENTE), q(BORDE, MESA, FONDO), q(BORDE, MESA - 0.07, FONDO), q(BORDE, MESA - 0.07, FRENTE)), '#234848') +
-    `<rect x="${f1(x0)}" y="718" width="${f1(w)}" height="300" fill="#071314"/>` +
+    `<path d="M${f1(x0)} 718h${f1(w)}v130h-${f1(w)}z" fill="#071314"/><path d="M${f1(x0)} 847h${f1(w)}v68h-${f1(w)}z" fill="url(#hondo)"/>` +
     `<rect x="${f1(x0)}" y="832" width="${f1(w)}" height="9" fill="#1c3c3c"/><rect x="${f1(x0)}" y="841" width="${f1(w)}" height="6" fill="#0c1f20"/>` +
-    raya(voluta(BORDE + 0.05, s) + voluta(2.6, s) + voluta(2.6, -s), '#1f4343', 4) +
-    traza(pata(BORDE + 0.05, FRENTE, 11) + pata(2.6, FRENTE, 11), '#234a4a') +
+    raya(voluta(BORDE + 0.05, 1) + voluta(2.6, 1) + voluta(2.6, -1), '#1f4343', 4) +
+    traza([BORDE + 0.05, 2.6].map(X => `M${f1(q(X, 0, FRENTE)[0] - 26)} 915a26 5 0 0 0 52 0a26 5 0 0 0-52 0`).join(''), '#02090a', 0.7) + traza(pata(BORDE + 0.05, FRENTE, 11) + pata(2.6, FRENTE, 11), '#234a4a') +
     `<rect x="${f1(x0)}" y="702" width="${f1(w)}" height="19" fill="url(#canto)"/><rect x="${f1(x0)}" y="702" width="${f1(w)}" height="2" fill="#8fbdb4" fill-opacity=".45"/>`
   )
-}
+})()
 
 // Hojas tipo: nacen en (0, 0) y apuntan hacia arriba; el tono llega por currentColor.
 const cubica = (p: [P, P, P, P], t: number): P => [0, 1].map(k => (1 - t) ** 3 * p[0]![k]! + 3 * (1 - t) ** 2 * t * p[1]![k]! + 3 * (1 - t) * t * t * p[2]![k]! + t ** 3 * p[3]![k]!) as P
@@ -434,7 +437,8 @@ const BRAZO = `<g id="cb"><path d="M0 9C-22 10-34 0-34-20C-35-36-33-46-25-47C-17
 const maceta = (id: string, claro: string, medio: string, oscuro: string) =>
   lin(`${id}g`, 'x1="0" y1="0" x2="1" y2="0"', [[0, oscuro], [0.45, medio], [0.8, claro], [1, medio]]) +
   `<g id="${id}"><ellipse cy="1" rx="46" ry="7" fill="#020a0a" fill-opacity=".55"/><path d="M-41-62L-30-2C-20 4 20 4 30-2L41-62z" fill="url(#${id}g)"/><path d="M-40-58C-20-50 20-50 40-58L38.500-49C20-42-20-42-38.500-49z" fill="#04100f" fill-opacity=".35"/><path d="M-46-79V-60C-26-51 26-51 46-60V-79z" fill="url(#${id}g)"/><ellipse cy="-79" rx="46" ry="8.500" fill="${claro}"/><ellipse cy="-78.500" rx="41.500" ry="6.800" fill="${oscuro}"/><path d="M-41-77C-30-82-16-80-4-82C10-83 28-81 41-77C34-70-34-70-41-77z" fill="#241a18"/><path d="M-24-77h5v1.500h-5zM-6-75h4v1.600h-4zM12-78h5v1.500h-5zM26-76h4v1.500h-4z" fill="#5a4238"/></g>`
-const MACETAS = maceta('mt', '#a8593f', '#7f3e2e', '#3d1f1c') + maceta('mv', '#4c8f88', '#2b6461', '#123331') + maceta('mg', '#7d8c8c', '#546364', '#28373a')
+const INVERTIDA = '<g id="mi"><path d="M-39-14L-29-66C-20-70 20-70 29-66L39-14z" fill="url(#mtg)"/><ellipse cy="-66" rx="29" ry="4.500" fill="#a8593f"/><path d="M-41-19C-20-11 20-11 41-19V-12C20-4-20-4-41-12z" fill="#04100f" fill-opacity=".45"/><path d="M-45-17C-22-9 22-9 45-17V0C22 8-22 8-45 0z" fill="url(#mtg)"/><path d="M-45-17C-22-9 22-9 45-17V-15C22-7-22-7-45-15z" fill="#c9785a" fill-opacity=".6"/></g>'
+const MACETAS = INVERTIDA + maceta('mt', '#a8593f', '#7f3e2e', '#3d1f1c') + maceta('mv', '#4c8f88', '#2b6461', '#123331') + maceta('mg', '#7d8c8c', '#546364', '#28373a')
 
 // Cada foco de cultivo tiñe las hojas que alumbra.
 const MAGENTA = '#ff3fae'
@@ -612,7 +616,7 @@ function orquidea(x: number, y: number, c: number) {
 // Objetos fijos.
 const TX = 206
 const [TY0, TY1, TW] = [446, 676, 130]
-const DEFS_TANQUE = `<clipPath id="cuba"><path d="M${TX + 11} ${TY0}H${TX + TW - 11}V${TY1}H${TX + 11}z"/></clipPath>` + lin('agua', `${USO} x1="0" y1="0" x2="0" y2="230"`, [[0, '#46bccb'], [0.45, '#2391a4'], [1, '#12566d']]) + lin('hierroT', 'x1="0" y1="0" x2="1" y2="0"', [[0, '#17393b'], [0.6, '#3c6f6d'], [0.85, '#5f9a93'], [1, '#2a5654']]) + lin('vidrioT', 'x1="0" y1="0" x2="1" y2="0"', [[0, '#d8f4f6', 0.16], [0.16, '#d8f4f6', 0.03], [0.8, '#d8f4f6', 0.02], [1, '#d8f4f6', 0.12]])
+const DEFS_TANQUE = `<clipPath id="cuba"><path d="M${TX + 11} ${TY0}H${TX + TW - 11}V${TY1}H${TX + 11}z"/></clipPath>` + lin('agua', `${USO} x1="0" y1="0" x2="0" y2="230"`, [[0, '#46bccb'], [0.45, '#2391a4'], [1, '#12566d']]) + lin('brilloT', `${USO} x1="0" y1="${TY0}" x2="0" y2="${TY1 - 30}"`, [[0, '#e6fbfb', 0.16], [1, '#e6fbfb', 0]]) + lin('hierroT', 'x1="0" y1="0" x2="1" y2="0"', [[0, '#17393b'], [0.6, '#3c6f6d'], [0.85, '#5f9a93'], [1, '#2a5654']]) + lin('vidrioT', 'x1="0" y1="0" x2="1" y2="0"', [[0, '#d8f4f6', 0.16], [0.16, '#d8f4f6', 0.03], [0.8, '#d8f4f6', 0.02], [1, '#d8f4f6', 0.12]])
 const TANQUE = (() => {
   const [x0, x1] = [TX + 11, TX + TW - 11]
   const fondoDe = (x: number, y: number): P => [800 + (x - 800) * 0.915, 440 + (y - 440) * 0.915]
@@ -625,7 +629,7 @@ const TANQUE = (() => {
     `<ellipse cx="${TX + TW / 2}" cy="698" rx="82" ry="8" fill="#020a0a" fill-opacity=".55"/>` + traza(pie(TX + 12) + pie(TX + TW - 12), '#2a5654') +
     `<path d="M${x0} ${TY0}H${x1}V${TY1}H${x0}z" fill="#06191d"/>` + traza(`M${f1(fondoDe(x0, TY0)[0])} ${TY0}V${f1(fondoDe(x0, TY1)[1])}L${x0} ${TY1}V${TY0}z`, '#0f2f33') + traza(`M${x0} ${TY1}L${f1(fondoDe(x0, TY1)[0])} ${f1(fondoDe(x0, TY1)[1])}H${x1}V${TY1}z`, '#123438'),
     `<g fill="#f2f0d8" font-family="Georgia,serif" font-size="13" text-anchor="end">${marcas}</g>` +
-    `<path d="M${x0} ${TY0}H${x1}V${TY1}H${x0}z" fill="url(#vidrioT)"/><path d="M${x0 + 8} ${TY0}h14L${x0 + 8} ${TY0 + 120}zM${x0 + 30} ${TY0}h7L${x0 + 8} ${TY0 + 186}v-46z" fill="#e6fbfb" fill-opacity=".1"/>` +
+    `<path d="M${x0} ${TY0}H${x1}V${TY1}H${x0}z" fill="url(#vidrioT)"/><path d="M${x0 + 8} ${TY0}h17q-4 74-17 138zM${x0 + 33} ${TY0}h9q-6 130-33 208v-52q18-68 24-156z" fill="url(#brilloT)"/>` +
     `<path d="M${TX} ${TY0 - 4}h11V${TY1 + 4}h-11zM${x1} ${TY0 - 4}h11V${TY1 + 4}h-11z" fill="url(#hierroT)"/>` +
     `<rect x="${TX - 6}" y="${TY1}" width="${TW + 12}" height="11" rx="2" fill="url(#hierroT)"/><rect x="${TX - 3}" y="${TY1 - 4}" width="${TW + 6}" height="5" fill="#1d4545"/>` +
     `<rect x="${TX - 3}" y="${TY0 - 6}" width="${TW + 6}" height="6" fill="#1d4545"/><rect x="${TX - 8}" y="${TY0 - 17}" width="${TW + 16}" height="12" rx="2.500" fill="url(#hierroT)"/><path d="M${TX - 6} ${TY0 - 17}h${TW + 12}v1.800h-${TW + 12}z" fill="#b5ded6" fill-opacity=".6"/>` +
@@ -639,7 +643,7 @@ const GRIFO: P = [TX + 155, 667]
 const TUBO = `<path d="M238 -10V404C238 414 246 418 252 418V430H243V423C234 420 229 412 229 404V-10z" fill="#5a3a2c"/><path d="M235-10H238V404C238 414 246 418 252 418V421C243 421 235 414 235 404z" fill="#b87a55" fill-opacity=".75"/><path d="M226 172h15v8h-15zM226 330h15v8h-15z" fill="#7a5038"/>`
 
 const FAROL: P = [288, 336]
-const FAROL_SVG = `<path d="M286.800-10h2.400V298h-2.400z" fill="#0b1c1e"/><g transform="translate(${FAROL.join(' ')})"><path d="M-3-40a3 5 0 1 1 6 0a3 5 0 1 1-6 0z" fill="none" stroke="#4e7f7a" stroke-width="2.400"/><path d="M0-36L20-20H-20z" fill="#2f5e5b"/><path d="M0-36L20-20H4z" fill="#5a9089"/><path d="M-22-20h44v4h-44z" fill="#3b6d69"/><path d="M-15-16h30l3 40h-36z" fill="#0d2a30"/><path d="M-15-16h9l-3 40h-9z" fill="#cfeff0" fill-opacity=".14"/><path d="M-3 24V6h6v18z" fill="#cfc7a8"/><path d="M-.6 6V1h1.200v5z" fill="#1a1a1a"/><path d="M-16.500-16h3l-3 40h-3zM13.500-16h3l3 40h-3zM-1-16h2v8h-2z" fill="#4e7f7a"/><path d="M-22 24h44l-4 7h-36z" fill="#3b6d69"/><path d="M-22 24h44v2h-44z" fill="#8fbdb4" fill-opacity=".6"/></g>`
+const FAROL_SVG = `<path d="M286.800-10h2.400V298h-2.400z" fill="#0b1c1e"/><g transform="translate(${FAROL.join(' ')})"><path d="M-3-40a3 5 0 1 1 6 0a3 5 0 1 1-6 0z" fill="none" stroke="#4e7f7a" stroke-width="2.400"/><path d="M0-36L20-20H-20z" fill="#2f5e5b"/><path d="M0-36L20-20H4z" fill="#5a9089"/><path d="M-22-20h44v4h-44z" fill="#3b6d69"/><path d="M-15-16h30l3 40h-36z" fill="#0d2a30"/><path d="M-15-16h9l-3 40h-9z" fill="#cfeff0" fill-opacity=".14"/><path d="M-3 24V6h6v18z" fill="#cfc7a8"/><path d="M-.6 6V1h1.200v5z" fill="#1a1a1a"/><path d="M-16.500-16h3l-3 40h-3zM13.500-16h3l3 40h-3z" fill="#4e7f7a"/><path d="M-22 24h44l-4 7h-36z" fill="#3b6d69"/><path d="M-22 24h44v2h-44z" fill="#8fbdb4" fill-opacity=".6"/></g>`
 
 const lampara = (x: number, y: number, w: number, k: number) => {
   const h = 20 * k
@@ -671,37 +675,38 @@ const suculentas = (c: number) => {
 const REGADERA = `<g id="rg"><path d="M-15 0C-17-1-17-3-16.500-5L-14.500-25H12.500L15-5C15.500-2 15 0 13 0z" fill="#3f8f97"/><path d="M4-25h8.500L15-5C15.500-2 15 0 13 0H6C8-8 7-18 4-25z" fill="#78c4c4"/><path d="M-15.500-9L-36-30L-33-33L-14.800-20z" fill="#357c85"/><path d="M-41-29L-32-37L-29.500-34L-37-25.500z" fill="#c9a45c"/><path d="M-41-29L-37-25.500L-38.200-24.500L-42.500-28z" fill="#e8cf92"/><path d="M-10-25C-9-39 9-39 12-26" fill="none" stroke="#357c85" stroke-width="3.400"/><path d="M13-20C25-22 25-5 14.500-6" fill="none" stroke="#357c85" stroke-width="3.400"/><path d="M-15-25h28v2.400h-28z" fill="#a4dcd8"/></g>`
 
 const BAJO_MESA = (() => {
-  const pila = (x: number, y: number, k: number, n: number) => Array.from({ length: n }, (_, i) => U('mt', x, y - i * 17 * k, 0, k)).join('')
-  return `<g opacity=".5">${pila(1262, 834, 0.62, 3)}${pila(1330, 834, 0.7, 1)}${pot('mg', 1510, 834, 0.8)}${pila(330, 834, 0.66, 2)}${pot('mg', 258, 834, 0.72)}</g>`
+  const pila = (x: number, y: number, k: number, n: number) => `<ellipse cx="${x}" cy="${y + 1}" rx="${f1(50 * k)}" ry="${f1(7 * k)}" fill="#020a0a"/>${Array.from({ length: n }, (_, i) => U('mi', x, y - i * 21 * k, 0, k)).join('')}`
+  return `<g opacity=".5">${pila(1262, 834, 0.62, 3)}${pot('mt', 1330, 834, 0.7)}${pot('mg', 1510, 834, 0.8)}${pila(330, 834, 0.66, 2)}${pot('mg', 258, 834, 0.72)}</g>`
 })()
 
 const DEFS_FIJOS = apretar(
   lin('cielo', `${USO} x1="0" y1="0" x2="0" y2="560"`, [[0, '#071526'], [0.45, '#0d2a40'], [0.8, '#1a4a58'], [1, '#205560']]) +
     radial('halo', [[0, '#d9f0ff', 0.55], [0.12, '#a9d5ea', 0.3], [0.4, '#7fb6cf', 0.1], [1, '#7fb6cf', 0]]) + defsLuna('#e6f0f4', '#c8d9e2') +
-    lin('lejos', `${USO} x1="0" y1="350" x2="0" y2="520"`, [[0, '#164250'], [0.6, '#1d5060'], [1, '#265f69']]) + lin('cerca', `${USO} x1="0" y1="380" x2="0" y2="545"`, [[0, '#0d2c35'], [0.7, '#0e3037'], [1, '#12383c']]) +
-    lin('prado', `${USO} x1="0" y1="530" x2="0" y2="650"`, [[0, '#12383c'], [0.5, '#15444a'], [1, '#0e2f31']]) +
+    lin('bruma', `${USO} x1="0" y1="400" x2="0" y2="540"`, [[0, '#2a6a74', 0], [1, '#2a6a74', 0.75]]) + lin('cerca', `${USO} x1="0" y1="496" x2="0" y2="552"`, [[0, '#12404a'], [1, '#0a262c']]) + DEFS_JARDIN +
+    lin('prado', `${USO} x1="0" y1="508" x2="0" y2="650"`, [[0, '#266069'], [0.3, '#1a4a52'], [1, '#0e2f31']]) +
     lin('senda', `${USO} x1="0" y1="534" x2="0" y2="650"`, [[0, '#6fb0ac', 0], [0.35, '#6fb0ac', 0.2], [1, '#5e9a98', 0.24]]) +
-    lin('reflejo', `${USO} x1="0" y1="60" x2="0" y2="600"`, [[0, '#cfeff5', 0.02], [0.4, '#cfeff5', 0.11], [0.75, '#cfeff5', 0.05], [1, '#cfeff5', 0]]) +
-    lin('reflejoF', `${USO} x1="0" y1="280" x2="0" y2="570"`, [[0, '#cfeff5', 0], [0.4, '#cfeff5', 0.08], [0.7, '#cfeff5', 0.06], [1, '#cfeff5', 0]]) +
+    '<filter id="rv" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="8"/></filter>' + lin('reflejo', `${USO} x1="0" y1="60" x2="0" y2="600"`, [[0, '#cfeff5', 0.03], [0.4, '#cfeff5', 0.17], [0.75, '#cfeff5', 0.07], [1, '#cfeff5', 0]]) +
+    lin('reflejoF', `${USO} x1="0" y1="280" x2="0" y2="570"`, [[0, '#cfeff5', 0], [0.4, '#cfeff5', 0.16], [0.7, '#cfeff5', 0.1], [1, '#cfeff5', 0]]) +
     lin('filo', `${USO} x1="300" y1="0" x2="1400" y2="0"`, [[0, FILO, 0.35], [0.4, FILO, 0.12], [0.7, FILO, 0.4], [1, FILO, 0.75]]) +
     lin('vaho', VERT, [[0, '#bfe6e6', 0], [1, '#bfe6e6', 0.13]]) + lin('vahoF', VERT, [[0, '#bfe6e6', 0], [1, '#bfe6e6', 0.16]]) +
     lin('hojaV', 'x1="1" y1="0" x2="0" y2="1"', [[0, '#bfe9ee', 0.2], [0.5, '#7fc0cc', 0.07], [1, '#bfe9ee', 0.13]]) +
     lin('mojado', `${USO} x1="0" y1="640" x2="0" y2="1000"`, [[0, '#7fc6c8', 0.16], [0.25, '#4d9094', 0.05], [0.6, '#030b0d', 0.25], [1, '#030b0d', 0.75]]) +
     lin('bajo', `${USO} x1="0" y1="560" x2="0" y2="915"`, [[0, '#0b2022'], [1, '#061112']]) +
-    lin('mesaD', `${USO} x1="1100" y1="560" x2="1480" y2="702"`, [[0, '#0e2f33', 0.7], [0.5, '#0e2f33', 0.2], [1, '#d0589f', 0.16]]) + lin('mesaI', `${USO} x1="500" y1="560" x2="120" y2="702"`, [[0, '#0e2f33', 0.7], [0.5, '#0e2f33', 0.2], [1, '#d0589f', 0.16]]) +
+    lin('hondo', `${USO} x1="0" y1="847" x2="0" y2="915"`, [[0, '#050e0f'], [1, '#050e0f', 0.45]]) +
+    lin('mesaD', `${USO} x1="1100" y1="560" x2="1480" y2="702"`, [[0, '#0e2f33', 0.7], [0.5, '#0e2f33', 0.2], [1, '#d0589f', 0.16]]) +
     lin('canto', VERT, [[0, '#3d706b'], [0.5, '#24504d'], [1, '#122d2d']]) +
     radial('cultivo', [[0, MAGENTA, 0.55], [0.16, '#f03aa8', 0.27], [0.45, '#c22f95', 0.09], [0.75, '#8a2a80', 0.02], [1, '#8a2a80', 0]]) +
     lin('pie', `${USO} x1="0" y1="740" x2="0" y2="1000"`, [[0, '#030b0d', 0], [1, '#030b0d', 0.85]]) + lin('cumbre', `${USO} x1="0" y1="0" x2="0" y2="230"`, [[0, '#040d16', 0.7], [1, '#040d16', 0]]) +
-    lin('chapaI', VERT, [[0, '#17413b'], [1, '#0c2723']]) +
+    lin('greda', '', [[0, '#2c1613'], [0.3, '#5e2d23'], [0.72, '#7a3e2d'], [1, '#40201a']]) +
     DEFS_TANQUE + MACETAS + MONSTERA + apretar(BANANO, 0) + FRONDAS + OVAL + POTUS + HIEDRA + SANSE + EPIFILO + CORREA + ORQUIDEA + ROSETA + CACTUS + BRAZO + REGADERA,
 )
 
 const FONDO_A = apretar(
   `<rect x="-20" y="-20" width="1640" height="1040" fill="url(#cielo)"/>${traza(ESTRELLAS, '#cfe6f2', 0.55)}<circle cx="${LUNA[0]}" cy="${LUNA[1]}" r="210" fill="url(#halo)"/><g transform="translate(${LUNA.join(' ')})">${discoLunar(29, '#5b7689')}</g>` +
-    `${apretar(traza(LEJANOS, 'url(#lejos)'), 0)}${apretar(traza(CERCANOS, 'url(#cerca)'), 0)}<path d="M-20 530H1620V660H-20z" fill="url(#prado)"/>${traza(SENDERO, 'url(#senda)')}` +
+    `${JARDIN}` +
     apretar(PANOS + REFLEJOS, 0) + VAHO + ESTRUCTURA,
 )
-const FONDO_B = apretar(apretar(ZOCALOS + SUELO, 0) + `<g stroke-linecap="round">${mesa(-1)}${mesa(1)}</g>` + BAJO_MESA)
+const FONDO_B = apretar(apretar(ZOCALOS + SUELO, 0) + `<g id="ms" stroke-linecap="round">${MESA_DER}</g><use href="#ms" ${ESPEJO}/>` + BAJO_MESA)
 const [HUECO, VARILLA, BATIENTE, CORDEL] = [VENTANA.hueco, VENTANA.varilla, VENTANA.batiente, VENTANA.cordel].map(h => apretar(h)) as [string, string, string, string]
 const MACETERO = pot('mt', 391, 696, 0.5)
 const POTES = { palma: pot('mg', 1112, 594, 0.44), gomeroL: pot('mt', 488, 594, 0.44), helechoD: pot('mt', 1300, 612, 0.52), gomeroD: pot('mv', 1180, 612, 0.5), sable: pot('mt', 1346, 620, 0.54), gomero: pot('mg', 428, 632, 0.66), bananoI: pot('mg', 74, 662, 1.02), helecho: pot('mt', 140, 684, 0.86), cactus: pot('mt', 40, 696, 0.74), bananoD: pot('mg', 1566, 660, 1.02), monstera: pot('mt', 1482, 686, 0.98), orquidea: pot('mv', 1572, 698, 0.7) }
@@ -715,12 +720,20 @@ const FIJO_IZQ = apretar(TUBO)
 const FAROL_FIJO = apretar(FAROL_SVG)
 const [TANQUE_ATRAS, TANQUE_DELANTE] = TANQUE.map(h => apretar(h)) as [string, string]
 const CESTA = apretar(
-  `<path d="M176.800-10h2.400V232h-2.400z" fill="#0b1c1e"/><path d="M178 196L146 246M178 196L210 246" stroke="#54736a" stroke-width="2" fill="none"/><path d="M142 244H214C212 270 198 282 178 282C158 282 144 270 142 244z" fill="#6b4a34"/><path d="M182 244H214C212 270 198 282 178 282C190 272 190 258 182 244z" fill="#9a6d49"/><path d="M144 256Q178 264 212 256M150 268Q178 276 206 268" fill="none" stroke="#3a261c" stroke-width="2"/><path d="M139 241h78v6h-78z" fill="#b08055"/>`,
+  `<path d="M176.800-10h2.400V197h-2.400z" fill="#0b1c1e"/><path d="M178 196L146 246M178 196L210 246" stroke="#54736a" stroke-width="2" fill="none"/><path d="M142 244H214C212 270 198 282 178 282C158 282 144 270 142 244z" fill="#6b4a34"/><path d="M182 244H214C212 270 198 282 178 282C190 272 190 258 182 244z" fill="#9a6d49"/><path d="M144 256Q178 264 212 256M150 268Q178 276 206 268" fill="none" stroke="#3a261c" stroke-width="2"/><path d="M139 241h78v6h-78z" fill="#b08055"/>`,
 )
 
 const ESQUINA = esquina('ind', 144)
 const GOTA = (x: number) => `M${x} 86C${x + 5.5} 93 ${x + 7.5} 96.500 ${x + 7.5} 100A7.500 7.500 0 0 1 ${x - 7.5} 100C${x - 7.5} 96.500 ${x - 5.5} 93 ${x} 86z`
 const HOJITAS = Array.from({ length: 12 }, (_, i) => `M${f1(20 + i * 11.4)} 53q${i % 2 ? '2 9 10 9q0-8-10-9' : '2-9 10-9q0 8-10 9'}z`).join('')
+const JARDINERA = apretar(
+  `<path d="M0 16H192L182 230H10z" fill="#020a0a" fill-opacity=".5" transform="translate(6 6)"/><path d="M4 20H188L180 230H12z" fill="url(#greda)"/><path d="M4 20H188L187 32Q96 40 5 32z" fill="#0b0302" fill-opacity=".45"/>` +
+    '<path d="M13 36H179L175 137H17z" fill="#120605" fill-opacity=".34"/><path d="M17 137H175L175.500 135.600H16.500zM12 142H180L179.900 144H12.100z" fill="#d98a68" fill-opacity=".3"/><path d="M12 144H179.900L179.700 149H12.200z" fill="#0b0302" fill-opacity=".3"/>' +
+    '<path d="M-4 2L8-7H184L196 2z" fill="#4a231b"/><path d="M4 2L12-5H180L188 2z" fill="#1c100d"/>' +
+    [[20, 1, 0.72, '#4f9080'], [166, 1, 0.78, '#6b8fa0'], [68, 0, 0.84, '#6b8fa0'], [118, 0, 0.92, '#4f9080']].map(([x, y, k, c]) => U('ro', x as number, (y as number) - 6, 0, k as number, k as number, tinte(c as string, '#12303a', 0.3))).join('') +
+    '<path d="M-5 1H197V21Q96 27-5 21z" fill="url(#greda)"/><path d="M-5 1H197V3H-5z" fill="#d98a68" fill-opacity=".55"/>' +
+    [[22, 0, 172, 0.36], [31, 13, 200, 0.28], [160, 1, 188, 0.36], [168, 15, 166, 0.28]].map(([x, y, g, k]) => U('hi', x!, y!, g!, k!, k!, y! > 9 ? '#2f6a4c' : '#3a7d58')).join(''),
+)
 const DEFS_IND = apretar(`<clipPath id="hojasI"><path d="${HOJITAS}"/></clipPath><clipPath id="gotasI"><path d="${[0, 1, 2, 3, 4].map(i => GOTA(26 + i * 31)).join('')}"/></clipPath>`)
 
 // Plantas: origen en la tierra, altura relativa para crecer y dibujo para un contexto dado.
@@ -940,7 +953,9 @@ export function invernadero(s: Estado, ahoraMs: number): string {
 
   // El atributo guarda el valor final y la animación pone el recorrido.
   const sigue = (desdeMs: number, a: number, b: number) => {
-    const regla = muestreada(desdeMs, ahoraMs)
+    // Los tramos quietos se escriben una sola vez.
+    const muestra = muestreada(desdeMs, ahoraMs)
+    const regla = (...a: Parameters<typeof muestra>) => muestra(...a).replace(/([\d.]+%)(\{[^{}]*\})(?:[\d.]+%\2)*([\d.]+%)\2/g, '$1,$3$2')
     return (clase: string, valor: (v: number) => string) => {
       const pasos = Array.from({ length: 11 }, (_, i) => valor(mezcla(a, b, i / 10)))
       if (a !== b && new Set(pasos).size > 1) reglas.push(regla(clase, p => valor(mezcla(a, b, p))))
@@ -1161,9 +1176,9 @@ export function invernadero(s: Estado, ahoraMs: number): string {
     `<text x="16" y="${y}" class="et">${etiqueta}</text><text x="160" y="${y + 1}" class="va${funde ? ` xi${i}` : ''}">${pct(v)}</text>${funde ? `<text x="160" y="${y + 1}" class="va xo${i}" opacity="0">${pct(previo)}</text>` : ''}`
   const gotas = [0, 1, 2, 3, 4].map(i => `<rect x="${17 + i * 31}" y="85" width="18" height="24" ${enL(`gi${i}`, v => `transform:translateY(${f1(23 * (1 - Math.min(1, Math.max(0, (1 - v) * 5 - i))))}px)`)}/>`).join('')
   const indicador =
-    `<g class="ind"><rect x="4" y="6" width="176" height="116" rx="7" fill="#020807" fill-opacity=".5"/><rect width="176" height="116" rx="7" fill="#5f9a86"/><rect x="2" y="2" width="172" height="112" rx="5.500" fill="url(#chapaI)"/>` +
-    `${cifra(32, 0, etq.contexto, s.contexto, s.contextoTxt, fundeC)}<path d="M16 52.400h144v1.600H16z" fill="#3d6d58"/><g clip-path="url(#hojasI)"><path d="M16 42h146v22H16z" fill="#0a1f1c"/><path ${enC('bi', v => `transform:translateX(${f1(140 * v - 142)}px)`)} d="M16 42h146v22H16z" fill="#74c67a"/></g>` +
-    `${cifra(79, 1, etq.limite, s.limite, s.limiteTxt, fundeL)}<g clip-path="url(#gotasI)"><path d="M14 84h150v26H14z" fill="#081a19"/><g fill="#5cc9d6">${gotas}</g></g></g>`
+    `<g class="ind">${JARDINERA}<g transform="translate(8 19)">` +
+    `${cifra(32, 0, etq.contexto, s.contexto, s.contextoTxt, fundeC)}<path d="M16 52.400h144v1.600H16z" fill="#2a120e"/><g clip-path="url(#hojasI)"><path d="M16 42h146v22H16z" fill="#2f1511"/><path ${enC('bi', v => `transform:translateX(${f1(140 * v - 142)}px)`)} d="M16 42h146v22H16z" fill="#93d081"/></g>` +
+    `${cifra(79, 1, etq.limite, s.limite, s.limiteTxt, fundeL)}<g clip-path="url(#gotasI)"><path d="M14 84h150v26H14z" fill="#2f1511"/><g fill="#7ad6e2">${gotas}</g></g></g></g>`
 
   const defs =
     DEFS_FIJOS + DEFS_IND + (tarea && s.clawd ? '<clipPath id="chorro"><path d="M1348 634H1376V663H1348z"/></clipPath>' : '') +
@@ -1182,7 +1197,7 @@ ${TANQUE_ATRAS}${agua}${TANQUE_DELANTE}${gota}${macetero}${ayuda}${FLOR_ATRAS}${
 .lu{animation:lu ease-in-out infinite alternate}@keyframes lu{from{opacity:.78}to{opacity:1}}
 .mt{opacity:0;animation:mt linear infinite}@keyframes mt{0%{opacity:0;transform:translateY(20px)}25%,65%{opacity:1}100%{opacity:0;transform:translate(10px,-34px)}}
 .on{animation:on ease-in-out infinite alternate}@keyframes on{from{transform:translateX(-7px)}to{transform:translateX(7px)}}
-.et{font:600 11px 'Trebuchet MS','Segoe UI',sans-serif;letter-spacing:1.3px;fill:#b4d3c4}.va{font:700 20px 'Trebuchet MS','Segoe UI',sans-serif;fill:#f1fbf4;text-anchor:end}
+.et{font:600 11px 'Trebuchet MS','Segoe UI',sans-serif;letter-spacing:1.3px;fill:#f2d5b4}.va{font:700 20px 'Trebuchet MS','Segoe UI',sans-serif;fill:#fff3dc;text-anchor:end}
 ${[...new Set(reglas)].join('')}
 ${ESQUINA}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
