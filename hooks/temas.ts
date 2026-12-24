@@ -183,6 +183,7 @@ export const TEMAS: Record<string, Tema> = Object.fromEntries([
     },
   }),
   tema('galaxia', galaxia, {
+    refuerzo: 0.2,
     superficies: ['#0e0a1c', '#151027', '#1c1632', '#231c3d'], textos: ['#f1ecfb', '#cbc1e3', '#a094bd'], acento: '#b48cff', tinte: '#0e0a1c',
     sonido: {
       escala: ['C5', 'G5', 'D6', 'G6'],
