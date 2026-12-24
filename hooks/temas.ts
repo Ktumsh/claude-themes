@@ -379,6 +379,7 @@ export const TEMAS: Record<string, Tema> = Object.fromEntries([
     },
   }),
   tema('servidores', servidores, {
+    refuerzo: 0.2,
     superficies: ['#060d10', '#0b1519', '#101d22', '#15262c'], textos: ['#e4f3f0', '#b3cfca', '#81a19c'], acento: '#5dff9b', tinte: '#060d10',
     letra: 'mono',
     sonido: {
