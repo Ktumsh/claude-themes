@@ -244,8 +244,8 @@ export const TEMAS: Record<string, Tema> = Object.fromEntries([
     },
   }),
   tema('tormenta', tormenta, {
-    horizonte: 0.66,
-    superficies: ['#0c1017', '#121720', '#181e29', '#1e2532'], textos: ['#edf1f7', '#c6cedb', '#98a2b3'], acento: '#8fb4ff', tinte: '#0c1017',
+    horizonte: 0.7, refuerzo: 0.2,
+    superficies: ['#0b0d1e', '#111429', '#171b35', '#1e2342'], textos: ['#eeeff8', '#cccee2', '#9a9dba'], acento: '#a3b1ff', tinte: '#0b0d1e',
     sonido: {
       escala: ['A4', 'C5', 'E5', 'A5'],
       ambiente: {
