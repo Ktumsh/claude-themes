@@ -1,4 +1,5 @@
 import { AMBAR, azar, enCurso, enTarea, esquina, etiquetas, eventoVigente, luzEspera, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, unidad, unionItems, type Estado, type Compas, unCompas } from './comun.ts'
+import { CERCA, LEJOS, ORILLA, PIEDRA1, PIEDRA2 } from './acuarela-relieve.ts'
 import { CHISPAS_K, CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, CSS_TROPIEZO, DEFS_FIESTA, DEFS_SUENO, enFase, escala as escalaK, faseAlParar, figura, paseo, recorrido, retrasoTarea, sombra, sprite, zetas } from './clawd.ts'
 
 const { r } = azar(8231)
@@ -6,6 +7,8 @@ const u = (a: number, b: number) => a + r() * (b - a)
 const q = Math.round
 const f1 = (v: number) => +v.toFixed(1)
 type P = [number, number]
+// conserva la secuencia de azar de la escena
+const quema = (n: number) => { for (let i = 0; i < n; i++) r() }
 const g = (x: number, c: number, s: number) => Math.exp(-(((x - c) / s) ** 2))
 const pico = (x: number, c: number, s: number) => 0.55 * g(x, c, s) + 0.45 * Math.exp(-Math.abs(x - c) / (s * 0.55))
 const paso01 = (t: number) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t))
@@ -81,13 +84,6 @@ function mata(x: number, y: number, n: number, h: number, ancho: number) {
   return d
 }
 
-const cresta = (f: (x: number) => number, paso: number, jit: number) => {
-  const pts: P[] = []
-  for (let x = -20; x <= 1630; x += paso) pts.push([x, f(x) + u(-jit, jit)])
-  return pts
-}
-const monte = (pts: P[], fondo: number) => `${suave(pts, false)}V${fondo}H-20Z`
-
 const punto = (x: number, y: number, rr: number) => `M${f1(x - rr)} ${f1(y)}a${rr} ${rr} 0 1 0 ${f1(2 * rr)} 0a${rr} ${rr} 0 1 0-${f1(2 * rr)} 0`
 const ESTRELLAS = Array.from({ length: 5 }, (_, k) => ({ D: [4, 5.4, 6.6, 8, 9.6][k]!, d: k * 1.7, p: Array.from({ length: 19 }, () => punto(q(u(0, 1600)), q(8 + 380 * r() ** 1.4), f1(u(0.5, 1.5)))).join('') }))
 
@@ -109,77 +105,55 @@ function jiron(cx: number, cy: number, w: number, h: number) {
 const NUBES_LUZ = ([[1320, 398, 360, 12], [1488, 348, 280, 10], [1236, 312, 300, 13], [1430, 236, 400, 16], [1560, 430, 200, 7]] as const).map(([x, y, w, h]) => jiron(x, y, w, h)).join('')
 const NUBES_LEJOS = ([[170, 330, 300, 12], [70, 250, 220, 9], [350, 404, 230, 8], [760, 282, 360, 10], [940, 380, 260, 7], [600, 190, 300, 9]] as const).map(([x, y, w, h]) => jiron(x, y, w, h)).join('')
 
-const MONTE_A = monte(cresta(x => 434 - 8 * Math.sin(x / 150 + 0.6) - 5 * Math.sin(x / 57 + 2) - 2 * Math.sin(x / 19) - 124 * pico(x, 230, 170) - 50 * pico(x, 590, 120) - 34 * pico(x, 900, 140) - 70 * pico(x, 1600, 150) + 38 * g(x, GX, 190), 12, 1.2), 1010)
-const MONTE_B = monte(cresta(x => 482 - 6 * Math.sin(x / 120 + 1) - 4 * Math.sin(x / 47) - 60 * pico(x, 90, 140) - 36 * pico(x, 460, 110) - 24 * pico(x, 1000, 130) - 40 * pico(x, 1580, 110) + 26 * g(x, GX, 160), 12, 1), 560)
-
-const ORILLA = (() => {
-  const suelo = (x: number) => AGUA - 5 - 72 * g(x, 120, 240) - 22 * g(x, 600, 150) - 30 * g(x, 930, 160) - 14 * g(x, 1330, 200) - 52 * g(x, 1650, 120) - 3 * Math.sin(x / 37)
-  const arb: { x: number; h: number; w: number; pino: boolean }[] = []
-  for (let x = -20; x < 1630; ) {
-    const pueblo = x > 1180 && x < 1470 ? 0.15 : 1
-    if (r() < 0.75 * pueblo) arb.push({ x, h: u(4, 12), w: u(3, 7), pino: r() < 0.55 })
-    x += u(3, 9)
-  }
-  const pts: P[] = []
-  for (let x = -20; x <= 1630; x += 3) {
-    let y = suelo(x)
-    for (const a of arb) {
-      const t = Math.abs(x - a.x) / a.w
-      if (t < 1) y = Math.min(y, suelo(a.x) - (a.pino ? a.h * (1 - t) ** 1.1 : a.h * 0.75 * Math.sqrt(1 - t * t)))
-    }
-    pts.push([x, y])
-  }
-  return trazo([...pts, [1630, AGUA + 1], [-20, AGUA + 1]])
-})()
-
-type Casa = { x: number; b: number; w: number; h: number; t: number; gab: boolean; ch: number }
-const CASAS: Casa[] = []
-const fila = (x0: number, x1: number, b: number, w: [number, number], h: [number, number], t: [number, number], hueco: [number, number], prob = 1) => {
-  for (let x = x0; x < x1; ) {
-    const ancho = u(...w)
-    const torre = b === AGUA && x < 1350 && x + ancho > 1324
-    if (r() < prob && !torre) CASAS.push({ x, b, w: ancho, h: u(...h), t: u(...t), gab: r() < 0.55, ch: r() < 0.4 ? u(0.2, 0.75) : 0 })
-    x += ancho + u(...hueco)
-  }
+quema(1617)
+// Casas en perspectiva: fachada, muro del costado izquierdo y faldones. tipo 0 hastial al frente, 1 cumbrera paralela a la orilla, 2 cuatro aguas.
+type Casa = [x: number, w: number, h: number, t: number, tipo: number, tinte: number, p: number, chimenea?: number]
+const FILAS: { b: number; e: number; muros: [string, string, string]; costado: string; techo: string; claro: string; casas: Casa[] }[] = [
+  { b: 510, e: 0.7, muros: ['#2c2b50', '#332c50', '#282a50'], costado: '#212145', techo: '#29244a', claro: '#443a62', casas: [[1230, 15, 15, 8, 0, 1, 5], [1254, 20, 13, 9, 1, 0, 5, 0.7], [1296, 15, 18, 9, 0, 2, 5], [1368, 17, 17, 10, 0, 0, 5], [1399, 21, 14, 8, 2, 1, 4, 0.3], [1434, 14, 13, 8, 0, 2, 4]] },
+  { b: 522, e: 0.85, muros: ['#302f57', '#3a3054', '#2b2e57'], costado: '#22224a', techo: '#2a2448', claro: '#4a3d64', casas: [[1210, 17, 19, 10, 0, 0, 6], [1238, 25, 15, 10, 1, 2, 5, 0.25], [1279, 17, 24, 11, 0, 1, 6], [1307, 17, 17, 9, 1, 0, 5], [1385, 26, 19, 11, 1, 2, 6, 0.75], [1424, 18, 21, 10, 0, 1, 6]] },
+  { b: 533, e: 1, muros: ['#36355f', '#43365a', '#2f335e'], costado: '#25244c', techo: '#2c2547', claro: '#524266', casas: [[1200, 21, 16, 12, 0, 1, 7], [1226, 22, 12, 9, 1, 0, 0, 0.7], [1268, 18, 26, 12, 0, 2, 7], [1291, 27, 17, 11, 1, 1, 0, 0.3], [1346, 31, 20, 15, 1, 0, 0], [1390, 19, 27, 13, 0, 1, 7], [1414, 25, 14, 10, 2, 0, 0, 0.6], [1447, 17, 21, 11, 0, 2, 6]] },
+]
+const LOMA = 'M1184 536C1192 524 1206 512 1222 505C1250 497 1290 496 1330 497C1376 496 1420 499 1442 507C1458 514 1466 526 1474 536Z'
+const pano = (c: Casa, i: number, j: number, b: number, e: number): P => {
+  const n = Math.max(1, Math.round(c[1] / (9 * e)))
+  return [f1(c[0] + ((i + 0.5) * c[1]) / n - 1.5 * e), f1(b - c[2] + 3.6 * e + 8.4 * e * j)]
 }
-fila(1214, 1440, 511, [16, 24], [12, 16], [7, 10], [4, 16], 0.75)
-const FILA2 = CASAS.length
-fila(1200, 1452, 523, [18, 28], [15, 21], [8, 12], [2, 10])
-const FILA3 = CASAS.length
-fila(1192, 1458, AGUA, [22, 36], [18, 27], [9, 14], [1, 6])
-const casa = (k: Casa) => {
-  const [x, b, w, h, t] = [k.x, k.b, k.w, k.h, k.t]
-  const muro = `M${f1(x)} ${b}V${f1(b - h)}H${f1(x + w)}V${b}Z`
-  const techo = k.gab ? `M${f1(x - 2)} ${f1(b - h)}L${f1(x + w / 2)} ${f1(b - h - t)}L${f1(x + w + 2)} ${f1(b - h)}Z` : `M${f1(x - 2)} ${f1(b - h)}L${f1(x + w * 0.22)} ${f1(b - h - t)}H${f1(x + w * 0.78)}L${f1(x + w + 2)} ${f1(b - h)}Z`
-  const chim = k.ch ? `M${f1(x + w * k.ch)} ${f1(b - h - t * 0.4)}v${f1(-t * 0.75)}h3.4v${f1(t * 0.75)}Z` : ''
-  return { muro, techo: techo + chim }
-}
-const TORRE_MURO = 'M1326 535V466H1344V535Z'
-const TORRE_TECHO = 'M1323 466L1335 438L1347 466Z'
-const grupo = (k: Casa[], frente: string) => {
-  const p = k.map(casa)
-  return `<path d="${p.map(c => c.techo).join('')}" fill="url(#te)"/><path d="${p.map(c => c.muro).join('')}" fill="${frente}"/>`
-}
-const PUEBLO =
-  grupo(CASAS.slice(0, FILA2), '#252649') +
-  grupo(CASAS.slice(FILA2, FILA3), '#2b2c51') +
-  `<path d="${TORRE_MURO}" fill="#2c2d52"/><path d="${TORRE_TECHO}" fill="url(#te)"/><path d="M1330 486v-9a5 5 0 0 1 10 0v9Z" fill="#14152b"/>` +
-  grupo(CASAS.slice(FILA3), '#323358')
-const PUEBLO_REFLEJO = CASAS.map(c => { const k = casa(c); return k.muro + k.techo }).join('') + TORRE_MURO + TORRE_TECHO
-
+const PANOS = FILAS.flatMap(({ b, e, casas }, k) =>
+  casas.flatMap((c, m) => {
+    const n = Math.max(1, Math.round(c[1] / (9 * e)))
+    return Array.from({ length: n * Math.floor((c[2] - 3) / (8.4 * e)) }, (_, i) => ({ k, m, p: pano(c, i % n, Math.floor(i / n), b, e) }))
+  }),
+).filter(({ k, p: [x, y] }) => FILAS.every((f, q) => q <= k || f.casas.every(([cx, w, h, t]) => x < cx - 7 || x > cx + w + 1 || y < f.b - h - t)) && (k === 2 || x < 1318 || x > 1347))
 const VENTANAS = (() => {
-  const v: [number, number, number][] = []
-  CASAS.forEach((c, i) => {
-    const s = i >= FILA3 ? 1 : i >= FILA2 ? 0.85 : 0.7
-    const n = c.w > 26 ? 2 : 1
-    for (let j = 0; j < n; j++) v.push([f1(c.x + c.w * (n === 1 ? u(0.3, 0.6) : 0.2 + 0.46 * j + u(0, 0.08))), f1(c.b - c.h * u(0.45, 0.7)), s])
-  })
-  for (let i = v.length - 1; i > 0; i--) {
-    const j = Math.floor(r() * (i + 1))
-    ;[v[i], v[j]] = [v[j]!, v[i]!]
-  }
-  return v.slice(0, 21)
+  const z = azar(977)
+  const v = PANOS.map(a => ({ ...a, o: z.r() + 0.55 * PANOS.filter(b => b.k === a.k && b.m === a.m).indexOf(a) })).sort((a, b) => a.o - b.o)
+  return v.slice(0, 21).map(({ p, k }): [number, number, number] => [...p, FILAS[k]!.e])
 })()
+const cuadro = (x: number, y: number, w: number, h: number) => `M${f1(x)} ${f1(y)}h${f1(w)}v${f1(h)}h${f1(-w)}Z`
+const PUEBLO = `<path d="${LOMA}" fill="#1a1b38"/>` + FILAS.map((f, k) => {
+  const d = { muros: ['', '', ''], costado: '', techo: '', claro: '', filo: '' }
+  for (const [x, w, h, t, tipo, tinte, p, ch] of f.casas) {
+    const y = f.b - h
+    const dy = p * 0.3
+    const pt = num([x, y])
+    d.muros[tinte] += tipo === 0 ? `M${num([x, f.b])}V${y}l${num([w / 2, -t, w / 2, t])}V${f.b}Z` : cuadro(x, y, w, h)
+    if (p) d.costado += `M${num([x, f.b])}V${y}${tipo === 1 ? `l${num([-p / 2, -t, -p / 2, t - dy])}` : `l${num([-p, -dy])}`}V${f.b}Z`
+    if (tipo === 0) {
+      d.techo += `M${pt}m-1 1l${num([w / 2 + 1, -t - 1.6, -p, -dy, -w / 2 - 1.4, t + 1.6])}Z`
+      d.filo += `M${pt}m-1.2 .8l${num([w / 2 + 1.2, -t - 1, w / 2 + 1.2, t + 1])}`
+    } else {
+      const m = tipo === 2 ? w * 0.24 : 0
+      d.claro += `M${pt}m-1.5 .8h${f1(w + 3)}l${num([-1.5 - (tipo === 2 ? m : p / 2), -t - 0.8])}h${f1(-w + (tipo === 2 ? 2 * m : 0))}Z`
+      d.filo += `M${num([x + (tipo === 2 ? m : -p / 2), y - t])}h${f1(w - 2 * m)}`
+    }
+    if (ch) d.techo += cuadro(x + w * ch, y - t - 3.4, 3, 6)
+  }
+  const oscuros = PANOS.filter(a => a.k === k).map(a => cuadro(a.p[0], a.p[1], 2.6 * f.e, 3.8 * f.e)).join('')
+  return `<path d="${d.costado}" fill="${f.costado}"/>${d.muros.map((m, i) => `<path d="${m}" fill="${f.muros[i]}"/>`).join('')}<path d="${oscuros}" fill="#1b1b3a"/><path d="${d.techo}" fill="${f.techo}"/><path d="${d.claro}" fill="${f.claro}"/><path d="${d.filo}" fill="none" stroke="#a37c86" stroke-opacity="${f.e * 0.55}" stroke-width=".8"/>`
+}).join('') +
+  '<path d="M1321 533V466H1327V533Z" fill="#232349"/><path d="M1327 533V466H1344V533Z" fill="#38365f"/><path d="M1320 466L1334 437L1327 467.5Z" fill="#2a2347"/><path d="M1326.5 467.5L1334 437L1346 467.5Z" fill="#54426a"/><path d="M1320 466H1327L1345.6 467.4V469.6H1326.6L1320 468ZM1321 494H1327L1344 495V496.6H1327L1321 495.6Z" fill="#241f42"/><path d="M1331.4 488v-9a4.4 4.4 0 0 1 8.8 0v9Z" fill="#14152b"/><path d="M1334 437L1346 467.5" stroke="#b58a8c" stroke-opacity=".6" stroke-width=".9"/><path d="M1334 438v-6" stroke="#54426a"/>' +
+  '<path d="M1190 531.4H1468V535.6H1190Z" fill="#1c1b37"/><path d="M1196 531.6H1462" stroke="#8a6f86" stroke-opacity=".4" stroke-width=".9"/><path d="M1172 536C1174 528 1179 526 1183 527C1184 519 1192 518 1194 524C1199 523 1201 528 1200 532L1204 536ZM1456 536C1457 530 1461 528 1464 530C1465 520 1474 517 1478 523C1484 521 1489 526 1488 531L1492 536Z" fill="#14162e"/>'
+
 const SIEMPRE = 6
 
 const MUELLE_P: [string, string][] = [
@@ -199,56 +173,61 @@ const BOTES_INT = BOTES.map(([x, y, w]) => `M${x - w / 2 + 2} ${y - 3}Q${x} ${f1
 const BOTES_REF = BOTES.map(([x, y, w]) => lente(x, y + 4, w * 0.45, 2.6)).join('') + lente(1243.5, 622, 1.4, 9) + lente(1286.5, 622, 1.4, 9) + lente(1247, 594, 1, 6)
 
 const yS = (x: number) => 712 + 300 * paso01((x - 450) / 1000) ** 1.5 + 4 * Math.sin(x / 83 + 1) + 2 * Math.sin(x / 29)
-const CRESTA_SUELO = (() => {
-  const hojas: { x: number; h: number; w: number }[] = []
-  for (let x = -20; x < 1480; x += u(3, 10)) hojas.push({ x, h: u(2, 9) * (1 + x / 1500) * (r() < 0.15 ? 1.6 : 1), w: u(2, 4) })
+quema(900)
+const k2 = azar(5519)
+const w2 = (a: number, b: number) => a + k2.r() * (b - a)
+const SUELO = (() => {
   const pts: P[] = []
-  for (let x = -20; x <= 1480; x += 3) {
-    let y = yS(x)
-    for (const h of hojas) {
-      const t = Math.abs(x - h.x) / h.w
-      if (t < 1) y = Math.min(y, yS(h.x) - h.h * (1 - t))
-    }
-    pts.push([x, y])
-  }
-  return pts
+  for (let x = -20; x <= 1500; x += 38) pts.push([x, yS(x) + w2(-1.6, 1.6)])
+  return `${suave(pts, false)}V1010H-20Z`
 })()
-const SUELO = trazo([...CRESTA_SUELO, [1480, 1010], [-20, 1010]])
+// Tres franjas anchas de pasto, con manchones altos y claros, del color del suelo para que se fundan con su silueta.
+const FRANJA = Array.from({ length: 3 }, (_, m) => {
+  const [a, b] = [w2(0, 6), w2(0, 6)]
+  let d = ''
+  for (let x = -46; x < 46; x += w2(2.2, 5.6)) {
+    const manchon = 0.5 + 0.5 * Math.sin(x / (9 + 2 * m) + a) * Math.sin(x / 23 + b)
+    const h = (3 + 13 * manchon ** 1.5) * w2(0.6, 1.25) * Math.min(1, (47 - Math.abs(x)) / 9)
+    const ox = h * w2(-0.35, 0.6)
+    d += `M${num([x - 1.3, 9])}q${num([ox * 0.1 + 0.4, -h * 0.7 - 6, ox + 1.3, -h - 9])}q${num([-ox * 0.7 + 1, h * 0.45 + 3, 1.3, h + 9])}Z`
+  }
+  return d
+})
+const PASTO = ([[-20, 470, 0.9, '#19232f'], [470, 760, 0.95, '#18212d'], [760, 960, 1.15, '#141d29'], [960, 1200, 1.35, '#111823'], [1200, 1480, 1.6, '#0d131c']] as const).map(([x0, x1, e, color]) => {
+  const m = (yS(x1) - yS(x0)) / (x1 - x0)
+  let d = ''
+  for (let x = x0 + 30 * e; x < x1 + 20 * e; x += w2(44, 66) * e) d += `<use href="#h${Math.floor(k2.r() * 3)}" x="${q(x / e)}" y="${f1((yS(x) - m * x) / e + 1.5)}"/>`
+  return `<g fill="${color}" transform="skewY(${f1((Math.atan(m) * 180) / Math.PI)})scale(${e})">${d}</g>`
+}).join('')
 
-const BRILLOS_CALIDOS = ['#ffd3a6', '#f3ad8e', '#e59aa6'].map((c, gi) => ({
+quema(366)
+// Destellos cortos que se juntan en ondas: densos bajo el resplandor y sueltos hacia los lados y el frente.
+const destellos = (n: number, cx: number, ancho: (t: number) => number, y0: number, alto: number, curva: number) => {
+  const largo = (t: number) => (2.5 + 13 * t) * w2(0.5, 1.4)
+  return Array.from({ length: n }, () => {
+    const t = k2.r() ** curva
+    const x = cx + (k2.r() + k2.r() + k2.r() - 1.5) * ancho(t)
+    const y = y0 + alto * t
+    return Array.from({ length: k2.r() < 0.45 ? 2 : 1 }, (_, i) => lente(x + i * w2(-14, 14) * (0.4 + t), y + i * w2(2, 4.5) * (0.4 + t), largo(t), 0.45 + 1.1 * t)).join('')
+  }).join('')
+}
+const BRILLOS_CALIDOS = ['#ffd3a6', '#f3ad8e', '#e59aa6'].map((c, gi) => ({ c, D: [4.2, 5.6, 7][gi]!, d: destellos(26, GX, t => 60 + 190 * t, AGUA + 72, 340, 1.5) }))
+const BRILLOS_FRIOS = ['#a6b0dc', '#c4b6dc'].map((c, gi) => ({ c, D: [6.4, 8.2][gi]!, d: destellos(15, [760, 980][gi]!, () => 760, AGUA + 8, 300, 1.5) }))
+const RIZOS = ['#7f79b4', '#141736'].map((c, gi) => ({
   c,
-  D: [4.2, 5.6, 7][gi]!,
-  d: Array.from({ length: 18 }, () => {
-    const y = AGUA + 70 + 400 * r() ** 1.4
-    const cerca = (y - AGUA) / 470
-    const x = GX + (r() + r() + r() - 1.5) * (70 + 260 * cerca)
-    return lente(x, y, (14 + 30 * r()) * (0.5 + 1.2 * cerca), 0.6 + 1.8 * cerca)
+  d: Array.from({ length: 26 }, () => {
+    const t = k2.r() ** 1.5
+    const [x, y, a] = [w2(380, 1640), AGUA + 44 + 400 * t, w2(26, 90) * (0.6 + t)]
+    const k = w2(0.3, 0.7) * 2
+    return `M${num([x - a, y])}q${num([a * k, -(1 + 2.6 * t), 2 * a, 0])}q${num([-a * k, 1 + 2.6 * t, -2 * a, 0])}Z`
   }).join(''),
-}))
-const BRILLOS_FRIOS = ['#a6b0dc', '#c4b6dc'].map((c, gi) => ({
-  c,
-  D: [6.4, 8.2][gi]!,
-  d: Array.from({ length: 16 }, () => {
-    const y = AGUA + 6 + 330 * r() ** 1.5
-    const cerca = (y - AGUA) / 330
-    return lente(u(0, 1150), y, (5 + 22 * r()) * (0.5 + cerca), 0.5 + 1.4 * cerca)
-  }).join(''),
+  o: [0.16, 0.34][gi]!,
 }))
 const BRUMA = ([[250, 548, 440, 16], [820, 556, 400, 12], [1420, 546, 380, 18]] as const).map(([x, y, a, b]) => `<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="url(#br)"/>`).join('')
 
-const PIEDRAS = (() => {
-  let d = ''
-  let brillo = ''
-  for (let x = 600; x < 1440; x += u(18, 150)) {
-    if (r() < 0.25) continue
-    const k = ((x - 560) / 880) ** 1.3
-    const rr = 4 + 24 * k * u(0.45, 1.3)
-    const y = yS(x) + 2
-    d += mancha(x, y - rr * 0.3, rr * 1.25, rr * 0.7, 9, 0.16)
-    brillo += lente(x + rr * 0.15, y + 2 + rr * 0.12, rr * 1.15, 0.8 + rr * 0.06)
-  }
-  return { d, brillo }
-})()
+quema(153)
+const PIEDRAS = ([[606, 0.5, 0], [752, 0.8, 1], [858, 0.6, 0], [972, 1.1, 0], [1004, 0.5, 1], [1120, 0.75, 0], [1196, 1.35, 1], [1236, 0.7, 0]] as const).map(([x, e, m]) => `<use href="#p${m}" transform="translate(${x} ${q(yS(x + 12 * e) + 1)})scale(${e})"/>`).join('')
+const DEFS_PIEDRAS = [PIEDRA1, PIEDRA2].map((p, i) => `<g id="p${i}" transform="scale(.5)"><path d="${p.masa}" fill="#141722"/><path d="${p.medio}" fill="#212437"/><path d="${p.claro}" fill="#353751"/></g>`).join('')
 
 const FLORES = (() => {
   const tallos: string[] = []
@@ -268,10 +247,21 @@ const FLORES = (() => {
   }
   return { tallos: tallos.join(''), cabezas }
 })()
-const MATAS = Array.from({ length: 9 }, () => { const x = u(0, 1100); const y = yS(x) + 20 + (1000 - yS(x) - 20) * r() ** 0.9; const e = 0.4 + (y - 700) / 300; return mata(x, y, 7, 22 * e, 18 * e) }).join('')
-const GRAMA = mata(60, 1008, 12, 46, 70) + mata(220, 1010, 10, 40, 60) + mata(560, 1008, 12, 38, 70) + mata(720, 1012, 8, 28, 50) + mata(420, 1012, 7, 30, 40)
+quema(466)
+// Hojas sueltas que recogen algo de luz sobre el prado.
+const MATAS = Array.from({ length: 10 }, () => {
+  const x0 = w2(10, 1120)
+  const y0 = yS(x0) + 14 + (980 - yS(x0)) * k2.r() ** 1.6
+  const e = 0.55 + (y0 - 700) / 260
+  return Array.from({ length: 4 }, () => {
+    const [x, h] = [x0 + w2(-13, 13) * e, w2(6, 15) * e]
+    const ox = h * w2(-0.5, 0.6)
+    return `M${num([x, y0 + w2(-2, 2)])}q${num([ox * 0.1 - 0.7 * e, -h * 0.6, ox, -h])}q${num([-ox * 0.7 + 0.8 * e, h * 0.5, -ox, h])}Z`
+  }).join('')
+}).join('')
 const BRIZNAS = mata(318, 934, 9, 16, 12)
 
+const entera = (d: string) => d.replace(/-?\d*\.\d+/g, v => String(q(+v))).replace(/ -/g, '-')
 const JUNCOS = (() => {
   let atras = ''
   let frente = ''
@@ -295,7 +285,7 @@ const JUNCOS = (() => {
     tallos += `M${f1(x)} 1040L${f1(x + dx - 0.8)} ${f1(top - 12)}h1.6L${f1(x + 1.6)} 1040Z`
     cabezas += `M${f1(x + dx - 3)} ${f1(top)}a3 3 0 0 1 6 0v20a3 3 0 0 1-6 0Z`
   }
-  return { atras, frente, tallos, cabezas }
+  return { atras: entera(atras), frente: entera(frente), tallos, cabezas }
 })()
 
 const X0 = 232
@@ -729,7 +719,6 @@ export function acuarela(s: Estado, ahoraMs: number): string {
 <radialGradient id="br"><stop offset="0" stop-color="#a896b6" stop-opacity=".3"/><stop offset="1" stop-color="#a896b6" stop-opacity="0"/></radialGradient>
 <linearGradient id="gc" x1="0" y1="440" x2="0" y2="535" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#1b1e3c"/><stop offset="1" stop-color="#14172f"/></linearGradient>
 <linearGradient id="te" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4c3c60"/><stop offset="1" stop-color="#1a1b34"/></linearGradient>
-<linearGradient id="pd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#38384f"/><stop offset=".55" stop-color="#1d1e2a"/><stop offset="1" stop-color="#14151d"/></linearGradient>
 <radialGradient id="lg"><stop offset="0" stop-color="#ffbf72" stop-opacity=".28"/><stop offset="1" stop-color="#ffbf72" stop-opacity="0"/></radialGradient>
 <radialGradient id="pgw"><stop offset="0" stop-color="#ffd8b0" stop-opacity=".8"/><stop offset=".5" stop-color="#f3a890" stop-opacity=".35"/><stop offset="1" stop-color="#f3a890" stop-opacity="0"/></radialGradient>
 <radialGradient id="pvl"><stop offset="0" stop-color="#2f4590" stop-opacity=".22"/><stop offset="1" stop-color="#2f4590" stop-opacity="0"/></radialGradient><radialGradient id="pbl"><stop offset="0" stop-color="#fff" stop-opacity=".14"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
@@ -757,12 +746,15 @@ export function acuarela(s: Estado, ahoraMs: number): string {
 <linearGradient id="ma" x1="0" y1="0" x2="0" y2="94" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#6e4c30"/><stop offset="1" stop-color="#553923"/></linearGradient>
 <linearGradient id="mf" x1="0" y1="124" x2="0" y2="170" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#5c3f27"/><stop offset="1" stop-color="#3c2817"/></linearGradient>
 <clipPath id="kp"><path d="${AREA_P}"/></clipPath>
-<path id="su" d="${SUELO}"/><path id="or" d="${ORILLA}"/><path id="mA" d="${MONTE_A}"/><mask id="kl"><rect y="${AGUA}" width="1600" height="480" fill="#fff"/><use href="#su" fill="#000"/></mask>
+<path id="su" d="${SUELO}"/>${FRANJA.map((d, i) => `<path id="h${i}" d="${d}"/>`).join('')}${DEFS_PIEDRAS}<path id="or" d="${ORILLA.bosque}"/><path id="mA" d="${LEJOS.masa}"/><path id="mB" d="${CERCA.masa}"/><clipPath id="kcb"><use href="#mB"/></clipPath><mask id="kl"><rect y="${AGUA}" width="1600" height="480" fill="#fff"/><use href="#su" fill="#000"/></mask>
 <clipPath id="kv"><use href="#mA"/></clipPath>
 <clipPath id="kf"><path d="M209 559C208 566 208 590 208 600Q208 609 226 609Q244 609 244 600C244 590 244 566 243 559Z"/></clipPath>
 ${compacta ? `<linearGradient id="qr" x1="337" y1="528" x2="306" y2="482" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#d0cad6"/><stop offset=".3" stop-color="#b3afc2"/><stop offset="1" stop-color="#7f7c96"/></linearGradient><linearGradient id="qp" x1="206" y1="306" x2="386" y2="578" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#aeadbf"/><stop offset="1" stop-color="#9697ac"/></linearGradient><linearGradient id="qs" x1="386" y1="578" x2="340" y2="523" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#0c0b18" stop-opacity="0"/><stop offset=".6" stop-color="#0c0b18" stop-opacity=".1"/><stop offset="1" stop-color="#0c0b18" stop-opacity=".34"/></linearGradient>` : ''}${ev === 'envio' ? `<linearGradient id="vv" x1="0" y1="-50" x2="0" y2="-8" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#4a4870"/><stop offset=".55" stop-color="#7c7194"/><stop offset="1" stop-color="#c79e86"/></linearGradient><linearGradient id="vw" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c8bce0" stop-opacity="0"/><stop offset="1" stop-color="#c8bce0" stop-opacity=".5"/></linearGradient>` : ''}
 <filter id="fpa" x="-.05" y="-.05" width="1.1" height="1.1"><feGaussianBlur stdDeviation=".7"/></filter>
 <filter id="fre" x="-.05" y="-.2" width="1.1" height="1.4"><feGaussianBlur stdDeviation=".6 1.8"/></filter>
+<filter id="fri" x="-.05" y="-.05" width="1.1" height="1.1"><feGaussianBlur stdDeviation="1.6 .7"/></filter>
+<filter id="fca" x="-.3" y="-.1" width="1.6" height="1.2"><feGaussianBlur stdDeviation="26 12"/></filter>
+<linearGradient id="ca" x1="0" y1="600" x2="0" y2="960" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#e59a8e" stop-opacity=".2"/><stop offset=".4" stop-color="#c98299" stop-opacity=".11"/><stop offset="1" stop-color="#a5709c" stop-opacity="0"/></linearGradient>
 <filter id="fnu" x="-.05" y="-.5" width="1.1" height="2"><feGaussianBlur stdDeviation="1"/></filter>
 <filter id="fb4" x="-.1" y="-.1" width="1.2" height="1.2"><feGaussianBlur stdDeviation="4"/></filter>
 <filter id="gra" x="0" y="0" width="1" height="1"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="4"/><feColorMatrix values="0 0 0 0 .16  0 0 0 0 .16  0 0 0 0 .24  1.7 0 0 0 -.78"/></filter>
@@ -798,18 +790,20 @@ ${ESQUINA}
 <g class="nd" style="${fase(150, 1, 0, 2)}"><g filter="url(#fnu)"><path d="${NUBES_LEJOS}" fill="url(#nb2)"/><path d="${NUBES_LUZ}" fill="url(#nb)"/></g></g>
 <rect class="xv" width="1600" height="560" fill="url(#nv)" opacity="${n.toFixed(4)}"/>
 <g class="xe" opacity="${estrellasOp(n)}">${estrellas}</g><circle cx="1510" cy="300" r="2.2" fill="#fff6e4" opacity=".9"/>
-<use href="#mA" fill="url(#ga)"/><rect y="380" width="1600" height="150" fill="url(#bz)"/>
-<path d="${MONTE_B}" fill="url(#gb)"/><rect y="450" width="1600" height="90" fill="url(#bz2)"/>
+<use href="#mA" fill="url(#ga)"/><g clip-path="url(#kv)"><g filter="url(#fnu)"><path d="${LEJOS.sombra}" fill="#262a55" opacity=".5"/><path d="${LEJOS.luz}" fill="#6a5a86" opacity=".26"/></g></g><rect y="380" width="1600" height="150" fill="url(#bz)"/>
+<use href="#mB" fill="url(#gb)"/><g clip-path="url(#kcb)"><g filter="url(#fnu)"><path d="${CERCA.sombra}" fill="#191c3b" opacity=".55"/><path d="${CERCA.luz}" fill="#544a72" opacity=".28"/></g></g><rect y="450" width="1600" height="90" fill="url(#bz2)"/>
 <g class="xb" opacity="${brillo(n)}"><ellipse cx="${GX}" cy="505" rx="560" ry="60" fill="url(#gw)" opacity=".55"/></g>
 <rect y="${AGUA - 1}" width="1600" height="${1001 - AGUA}" fill="url(#la)"/>${resplandor(AGUA + 40, 380, 150, 0.85, AGUA)}
-<g filter="url(#fre)"><g transform="matrix(1 0 0 -1 0 ${2 * AGUA})"><use href="#or" fill="#10132a" fill-opacity=".72"/><path d="${PUEBLO_REFLEJO}" fill="#181a36" fill-opacity=".72"/></g></g>
+<g filter="url(#fre)"><g transform="matrix(1 0 0 -1 0 ${2 * AGUA})"><use href="#or" fill="#10132a" fill-opacity=".72"/><use href="#pb" opacity=".74"/></g></g>
+<g class="xb" opacity="${brillo(n)}"><path d="M1330 600C1310 720 1262 830 1205 960H1515C1458 830 1410 720 1390 600Z" fill="url(#ca)" filter="url(#fca)"/></g>
+${RIZOS.map(b => `<path d="${b.d}" fill="${b.c}" opacity="${b.o}" filter="url(#fri)"/>`).join('')}
 ${calma(0, `<g class="xb" opacity="${brillo(n)}">${BRILLOS_CALIDOS.map(b => `<path class="sh" style="${fase(b.D, K_BRILLO, b.D * 0.37, 2)}" d="${b.d}" fill="${b.c}" fill-opacity=".8"/>`).join('')}</g>${BRILLOS_FRIOS.map(b => `<path class="sh" style="${fase(b.D, K_BRILLO, b.D * 0.21, 2)}" d="${b.d}" fill="${b.c}" fill-opacity=".32"/>`).join('')}`)}
 <path d="${BOTES_REF}" fill="#0f1024" fill-opacity=".55"/>
 <g class="nr" style="${fase(110, 1, 30, 2)}">${BRUMA}</g>
-<use href="#or" fill="url(#gc)"/>${PUEBLO}
-<use href="#su" fill="#26303f"/><use href="#su" transform="translate(0 7)" fill="url(#sl)" filter="url(#fb4)"/>
-<path d="${PIEDRAS.brillo}" fill="#b8a6c4" fill-opacity=".28"/><path d="${PIEDRAS.d}" fill="url(#pd)"/>
-<path d="${FLORES.tallos}" fill="none" stroke="#18212b" stroke-width=".9"/><path d="${FLORES.cabezas[0]}" fill="#cfc8e2" fill-opacity=".8"/><path d="${FLORES.cabezas[1]}" fill="#e2a2b6" fill-opacity=".75"/><path d="${FLORES.cabezas[2]}" fill="#e0cc84" fill-opacity=".7"/><path d="${MATAS}" fill="#111821"/><path d="${GRAMA}" fill="#0c1118"/>
+<use href="#or" fill="url(#gc)"/><g id="pb">${PUEBLO}</g>
+${PASTO}${PIEDRAS}<use href="#su" fill="url(#sl)"/>
+
+<path d="${FLORES.tallos}" fill="none" stroke="#18212b" stroke-width=".9"/><path d="${FLORES.cabezas[0]}" fill="#cfc8e2" fill-opacity=".8"/><path d="${FLORES.cabezas[1]}" fill="#e2a2b6" fill-opacity=".75"/><path d="${FLORES.cabezas[2]}" fill="#e0cc84" fill-opacity=".7"/><path d="${MATAS}" fill="#212d3b" opacity=".8"/>
 <rect class="xv" width="1600" height="1000" fill="#04060f" fill-opacity=".5" clip-path="url(#kv)" opacity="${n.toFixed(4)}"/>
 ${ventanas}${estela(1285, 646, 30, 0.9, 1284)}${MUELLE}<path d="${BOTES_D}" fill="#16142a"/><path d="${BOTES_INT}" fill="#3e3350"/><path class="xv" d="${MUELLE_SIL}${BOTES_D}" fill="#04060f" fill-opacity=".5" opacity="${n.toFixed(4)}"/><use href="#vg" transform="translate(1283.4 558) scale(.8)"/>${puerto}${cielo}${reflejoFuegos}${velero}
 <g${cFy}><g class="jn" style="${fase(9, 1, 0, 2)}"><path d="${JUNCOS.atras}" fill="#191b33"/><path d="${JUNCOS.tallos}" fill="#100f1c"/><path d="${JUNCOS.cabezas}" fill="#2a1d22"/><path d="${JUNCOS.frente}" fill="#0a0b16"/></g></g>

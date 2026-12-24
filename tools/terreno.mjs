@@ -160,4 +160,39 @@ function roca({ w, h, sem, planos = 11, techo = 0.24, bloques = [[0, 1, 1]], luz
   return { w, h, masa: traza(l, l.masa, 0.5, 4, 0.5), medio: traza(l, tono, cu(0.36), area, tol), claro: traza(l, tono, cu(0.7), area, tol), nieve: traza(l, l.nieve, 0.5, 4, 0.5) }
 }
 
-export { desenfoque, extiende, fbm, lienzo, muestra, mulberry, proyecta, relieve, roca, ruido, suave, traza }
+// ---------- Far ranges ----------
+
+// Tone outlines of an eroded range: `foco` is the light [x, reach in px], `corte` the y under which nothing shows, and each
+// layer is [field, share of the visible ground, side, smallest area, tolerance]. `fino` coarsens the detail by zone.
+function macizo(t, { vista, foco, corte, capas, fino = () => ({ tol: 1, area: 1 }), rug = 4, sem = 88, borde = () => 0.9, fondo = 660 }) {
+  const { W, N, h, flujo, cel, X0 } = t, nr = ruido(sem), nr2 = ruido(sem + 1), nT = ruido(sem + 2)
+  for (let j = 0; j < N; j++) for (let i = 0; i < W; i++) { const x = X0 + i * cel, z = j * cel; h[j * W + i] += rug * (fbm(nr, x / 17, z / 24, 3, 0.55) + 0.8 * (0.5 - Math.abs(fbm(nr2, x / 34, z / 60, 2)) * 2)) }
+  const p = proyecta(t, vista), H = p.H, { Y0, paso } = vista
+  const cerca = desenfoque(h, W, N, 1), masa = desenfoque(h, W, N, 5), ancho = desenfoque(h, W, N, 9)
+  const luz = new Float32Array(W * N), pend = new Float32Array(W * N), conc = new Float32Array(W * N), cauce = new Float32Array(W * N)
+  for (let j = 0; j < N; j++) for (let i = 0; i < W; i++) {
+    const c = j * W + i, x = X0 + i * cel, L = [Math.max(-0.75, Math.min(0.85, (foco[0] - x) / foco[1])), 0.46, 0.42], m = Math.hypot(...L)
+    const lum = f => { const gx = (f[j * W + Math.min(W - 1, i + 1)] - f[j * W + Math.max(0, i - 1)]) / (2 * cel), gz = (f[Math.min(N - 1, j + 1) * W + i] - f[Math.max(0, j - 1) * W + i]) / (2 * cel); return [(-gx * L[0] + L[1] - gz * L[2]) / m / Math.hypot(gx, gz, 1), Math.hypot(gx, gz)] }
+    const [a, pa] = lum(cerca), [b] = lum(masa)
+    luz[c] = 0.5 * a + 0.5 * b; pend[c] = pa; conc[c] = ancho[c] - cerca[c]; cauce[c] = Math.log2(1 + flujo[c] / 20)
+  }
+  const f = { tono: new Float32Array(W * H).fill(NaN), roca: new Float32Array(W * H).fill(NaN) }, vis = { tono: [], roca: [] }
+  const lim = (v, a, b) => Math.max(a, Math.min(b, v))
+  for (let q = 0; q < H; q++) for (let i = 0; i < W; i++) {
+    const z = p.zi[q * W + i]; if (z < 0) continue
+    const m = g => muestra(g, W, N, i, z), x = X0 + i * cel, y = Y0 + q * paso, c = q * W + i
+    f.tono[c] = m(luz) - 0.01 * lim(m(conc), -12, 12)
+    // Bare rock: ribs and steep faces, and more of it the lower it is.
+    f.roca[c] = -m(h) / 150 - 0.034 * lim(m(conc), -12, 10) + 0.3 * lim(m(pend) - 0.75, -0.2, 1.2) - 0.07 * lim(m(cauce), 0, 5) + 0.12 * fbm(nT, x / 60, y / 40, 3)
+    if (y < corte - 20) { vis.tono.push(f.tono[c]); vis.roca.push(f.roca[c]) }
+  }
+  for (const v of Object.values(vis)) v.sort((a, b) => a - b)
+  // The last visible row is extended straight down, which costs almost no points.
+  for (const k in f) { const o = extiende(f[k], W, H), q1 = Math.round((corte - Y0) / paso); for (let q = q1 + 1; q < H; q++) for (let i = 0; i < W; i++) o[q * W + i] = o[q1 * W + i]; f[k] = tres(tres(o, W, H), W, H) }
+  const lejos = (y, a, b) => 1 + Math.max(0, (y - corte + a) / b)
+  const traza = ([k, parte, lado, area, tol]) => aTrazo(contornos(f[k], W, H, vis[k][Math.floor(vis[k].length * parte)], lado), { X0, Y0, paso, esc: 1, tol: ([x, y]) => tol * (fino(x).tol + lejos(y, 56, 60) - 1), areaMin: ([x, y]) => area * fino(x).area * lejos(y, 76, 40) })
+  const per = [...p.perfil].map((y, i) => [X0 + i * paso, Math.max(Y0, y)]), fin = per.at(-1)[0]
+  return { masa: aTrazo([[...per, [fin, fondo], [X0, fondo]]], { X0: 0, Y0: 0, paso: 1, esc: 1, tol: ([x]) => borde(x), areaMin: () => 0 }), ...Object.fromEntries(Object.entries(capas).map(([k, c]) => [k, traza(c)])) }
+}
+
+export { desenfoque, extiende, fbm, lienzo, macizo, muestra, mulberry, proyecta, relieve, roca, ruido, suave, traza }
