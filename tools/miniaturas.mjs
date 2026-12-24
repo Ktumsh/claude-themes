@@ -10,7 +10,7 @@ const ALTO = Math.round((1600 * H) / W)
 const TW = 224
 const TH = 140
 // Top of the crop in the 1600x1013 render; default centers it.
-const ENCUADRE = { atacama: 262, bosque: 190, faro: 200 }
+const ENCUADRE = { atacama: 262, bosque: 190, faro: 200, volcan: 160 }
 
 const ruta = join(ROOT, 'hooks', 'miniaturas.ts')
 const anterior = await import(`../hooks/miniaturas.ts?${Date.now()}`).catch(() => ({}))
