@@ -457,6 +457,7 @@ const GATO_PATAS = ['M8-10L14 0H11.500L5-9zM11-11L8 0H5.800L7-10zM-13-10L-18 0H-
 
 // Grúa de madera sobre el muro, con su carga y las banderas de señales.
 const [GX, GY, HX, HY] = [258, 146, 366, 176]
+const [PX, PY] = [112, 142]
 const GRUA = (() => {
   // Cada viga lleva su cara en sombra, la que mira al poniente y un filo.
   const palo2 = (a: P, b: P, w: number, w2 = w): Item[] => {
@@ -472,7 +473,9 @@ const GRUA = (() => {
   ]
   const fibras = 'M254 184v42M261 206v30M256 276v52M250 300v30M262 350v20M286 318l12-24M318 262l14-27M306 268l8-16'
   return (
-    raya(`M${GX + 8} 158L${HX} ${HY - 8}M${GX + 8} 168L${HX} ${HY - 3}`, '#4f7f84', 1.5) + pinta(it) + raya(fibras, '#04121a', 1, 0.7) +
+    raya(`M${GX + 8} 158L${HX} ${HY - 8}M${GX + 8} 168L${HX} ${HY - 3}`, '#4f7f84', 1.5) +
+    raya(`M${GX} 173L${GX - 45} 166`, '#1e444d', 4) + raya(`M${GX} 171.500L${GX - 45} 164.500`, '#6b9a99', 1.1, 0.8) +
+    pinta(it) + raya(fibras, '#04121a', 1, 0.7) +
     traza(`M${GX - 12} ${GY - 5}h24l-3 6h-18z` + zuncho(GX, 157, 11.5) + zuncho(GX, 257, 11.5) + zuncho(GX, 336, 11.5) + `M${HX - 13} ${HY + 2}L${HX + 2} ${HY + 12}L${HX - 2} ${HY + 19}L${HX - 18} ${HY + 9}zM300 283l14 8-3 6-14-8z`, '#06141b') +
     raya(`M${GX - 7} 161h0M${GX + 7} 161h0M${GX - 7} 261h0M${GX + 7} 261h0M${GX - 7} 340h0M${GX + 7} 340h0`, '#7fa9a6', 2.2, 0.8, ' stroke-linecap="round"') +
     raya(`M${HX - 7} ${HY + 6}L${GX + 17} 340`, '#5f8f90', 1.3, 0.9) +
@@ -491,9 +494,31 @@ const [CABLE, GANCHO, ESTROBOS, TABLONES] = (() => {
   ].map(h => apretar(h)) as [string, string, string, string]
 })()
 // Tres banderas asoman sobre el muro; las otras tres esperan detrás y aparecen al izar.
-const SUBE = 128
-const DRIZA = raya(`M${GX - 14} 152V430`, '#5f7f7f', 1.1, 0.8)
-const BANDERAS = apretar(`<g transform="translate(${GX - 15} 286)"><path d="M0 0C-8-3-15 4-28 0V19C-15 23-8 16 0 19z" fill="#b8402f"/><path d="M0 6.500C-8 3.500-15 10.500-28 6.500V12.500C-15 16.500-8 9.500 0 12.500z" fill="#e2d2a6"/><path d="M0 24C-8 21-15 28-28 24V43C-15 47-8 40 0 43z" fill="#d9a84e"/><path d="M-9 22.600C-15 24-20 26-28 24V33.500C-20 35.500-15 33-9 32z" fill="#1d5a6b"/><path d="M0 48C-8 45-15 52-28 48V67C-15 71-8 64 0 67z" fill="#1d5a6b"/><path d="M-8 52.500C-12 53-15 55-21 54.500V62C-15 62.500-12 60.500-8 60z" fill="#e2d2a6"/><path d="M0 72C-8 69-15 76-28 72V91C-15 95-8 88 0 91z" fill="#e2d2a6"/><path d="M-10 70.600C-15 71.500-15 74-19 74V93C-15 93-13 91-10 90.500z" fill="#b8402f"/><path d="M0 96C-8 93-15 100-28 96V115C-15 119-8 112 0 115z" fill="#d9a84e"/><path d="M0 96C-8 93-10 95-14 96.800V116C-10 114.500-6 113 0 115z" fill="#b8402f"/><path d="M0 120C-8 117-15 124-28 120V139C-15 143-8 136 0 139z" fill="#1d5a6b"/><path d="M0 126.500C-8 123.500-15 130.500-28 126.500V132.500C-15 136.500-8 129.500 0 132.500z" fill="#e2d2a6"/></g>`)
+const SUBE = 84
+const DRIZA = raya(`M${GX - 43} 166V430`, '#5f7f7f', 1.1, 0.8)
+const BANDERAS = apretar(`<g transform="translate(${GX - 43} 286)scale(-1 1)"><path d="M0 0C-8-3-15 4-28 0V19C-15 23-8 16 0 19z" fill="#b8402f"/><path d="M0 6.500C-8 3.500-15 10.500-28 6.500V12.500C-15 16.500-8 9.500 0 12.500z" fill="#e2d2a6"/><path d="M0 24C-8 21-15 28-28 24V43C-15 47-8 40 0 43z" fill="#d9a84e"/><path d="M-9 22.600C-15 24-20 26-28 24V33.500C-20 35.500-15 33-9 32z" fill="#1d5a6b"/><path d="M0 48C-8 45-15 52-28 48V67C-15 71-8 64 0 67z" fill="#1d5a6b"/><path d="M-8 52.500C-12 53-15 55-21 54.500V62C-15 62.500-12 60.500-8 60z" fill="#e2d2a6"/><path d="M0 72C-8 69-15 76-28 72V91C-15 95-8 88 0 91z" fill="#e2d2a6"/><path d="M-10 70.600C-15 71.500-15 74-19 74V93C-15 93-13 91-10 90.500z" fill="#b8402f"/><path d="M0 96C-8 93-15 100-28 96V115C-15 119-8 112 0 115z" fill="#d9a84e"/><path d="M0 96C-8 93-10 95-14 96.800V116C-10 114.500-6 113 0 115z" fill="#b8402f"/><path d="M0 120C-8 117-15 124-28 120V139C-15 143-8 136 0 139z" fill="#1d5a6b"/><path d="M0 126.500C-8 123.500-15 130.500-28 126.500V132.500C-15 136.500-8 129.500 0 132.500z" fill="#e2d2a6"/></g>`)
+
+// El viento va a la derecha para que Chile muestre el anverso, con el cantón a la izquierda.
+const CHILE = (() => {
+  const [L, A] = [45, 30]
+  const onda = (x: number) => 2.7 * Math.sin((x / L) * 6.1) * (0.3 + 0.7 * (x / L)) + 1.6 * (x / L)
+  const p = (x: number, y: number): P => [x, y + onda(x)]
+  const tela = (x0: number, x1: number, y0: number, y1: number) => {
+    const xs = Array.from({ length: 11 }, (_, i) => mezcla(x0, x1, i / 10))
+    return poli([...xs.map(x => p(x, y0)), ...xs.reverse().map(x => p(x, y1))])
+  }
+  const estrella = poli(Array.from({ length: 10 }, (_, i): P => {
+    const r = i % 2 ? 1.6 : 4.2
+    return p(7.5 + r * Math.sin((i * Math.PI) / 5), 7.5 - r * Math.cos((i * Math.PI) / 5))
+  }))
+  return apretar(
+    `<g transform="translate(${PX + 2} ${PY + 6})scale(1.25)">` +
+    traza(tela(15, L, 0, A / 2), '#e2d2a6') + traza(tela(0, L, A / 2, A), '#b8402f') + traza(tela(0, 15, 0, A / 2), '#23568c') + traza(estrella, '#f0e3bd') +
+    `<linearGradient id="pliegue">${[[0, 0.3], [0.2, 0], [0.42, 0.04], [0.62, 0.3], [0.8, 0], [1, 0.12]].map(([d, o]) => `<stop offset="${d}" stop-color="#04121a" stop-opacity="${o}"/>`).join('')}</linearGradient>` +
+    traza(tela(0, L, 0, A), 'url(#pliegue)') + '</g>',
+  )
+})()
+const ASTA = raya(`M${PX} ${PY}V430`, '#1e444d', 4.5) + raya(`M${PX + 1.4} ${PY}V430`, '#6b9a99', 1.2, 0.8) + `<circle cx="${PX}" cy="${PY - 2}" r="3.600" fill="#8fb9b4"/>`
 
 const ESTRELLAS = [[34, 1.5, 0.5], [13, 2.3, 0.75], [4, 3.2, 0.95]].map(([k, w, o]) => raya(Array.from({ length: k! }, () => `M${Math.round(ent(0, 1600))} ${Math.round(Math.abs(ent(0, 20) * ent(0, 20)))}h0`).join(''), '#d5ebe6', w!, o, ' stroke-linecap="round"')).join('')
 // Al fondo cierran la bahía un cabo con su faro y las luces de un pueblo.
@@ -1060,8 +1085,8 @@ export function astillero(s: Estado, ahoraMs: number): string {
   // Push o PR: suben las banderas de señales por la driza.
   const iza = ev === 'envio'
   if (iza) reglas.push(guion('iz', [[0.12, `transform:none;${VAIVEN}`], [1.05, `transform:translateY(-${SUBE}px);${VAIVEN}`], [2.05, `transform:translateY(-${SUBE}px);${VAIVEN}`], [2.75, 'transform:none']]))
-  const telas = bucle('fl', 1.9, 1.3, 0, BANDERAS, `;transform-origin:${GX - 15}px 0`)
-  const banderas = DRIZA + (iza ? evento('iz', telas) : telas)
+  const telas = bucle('fl', 1.9, 1.3, 0, BANDERAS, `;transform-origin:${GX - 43}px 0`)
+  const banderas = DRIZA + ASTA + (iza ? evento('iz', telas) : telas) + bucle('fl', 2.6, 1.3, 0.7, CHILE, `;transform-origin:${PX + 2}px 0`)
 
   // Commit: la botella se suelta y se rompe contra la roda.
   const brinda = ev === 'cometa'
