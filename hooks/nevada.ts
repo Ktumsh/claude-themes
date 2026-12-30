@@ -1,5 +1,5 @@
 import { CHISPAS_K, CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, CSS_TROPIEZO, DEFS_FIESTA, DEFS_SUENO, escala, faseAlParar, figura, GLOBO, paseo, recorrido, retrasoTarea, sombra, sprite, zetas, cuadrilla, type Tarea } from './clawd.ts'
-import { compacto, apretar, AMBAR, azar, defsLuna, discoLunar, ease, enCurso, enTarea, esquina, etiquetas, eventoVigente, faseLunar, luzEspera, mezcla, muestreada, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, tiempoDe, TRANS_MS, transcurrido, unidad, unionItems, type Estado, type Compas, unCompas } from './comun.ts'
+import { acortar, compacto, apretar, AMBAR, azar, defsLuna, discoLunar, ease, enCurso, enTarea, esquina, etiquetas, eventoVigente, faseLunar, luzEspera, mezcla, muestreada, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, tiempoDe, TRANS_MS, transcurrido, unidad, unionItems, type Estado, type Compas, unCompas } from './comun.ts'
 import { ATRAS, FRENTE, LENOS, LLAMAS, PIEDRA, PINAR, SIERRA } from './nevada-relieve.ts'
 
 const { r, n } = azar(1652561648)
@@ -268,10 +268,9 @@ const suavizar = (pts: P[]) => {
   return d + 'Z'
 }
 
-const VENTISCAS = ([[328, 340], [1386, 365], [1008, 426]] as P[]).map(([x, y], i) => {
-  const l = [170, 130, 110][i]!
-  return `M${x} ${y - 1}C${x - l * 0.2} ${y - 16} ${x - l * 0.55} ${y - 26} ${x - l} ${y - 20}C${x - l * 0.7} ${y - 8} ${x - l * 0.35} ${y + 4} ${x} ${y + 8}Z`
-})
+// Pasan por detrás de la sierra: así la nieve nace a lo largo de toda la arista. El filtro la deshilacha.
+const VENTISCAS = ([[316, 334, 1.1, 1], [1382, 356, 1, 0.9], [1010, 422, 0.8, 0.6]] as const).map(([x, y, k, o]) =>
+  `<path transform="translate(${x} ${y})rotate(6)scale(${k})" fill-opacity="${o}" filter="url(#bv)" d="M50 30C32 8 14-6-4-9-50-14-100-16-196-10-150 2-140 12-120 26-100 34-86 50-70 70Z"/>`)
 
 // Copos de un mismo grupo en un solo trazo: pesan la mitad que un círculo cada uno.
 const redondo = (x: number, y: number, r: number) => `M${x} ${y - r}a${r} ${r} 0 1 0 .1 0z`
@@ -520,7 +519,7 @@ function carambanosMoviles(cA: number, c: number, paso: (nombre: string, desde: 
   const peso = (k: number) => +((k - lo) / (hi - lo)).toFixed(4)
   const sLo = largo(lo) / largo(hi)
   const fLo = fondoCar(lo)
-  const grad = (id: string, y1: number, y2: number) => `<linearGradient id="${id}" href="#hielo" gradientUnits="userSpaceOnUse" x2="0" y1="${f1(y1)}" y2="${f1(y2)}"/>`
+  const grad = (id: string, y1: number, y2: number) => `<linearGradient id="${id}" href="#hiel" y1="${f1(y1)}" y2="${f1(y2)}"/>`
   const css =
     `.xc path{mix-blend-mode:plus-lighter}.xj{${escala(c)}}.xa{opacity:${1 - peso(c)}}.xb{opacity:${peso(c)}}` +
     paso('xj', escala(cA)) + paso('xa', `opacity:${1 - peso(cA)}`) + paso('xb', `opacity:${peso(cA)}`)
@@ -756,7 +755,7 @@ export function nevada(s: Estado, ahoraMs: number): string {
   const conVelo = (i: number, html: string) => (veloAhora[i] === 1 && veloAntes[i] === 1 ? html : `<g class="xw${i}" opacity="${veloAhora[i]}">${html}</g>`)
   if (enCurso(s.inactivoMs, ahoraMs)) reglas.push(pasada(s.inactivoMs, ahoraMs)('xr', `transform:scale(${s.inactivo ? 1 : 0.82})`))
 
-  const ventiscas = conFundido(`<g fill="url(#vs)" filter="url(#bv)">${VENTISCAS.map((d, i) => `<g class="ps" style="${fase(5 + i * 1.3, 1, i * 2.1, 2)}"><path d="${d}"/></g>`).join('')}</g>`)
+  const ventiscas = conFundido(`<g fill="url(#vs)">${VENTISCAS.map((h, i) => `<g class="ps" style="${fase(5 + i * 1.3, 1, i * 2.1, 2)}">${h}</g>`).join('')}</g>`)
   const rafagas = conFundido(`<g fill="url(#rf)">${[[1420, 0], [360, 1.4], [980, 2.3]].map(([x, d]) => `<g class="rg" style="transform:translateX(-60px);${fase(3.4, 1, d!)}"><path d="M${x! - 90} ${R(gy(x!) + 8)}C${x! - 40} ${R(gy(x!) - 4)} ${x! + 40} ${R(gy(x!) - 2)} ${x! + 110} ${R(gy(x!) + 10)}C${x! + 40} ${R(gy(x!) + 4)} ${x! - 30} ${R(gy(x!) + 6)} ${x! - 90} ${R(gy(x!) + 8)}Z"/></g>`).join('')}</g>`)
 
   const pl = unionItems(N_CHISPAS, f1_, f0, mueveL)
@@ -879,7 +878,7 @@ ${nieveT ? nieveT.html : `<path d="${nieveTecho(c)}" fill="url(#nieveT)"/>`}
   if (s.clawd && (ev === 'cometa' || ev === 'envio')) reglas.push(CSS_FIESTA)
   if (s.clawd && ev === 'rayo') reglas.push(CSS_TROPIEZO)
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice"><defs>${s.clawd ? CLAWD_DEFS + (s.inactivo ? DEFS_SUENO : '') + (ev === 'cometa' || ev === 'envio' ? DEFS_FIESTA : '') : ''}
+  return acortar(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice"><defs>${s.clawd ? CLAWD_DEFS + (s.inactivo ? DEFS_SUENO : '') + (ev === 'cometa' || ev === 'envio' ? DEFS_FIESTA : '') : ''}
 <linearGradient id="cielo" x2="0" y2="640" gradientUnits="userSpaceOnUse"><stop stop-color="#050913"/><stop offset=".45" stop-color="#0b1325"/><stop offset=".78" stop-color="#16233f"/><stop offset="1" stop-color="#22335a"/></linearGradient>
 <radialGradient id="halo"><stop stop-color="#d2ddf5" stop-opacity=".34"/><stop offset=".3" stop-color="#a9bbe2" stop-opacity=".12"/><stop offset="1" stop-color="#a9bbe2" stop-opacity="0"/></radialGradient>
 ${defsLuna('#eceff7', '#d2d7e8')}
@@ -899,9 +898,9 @@ ${defsLuna('#eceff7', '#d2d7e8')}
 <linearGradient id="st" x1="1" x2="0" y2="0"><stop stop-color="#1e2d55" stop-opacity=".5"/><stop offset=".6" stop-color="#1e2d55" stop-opacity=".28"/><stop offset="1" stop-color="#1e2d55" stop-opacity="0"/></linearGradient>
 <linearGradient id="capa" x2="0" y2="1"><stop stop-color="#f1f5ff"/><stop offset=".6" stop-color="#d5e0f4"/><stop offset="1" stop-color="#a9bbdf"/></linearGradient><linearGradient id="nieC"><stop stop-color="#7f93c2"/><stop offset=".55" stop-color="#b4c3e4"/><stop offset="1" stop-color="#e6edfd"/></linearGradient><linearGradient id="nieM"><stop stop-color="#6478a6"/><stop offset="1" stop-color="#a9b9da"/></linearGradient>
 <linearGradient id="folC"><stop stop-color="#0d1820"/><stop offset="1" stop-color="#20343f"/></linearGradient><linearGradient id="folM"><stop stop-color="#16263a"/><stop offset="1" stop-color="#263c50"/></linearGradient>
-<linearGradient id="vs" x1="1" x2="0" y2="0"><stop stop-color="#e6eeff" stop-opacity=".6"/><stop offset="1" stop-color="#e6eeff" stop-opacity="0"/></linearGradient>
+<linearGradient id="vs" x1="1" x2="0" y2="0"><stop offset=".45" stop-color="#e6eeff" stop-opacity=".88"/><stop offset=".68" stop-color="#e6eeff" stop-opacity=".5"/><stop offset="1" stop-color="#e6eeff" stop-opacity="0"/></linearGradient>
 <linearGradient id="rf" x2="1" y2="0"><stop stop-color="#eef3ff" stop-opacity="0"/><stop offset=".5" stop-color="#eef3ff" stop-opacity=".4"/><stop offset="1" stop-color="#eef3ff" stop-opacity="0"/></linearGradient>
-<filter id="bv" filterUnits="userSpaceOnUse" x="0" y="250" width="1600" height="300"><feGaussianBlur stdDeviation="3"/></filter>
+<filter id="bv" y="-.3" height="1.6" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".014 .11" numOctaves="2" seed="7"/><feColorMatrix values="0 0 0 0 .76 0 0 0 0 .82 0 0 0 0 .96 2.8 0 0 0-.7" result="n"/><feGaussianBlur in="SourceGraphic" stdDeviation="7"/><feComposite in="n" operator="in"/></filter>
 
 <radialGradient id="lecho"><stop stop-color="#ffc062"/><stop offset=".5" stop-color="#ff6a1f" stop-opacity=".65"/><stop offset="1" stop-color="#c2410c" stop-opacity="0"/></radialGradient>
 <linearGradient id="fg0" x2="0" y2="1"><stop stop-color="#ff8a30" stop-opacity=".75"/><stop offset=".45" stop-color="#f2641e"/><stop offset=".8" stop-color="#d8431a" stop-opacity=".9"/><stop offset="1" stop-color="#c23412" stop-opacity="0"/></linearGradient>
@@ -921,7 +920,7 @@ ${defsLuna('#eceff7', '#d2d7e8')}
 <linearGradient id="tabla" x2="0" y2="1"><stop stop-color="#5a3d25"/><stop offset="1" stop-color="#3c2816"/></linearGradient>
 <linearGradient id="alero" x2="0" y2="1"><stop stop-color="#140c06" stop-opacity=".6"/><stop offset="1" stop-color="#140c06" stop-opacity="0"/></linearGradient>
 <linearGradient id="techo" x2="0" y2="1"><stop stop-color="#3a2817"/><stop offset="1" stop-color="#1b110a"/></linearGradient>
-<linearGradient id="hielo" x2="0" y2="1"><stop stop-color="#e2ecfc" stop-opacity=".95"/><stop offset="1" stop-color="#a7bde2" stop-opacity=".55"/></linearGradient>
+<linearGradient id="hielo" x2="0" y2="1"><stop stop-color="#e2ecfc" stop-opacity=".95"/><stop offset="1" stop-color="#a7bde2" stop-opacity=".55"/></linearGradient><linearGradient id="hiel" href="#hielo" gradientUnits="userSpaceOnUse"/>
 <linearGradient id="nieveT" x2="0" y2="1"><stop stop-color="#f2f6ff"/><stop offset="1" stop-color="#b8c8e6"/></linearGradient>
 <clipPath id="cpSierra"><path id="sierra" d="${SIERRA.masa}"/></clipPath><path id="g2" d="${SUELOS[2]}"/>
 ${defsPiceas}<clipPath id="cpCer">${PINO_FOGATA}</clipPath><clipPath id="cpG2"><use href="#g2"/></clipPath>
@@ -946,7 +945,7 @@ ${ESQUINA}
 </style>
 <rect width="1600" height="1000" fill="url(#cielo)"/>${estrellas}
 <circle cx="${MX}" cy="${MY}" r="190" fill="url(#halo)"/><g transform="translate(${MX} ${MY})"><circle r="${MR}" fill="#1a2132"/><g opacity=".1"><g id="lu">${LUNA}</g></g></g><g mask="url(#fase)"><g transform="translate(${MX} ${MY})"><use href="#lu"/></g></g>
-<g clip-path="url(#cpSierra)"><use href="#sierra" fill="url(#sierraN)"/><path d="${SIERRA.sombra}" fill="#33447a" opacity=".62"/><path d="${SIERRA.luz}" fill="#d5dff4" opacity=".45"/><path d="${SIERRA.roca}" fill="url(#roca0)" opacity=".8"/></g>${ventiscas}
+${ventiscas}<g clip-path="url(#cpSierra)"><use href="#sierra" fill="url(#sierraN)"/><path d="${SIERRA.sombra}" fill="#33447a" opacity=".62"/><path d="${SIERRA.luz}" fill="#d5dff4" opacity=".45"/><path d="${SIERRA.roca}" fill="url(#roca0)" opacity=".8"/></g>
 <path d="${PINAR.lejos}" fill="#18223d"/><rect y="470" width="1600" height="190" fill="url(#br)"/>
 <path d="${PINAR.cerca}" fill="url(#lomas)"/><rect y="560" width="1600" height="100" fill="url(#br)" opacity=".7"/>
 ${pinosLej}${sube(0, `<path d="${SUELOS[0]}" fill="url(#su0)"/>`)}${trineo}<rect y="600" width="1600" height="130" fill="url(#br)" opacity=".6"/>
@@ -959,5 +958,5 @@ ${sube(2, fuego + clawd)}${aludSuelo}
 ${sueloFrente}${barrido(3)}
 ${conVelo(1, coposFrente)}
 ${rotulo}
-</svg>`
+</svg>`)
 }

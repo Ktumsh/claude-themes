@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync } from 'node:fs'
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { delimiter, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import puppeteer from 'puppeteer-core'
@@ -11,6 +11,12 @@ const hooks = file => import(pathToFileURL(join(ROOT, 'hooks', file)).href)
 export const comun = () => hooks('comun.ts')
 export const registro = async () => (await hooks('temas.ts')).TEMAS
 export const textos = async () => (await hooks('textos.ts')).TEXTOS
+
+// Writes a file of traced outlines with every path in its shortest form.
+export async function escribeRelieve(archivo, texto) {
+  const { compacto } = await comun()
+  writeFileSync(join(ROOT, 'hooks', archivo), texto.replace(/'(M[^']+)'/g, (_, d) => `'${compacto(d)}'`))
+}
 
 export async function escena(id) {
   const tema = (await registro())[id]

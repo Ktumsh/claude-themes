@@ -1,9 +1,7 @@
 // node tools/nevada.mjs  Rebuilds hooks/nevada-relieve.ts: the eroded range behind the forest of the Snowfall theme, lit by its moon,
 // the two rows of far spruces at its foot and the campfire, traced as flat outlines. Takes a few seconds.
-import { writeFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { aTrazo, contornos, tres } from './contornos.mjs'
-import { ROOT } from './lib.mjs'
+import { escribeRelieve } from './lib.mjs'
 import { fbm, lienzo, macizo, mulberry, relieve, roca, ruido, suave } from './terreno.mjs'
 
 const LUNA = [1236, 262]
@@ -106,4 +104,4 @@ const M = {
   },
 }
 console.log(Object.entries(M).map(([n, o]) => n + ' ' + Object.entries(o).map(([k, v]) => `${k} ${v.length}`).join(' ')).join(' | '))
-writeFileSync(join(ROOT, 'hooks', 'nevada-relieve.ts'), `// Generado por tools/nevada.mjs; no editar a mano.\n${Object.entries(M).map(([n, o]) => `export const ${n} = {\n${Object.entries(o).map(([k, v]) => `  ${k}: '${v}',\n`).join('')}}\n`).join('')}`.replaceAll('\n', '\r\n'))
+await escribeRelieve('nevada-relieve.ts', `// Generado por tools/nevada.mjs; no editar a mano.\n${Object.entries(M).map(([n, o]) => `export const ${n} = {\n${Object.entries(o).map(([k, v]) => `  ${k}: '${v}',\n`).join('')}}\n`).join('')}`.replaceAll('\n', '\r\n'))

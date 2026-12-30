@@ -1,5 +1,5 @@
 import { CHISPAS_K, CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, CSS_TROPIEZO, DEFS_FIESTA, DEFS_SUENO, escala, faseAlParar, figura, GLOBO, paseo, recorrido, retrasoTarea, sombra, sprite, zetas, puestos, type Tarea } from './clawd.ts'
-import { apretar, compacto, AMBAR, azar, ease, enCurso, enTarea, esquina, etiquetas, EVENTO_MS, eventoVigente, luzEspera, mezcla, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, TRANS_MS, unidad, unionItems, type Estado, type Compas, unCompas } from './comun.ts'
+import { acortar, apretar, compacto, AMBAR, azar, ease, enCurso, enTarea, esquina, etiquetas, EVENTO_MS, eventoVigente, luzEspera, mezcla, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, TRANS_MS, unidad, unionItems, type Estado, type Compas, unCompas } from './comun.ts'
 import * as R from './volcan-relieve.ts'
 
 let { r, n } = azar(152958526)
@@ -422,8 +422,8 @@ export function volcan(s: Estado, ahoraMs: number): string {
   const nubes = `<rect class="xcn" width="1600" height="640" fill="url(#ceni)" opacity="${ceniza(l).toFixed(3)}"/>`
   const penacho = NUBES_CENIZA.map((m, i) => {
     const forma = 'velo' in m
-      ? `<path d="${m.velo}" fill="#231f2f" fill-opacity=".6"/><path d="${m.masa}" fill="#2a2638"/><path d="${m.luz}" fill="#474159" fill-opacity=".8"/>`
-      : `<path d="${m.masa}" fill="#262233"/><path d="${m.luz}" fill="#3f3a53"/><g class="xh" opacity="${opHalo(c).toFixed(3)}" fill="url(#ascua)"><path d="${m.calor}" fill-opacity=".62"/><path class="la" style="${fase(1.7 + 0.6 * i, K_TRABAJO, i, 2)}" d="${m.brasa}"/></g>`
+      ? `<g filter="url(#hz${i})"><path d="${m.velo}" fill="#231f2f" fill-opacity=".6"/><path d="${m.masa}" fill="#2a2638"/><path d="${m.luz}" fill="#474159" fill-opacity=".8"/></g>`
+      : `<g${i > 1 ? ' filter="url(#hz2)"' : ''}><path d="${m.masa}" fill="#262233"/><path d="${m.luz}" fill="#3f3a53"/></g><g class="xh" opacity="${opHalo(c).toFixed(3)}" fill="url(#ascua)"><path d="${m.calor}" fill-opacity=".62"/><path class="la" style="${fase(1.7 + 0.6 * i, K_TRABAJO, i, 2)}" d="${m.brasa}"/></g>`
     return crece('xp', i, T_NUBE[i]!, `<g class="${i > 2 ? 'dn' : 'bo'}" style="${i > 2 ? '--a:9px;' : ''}${fase(i > 2 ? 50 + i * 7 : 7 + i, i > 2 ? 1 : 1.8, i * 1.7, 2)}">${forma}</g>`)
   }).reverse().join('')
   // Bocanadas que nacen tras el borde del cráter y suben por la columna.
@@ -655,7 +655,7 @@ ${CASAS}<path d="${POSTES}" stroke="#0a0a12" stroke-width="1"/>`
   if (s.clawd && ev === 'rayo') reglas.push(CSS_TROPIEZO)
   const cTb = ev === 'rayo' ? compas.en('tb') : ''
   const cPc = ev === 'rayo' ? compas.en('pc') : ''
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice"><defs>
+  return acortar(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice"><defs>
 <linearGradient id="cielo" x1="0" y1="0" x2="0" y2="1000" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#03040b"/><stop offset=".38" stop-color="#090b1e"/><stop offset=".62" stop-color="#171535"/><stop offset=".72" stop-color="#2a1e40"/></linearGradient>
 <linearGradient id="cono" x1="900" y1="0" x2="1650" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#2c2a44"/><stop offset=".45" stop-color="#211f33"/><stop offset="1" stop-color="#141320"/></linearGradient>
 <linearGradient id="nieve" x1="0" y1="300" x2="0" y2="620" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#a99cb4"/><stop offset=".4" stop-color="#8f8fb0"/><stop offset="1" stop-color="#6c7096"/></linearGradient>
@@ -677,7 +677,7 @@ ${NIVELES.map((col, k) => `<radialGradient id="lz${k}"><stop offset=".3" stop-co
 <radialGradient id="bomba0"><stop offset=".3" stop-color="#ffd58a"/><stop offset=".42" stop-color="#ff7a2a" stop-opacity=".5"/><stop offset="1" stop-color="#ff4a14" stop-opacity="0"/></radialGradient><radialGradient id="bomba1"><stop offset=".3" stop-color="#ff8a2a"/><stop offset=".42" stop-color="#ff5a1f" stop-opacity=".45"/><stop offset="1" stop-color="#ff4a14" stop-opacity="0"/></radialGradient><radialGradient id="res"><stop offset="0" stop-color="#ff9a4a" stop-opacity=".9"/><stop offset=".4" stop-color="#ff5a1f" stop-opacity=".4"/><stop offset="1" stop-color="#ff4a14" stop-opacity="0"/></radialGradient>
 <radialGradient id="resl"><stop offset="0" stop-color="#ff5a22" stop-opacity=".42"/><stop offset=".6" stop-color="#c8300f" stop-opacity=".14"/><stop offset="1" stop-color="#c8300f" stop-opacity="0"/></radialGradient>
 <radialGradient id="resn"><stop offset="0" stop-color="#ff5a2a" stop-opacity=".5"/><stop offset=".55" stop-color="#c8250f" stop-opacity=".18"/><stop offset="1" stop-color="#c8250f" stop-opacity="0"/></radialGradient>
-<linearGradient id="ceniza" x1="0" y1="0" x2="0" y2="1"><stop offset=".1" stop-color="#1a1216" stop-opacity=".55"/><stop offset="1" stop-color="#1a1216" stop-opacity="0"/></linearGradient>
+${[[2, 2], [3, '14 5'], [4, 12], [5, 15]].map(([i, b]) => `<filter id="hz${i}" x="-.2" y="-.3" width="1.4" height="1.6" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="${b}"/></filter>`).join('')}<linearGradient id="ceniza" x1="0" y1="0" x2="0" y2="1"><stop offset=".1" stop-color="#1a1216" stop-opacity=".55"/><stop offset="1" stop-color="#1a1216" stop-opacity="0"/></linearGradient>
 
 <radialGradient id="chispa"><stop offset="0" stop-color="#e8dcff" stop-opacity=".7"/><stop offset="1" stop-color="#a58bff" stop-opacity="0"/></radialGradient>
 <filter id="brillo" x="-30%" y="-50%" width="160%" height="200%"><feGaussianBlur stdDeviation="3.5"/></filter>
@@ -716,5 +716,5 @@ ${tierra(R.IZQUIERDA)}${pon(IZQ)}${caliente(`<g fill="#a8452a"><path d="${R.DERE
 
 ${evento}
 ${indicador}
-</svg>`
+</svg>`)
 }

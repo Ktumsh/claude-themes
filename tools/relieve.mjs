@@ -1,9 +1,7 @@
 // node tools/relieve.mjs  Rebuilds hooks/cordillera-relieve.ts: an eroded heightfield for the peaks, the foreground,
 // the monkey puzzle trees and the rocks, each one lit from the moon and traced as flat outlines. Takes about 10 s.
-import { writeFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { aTrazo, contornos, tres } from './contornos.mjs'
-import { ROOT } from './lib.mjs'
+import { escribeRelieve } from './lib.mjs'
 import { desenfoque, extiende, fbm, lienzo, muestra, mulberry, proyecta, relieve, roca, ruido, suave, traza } from './terreno.mjs'
 
 // ---------- Trees and rocks ----------
@@ -171,6 +169,6 @@ const modulo = {
   VIEJA: M.vieja, ADULTA: M.adulta, JOVEN: M.joven, ROCA1: M.r1, ROCA2: M.r2, ROCA3: M.r3, ROCA4: M.r4,
 }
 const texto = Object.entries(modulo).map(([n, o]) => `export const ${n} = {\n${Object.entries(o).map(([k, v]) => `  ${k}: ${lit(v)},\n`).join('')}}\n`).join('')
-writeFileSync(join(ROOT, 'hooks', 'cordillera-relieve.ts'), `// Generado por tools/relieve.mjs; no editar a mano.\n${texto}`.replaceAll('\n', '\r\n'))
+await escribeRelieve('cordillera-relieve.ts', `// Generado por tools/relieve.mjs; no editar a mano.\n${texto}`.replaceAll('\n', '\r\n'))
 const peso = v => (Array.isArray(v) ? v.map(d => String(d).length).join(' ') : String(v).length)
 for (const [n, o] of Object.entries(modulo)) console.log(n, Object.entries(o).filter(([k]) => k !== 'loma' && k !== 'niveles').map(([k, v]) => `${k}: ${peso(v)}`).join(' | '))

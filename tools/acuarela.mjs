@@ -26,7 +26,13 @@ const BANCOS = [
   { x: 480, y: 300, w: 470, alto: 48, bajo: 20, sem: 71, esc: 0.5, L: [0.6, -0.5, 0.4], cumbres: [[540, 36, 6], [600, 40, 15], [656, 34, 24], [710, 34, 12], [790, 50, 7], [870, 40, 4]] },
 ]
 const CRESTA = x => 474 - 126 * pico(x, 566, 170, 210) - 52 * pico(x, 590, 46, 70) - 62 * pico(x, 330, 90, 100) - 128 * pico(x, 40, 160, 150) - 58 * pico(x, 880, 110, 150) - 34 * pico(x, 1090, 70, 90) - 118 * pico(x, 1622, 190, 120) - 5 * Math.sin(x / 47 + 1) - 3 * Math.sin(x / 19)
-const cumbres = (sem = 44) => sierra({ cresta: CRESTA, pie: 590, corte: 512, recorta: -2, sem, cada: 74, foco: [SOL, 330], pend: 0.62, amp: 20, rug: 5, fino: x => ({ tol: 1 + 0.6 * trasChat(x), area: 1 + trasChat(x) }), capas: { nieve: ['roca', 0.24, 1, 70, 1.2], sombra: ['tono', 0.4, 1, 300, 2], luz: ['tono', 0.74, -1, 330, 2.1] } })
+// Low on the range left of the easel the light would lie in loose flat patches: only what touches the crest stays.
+const soloCresta = d => d.split(/(?=M)/).filter(s => {
+  let [x, y, y0, y1] = [0, 0, 1e9, -1e9]
+  for (const [, c, a] of s.matchAll(/([Mlhv])([^Mlhvz]*)/g)) { const v = a.match(/-?\d+/g).map(Number); for (let i = 0; i < v.length; i += c === 'h' || c === 'v' ? 1 : 2) { if (c === 'M') [x, y] = v; else { x += c === 'v' ? 0 : v[i]; y += c === 'v' ? v[i] : c === 'h' ? 0 : v[i + 1] } y0 = Math.min(y0, y); y1 = Math.max(y1, y) } }
+  return x > 200 || y0 + y1 < 770
+}).join('')
+const cumbres = (sem = 44) => { const o = sierra({ cresta: CRESTA, pie: 590, corte: 512, recorta: -2, sem, cada: 74, foco: [SOL, 330], pend: 0.62, amp: 20, rug: 5, fino: x => ({ tol: 1 + 0.6 * trasChat(x), area: 1 + trasChat(x) }), capas: { nieve: ['roca', 0.24, 1, 70, 1.2], sombra: ['tono', 0.4, 1, 300, 2], luz: ['tono', 0.74, -1, 330, 2.1] } }); return { ...o, luz: soloCresta(o.luz) } }
 const LOMA = x => 500 - 34 * pico(x, 110, 170, 170) - 30 * pico(x, 440, 130, 160) - 24 * pico(x, 950, 150, 130) - 40 * pico(x, 1590, 120, 120) - 14 * g(x, 1230, 70) - 4 * Math.sin(x / 53)
 const lomas = () => sierra({ cresta: LOMA, pie: 566, corte: 534, recorta: -2, sem: 31, cada: 66, foco: [SOL, 300], pend: 0.5, amp: 9, rug: 4, largo: 180, fino: x => ({ tol: 1 + 0.6 * trasChat(x), area: 1 + trasChat(x) }), capas: { sombra: ['tono', 0.4, 1, 240, 2.2], luz: ['tono', 0.76, -1, 220, 2] } })
 
@@ -151,19 +157,19 @@ const mesa = () => [
 ]
 const mastil = () => [
   ...viga([0, wy(640, 3.33), 3.34], [0, wy(222, 3.33), 3.34], 0.036, 0.016, veta(31, 'madera', 0.9)),
-  ...caja([-0.034, wy(306, 3.29), 3.275], [0.068, 0.044, 0.07], () => ({ m: 'oscura', k: 1.1 })), disco([0, wy(296, 3.27), 3.27], 0.0125, 'laton'),
+  ...caja([-0.034, wy(306, 3.29), 3.275], [0.068, 0.062, 0.07], () => ({ m: 'oscura', k: 1.1 })),
 ]
-const BRAZO = [[0, wy(232, 3.33), 3.325], [-0.003, 1.683, 3.3], [-0.014, 1.71, 3.22], [-0.042, 1.7, 3.1], [-0.073, 1.683, 2.98], [-0.097, 1.662, 2.915], [FAROL[0], 1.645, 2.9], [FAROL[0], wy(221, 2.9), 2.9]]
-const brazo = () => BRAZO.slice(1).flatMap((q, i) => viga(BRAZO[i], q, 0.007, 0.007, () => ({ m: 'hierro', k: 1 }), i < 5 ? [0.3, 0.9, -0.2] : [0, 0, -1]))
-const MADERAS = { oscura: [0.42], madera: [0.36, 0.52], tabla: [0.36], mesa: [0.4, 0.56], laton: [0.44], hierro: [0.44] }
+const MADERAS = { oscura: [0.42], madera: [0.36, 0.52], tabla: [0.36], mesa: [0.4, 0.56], laton: [0.44] }
 const OP = { esc: 2, tol: 0.35, tolT: 0.7, area: 7 }
 const ve = (S, caja0, niveles, o = {}) => { const l = rayos(S, { ...caja0, cam: ATRIL, luz: CIELO, amb: 0.3, dif: 0.55, sombra: 0.35, ...o }); return porMaterial(l, Object.fromEntries(Object.entries(niveles).filter(([m]) => l.mat.includes(m))), { ...OP, ...o }) }
 const caballete = () => ({
   patas: ve([...patas(), ...mesa().map(s => ({ ...s, tex: () => null }))], { x0: 90, y0: 604, w: 420, h: 392, e: 3 }, MADERAS),
-  mastil: ve([...mastil(), ...brazo()], { x0: 220, y0: 176, w: 110, h: 140, e: 4 }, MADERAS),
+  mastil: ve(mastil(), { x0: 270, y0: 210, w: 60, h: 106, e: 4 }, MADERAS),
   tablero: ve(tablero(), { x0: 186, y0: 290, w: 220, h: 318, e: 3 }, { tabla: MADERAS.tabla }),
   mesa: ve([...mesa(), ...tablero().map(s => ({ ...s, tex: () => null }))], { x0: 160, y0: 594, w: 280, h: 50, e: 4 }, MADERAS),
 })
+// The arm it hangs from is drawn in the scene. Seen from its own height: from the ground the thin base tilts and the open underside shows.
+const CAM_FAROL = { ...ATRIL, ojo: ATRIL.ojo + ((ATRIL.yv - 262) * 2.9) / ATRIL.F, yv: 262 }
 function farol() {
   const [cx, , cz] = FAROL, th = 0.5, A = [Math.cos(th), 0, Math.sin(th)], B = [-Math.sin(th), 0, Math.cos(th)], Y = y => wy(y, 2.9), en = (i, y, k) => [cx + A[0] * i + B[0] * k, y, cz + A[2] * i + B[2] * k]
   const pieza = (r, y0, y1, k = 1) => caja(en(-r, Y(y0), -r), [2 * r, Y(y1) - Y(y0), 2 * r], (s, t, p, c) => ({ m: 'hierro', k: c === 'arriba' ? 1.7 * k : k }), A, B)
@@ -172,7 +178,7 @@ function farol() {
     ...pieza(0.034, 292, 287), ...pieza(0.0285, 287, 283, 0.85), ...[[-1, -1], [1, -1], [1, 1], [-1, 1]].flatMap(([a, b]) => caja(en(a * 0.0245 - 0.002, Y(284), b * 0.0245 - 0.002), [0.004, Y(245) - Y(284), 0.004], () => ({ m: 'hierro', k: 1 }), A, B)),
     ...pieza(0.0285, 247, 244), ...piram(0.035, 0.012, 245, 235), ...pieza(0.011, 236, 231.5, 1.1), ...piram(0.016, 0.003, 232.5, 228),
   ]
-  const o = porMaterial(rayos(S, { x0: 218, y0: 222, w: 54, h: 76, e: 8, cam: ATRIL, luz: CIELO, amb: 0.3, dif: 0.55, sombra: 0.4 }), { hierro: [0.4, 0.6] }, { esc: 4, tol: 0.16, tolT: 0.2, area: 1 })
+  const o = porMaterial(rayos(S, { x0: 218, y0: 222, w: 54, h: 76, e: 8, cam: CAM_FAROL, luz: CIELO, amb: 0.3, dif: 0.55, sombra: 0.4 }), { hierro: [0.4, 0.6] }, { esc: 4, tol: 0.16, tolT: 0.2, area: 1 })
   return o.hierro
 }
 

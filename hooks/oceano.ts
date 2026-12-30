@@ -1,5 +1,5 @@
 import { CHISPAS_K, CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, DEFS_FIESTA, DEFS_SUENO, escala, faseAlParar, paseo, recorrido, retrasoTarea, sprite, zetas } from './clawd.ts'
-import { AMBAR, azar, defsLuna, discoLunar, enCurso, enTarea, esquina, etiquetas, eventoVigente, luzEspera, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, transcurrido, unidad, unionItems, type Estado, type Compas, unCompas } from './comun.ts'
+import { acortar, AMBAR, azar, defsLuna, discoLunar, enCurso, enTarea, esquina, etiquetas, eventoVigente, luzEspera, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, transcurrido, unidad, unionItems, type Estado, type Compas, unCompas } from './comun.ts'
 import { ARENA, BARCO, CIRROS, COLA, COSTA, DELFIN, KELP, KELPB, LANCHA, LANCHAF, LEJOS, NUBES, PENON, PIEDRAS, TABLERO, TIBURON } from './oceano-relieve.ts'
 
 const { r, n } = azar(23)
@@ -450,7 +450,7 @@ export function oceano(s: Estado, ahoraMs: number): string {
 
   const glints = (g: number) => `<path class="gl" d="${BRILLOS_LUNA[g]}" style="${fase(2.6 + g * 1.3, 1, g * 1.1, 2)}"/>`
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice"><defs>${DEFS_BOTE}${s.clawd ? CLAWD_DEFS + (s.inactivo ? DEFS_SUENO : '') + (ev === 'cometa' || ev === 'envio' ? DEFS_FIESTA : '') : ''}${sector ? `<radialGradient id="sector"><stop offset="0" stop-color="${sector}" stop-opacity=".85"/><stop offset=".22" stop-color="${sector}" stop-opacity=".3"/><stop offset="1" stop-color="${sector}" stop-opacity="0"/></radialGradient>` : ''}
+  return acortar(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice"><defs>${DEFS_BOTE}${s.clawd ? CLAWD_DEFS + (s.inactivo ? DEFS_SUENO : '') + (ev === 'cometa' || ev === 'envio' ? DEFS_FIESTA : '') : ''}${sector ? `<radialGradient id="sector"><stop offset="0" stop-color="${sector}" stop-opacity=".85"/><stop offset=".22" stop-color="${sector}" stop-opacity=".3"/><stop offset="1" stop-color="${sector}" stop-opacity="0"/></radialGradient>` : ''}
 <linearGradient id="cielo" x1="0" y1="0" x2="0" y2="700" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#040815"/><stop offset=".45" stop-color="#091831"/><stop offset=".85" stop-color="#153453"/><stop offset="1" stop-color="#1f4866"/></linearGradient>
 <linearGradient id="bruma" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a5876" stop-opacity="0"/><stop offset="1" stop-color="#2a5876" stop-opacity=".85"/></linearGradient>
 <linearGradient id="plano" x1="0" y1="${-HZ}" x2="0" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#2b5975"/><stop offset=".3" stop-color="#1b4460"/><stop offset="1" stop-color="#0c2b43"/></linearGradient>
@@ -471,7 +471,7 @@ ${defsLuna('#f3ecd9', '#dfd6bd')}
 <radialGradient id="esmalte" cx=".4" cy=".34" r=".75"><stop offset="0" stop-color="#e2dcc0"/><stop offset=".55" stop-color="#c3bb9d"/><stop offset="1" stop-color="#8a8570"/></radialGradient>
 <filter id="difuso" filterUnits="userSpaceOnUse" x="-100" y="-20" width="1800" height="760"><feGaussianBlur stdDeviation="7"/></filter>
 <filter id="suave" x="-.2" y="-.2" width="1.4" height="1.4"><feGaussianBlur stdDeviation="1.2"/></filter>
-<filter id="nube" x="-.2" y="-1" width="1.4" height="3"><feGaussianBlur stdDeviation="6"/></filter>
+<filter id="cirr" x="-.1" y="-.2" width="1.2" height="1.4" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="9 4.5"/></filter><filter id="bco" x="-.1" y="-.2" width="1.2" height="1.4" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="4 2.6"/></filter><filter id="nube" x="-.2" y="-1" width="1.4" height="3"><feGaussianBlur stdDeviation="6"/></filter>
 <path id="pez" d="${PEZ}"/><path id="peq" d="${PEZ}" transform="scale(.76)"/>${ev === 'fugaz' || ev === 'cometa' ? `<g id="delfin">${animal(DELFIN)}</g>` : ''}${ev === 'rayo' ? `<g id="tiburon">${animal(TIBURON, '#3b5464', '#1c2f3c', '#7396a6')}</g>` : ''}
 <path id="hb" d="${KELPB.masa}"/><path id="pas" d="${MATA}"/>
 <clipPath id="pie"><rect width="600" height="830"/></clipPath><clipPath id="bajo"><rect y="2" width="1600" height="800"/></clipPath>${ev === 'compacta' ? `<clipPath id="ccasco"><path transform="scale(.5)" d="${BARCO.masa}"/></clipPath>` : ''}
@@ -499,9 +499,9 @@ ${ESQUINA}
 </style>
 <rect width="1600" height="1000" fill="url(#cielo)"/>${estrellas}
 <circle cx="${LUNA[0]}" cy="${LUNA[1]}" r="420" fill="url(#lunaHalo)"/><g transform="translate(${LUNA[0]} ${LUNA[1]})">${discoLunar(30, '#736b58')}</g>
-<g class="nu" style="${fase(140, 1, 0, 2)}" fill="url(#cirro)"><path d="${CIRROS.velo}" fill-opacity=".6"/><path d="${CIRROS.claro}" fill-opacity=".7"/></g>
+<g class="nu" style="${fase(140, 1, 0, 2)}"><g fill="url(#cirro)" filter="url(#cirr)">${[CIRROS.velo, CIRROS.claro, CIRROS.denso].map(d => `<path d="${d}" fill-opacity=".52"/>`).join('')}</g></g>
 <g class="xw" ${posAgua}>
-<g transform="translate(0 ${2 - HZ})">${tono(NUBES.masa, '#27455f')}${tono(NUBES.luz, '#3a5d7c')}${tono(NUBES.filo, '#7395b1')}</g><rect x="0" y="${-HZ - 100}" width="1600" height="100" fill="url(#bruma)"/>
+<g transform="translate(0 ${2 - HZ})" filter="url(#bco)">${tono(NUBES.masa, '#27455f')}${tono(NUBES.luz, '#3a5d7c')}${tono(NUBES.filo, '#7395b1')}</g><rect x="0" y="${-HZ - 100}" width="1600" height="100" fill="url(#bruma)"/>
 ${tono(COSTA.masa, '#214a66')}${tono(COSTA.sombra, '#1b3f59')}<rect x="-10" y="${-HZ}" width="1620" height="${HZ + 16}" fill="url(#plano)"/>
 <path d="${ESTELAS}" stroke="#a9d2ea" stroke-opacity=".1" stroke-width="1.3" stroke-linecap="round"/><path d="${lente(LUNA[0], -HZ / 2, 60, 18)}" fill="#e8e2c8" fill-opacity=".12" filter="url(#nube)"/><g filter="url(#suave)">${glints(0)}${glints(1)}</g>${respiro}
 <g class="xc" style="transform-origin:0 12px"><rect x="-10" y="12" width="1620" height="${(1000 - W).toFixed(2)}" fill="url(#agua)"/></g>
@@ -512,5 +512,5 @@ ${bosque(0)}${tono(LEJOS.masa, '#165469')}${lejanos}${bosque(1)}${PENON_H}${cabo
 <g class="xw" ${posAgua}><g class="ol" style="${fase(11, K_TRABAJO)}"><path d="${OLA}V700H-400z" fill="url(#velo)"/><path d="${OLA}" transform="translate(0 1.2)" fill="none" stroke="#b5ecf4" stroke-opacity=".55" stroke-width="2.4"/></g><g clip-path="url(#bajo)"><g class="ry" style="${fase(30, 1, 0, 2)}" filter="url(#difuso)">${RAYOS}</g></g></g>
 <g fill="url(#brillo)">${conVelo(plancton)}</g>${cercanos}${conVelo(burbujas)}${candil}<g class="xw" ${posAgua}>${boya}${saltos}${tiburon}</g>${bote}
 <g class="ind">${TABLERO_H}${manometro(64, etq.contexto, s.contexto, antesC, s.contextoTxt, 0, mueveC, fundeC)}${manometro(194, etq.limite, s.limite, antesL, s.limiteTxt, 1, mueveL, fundeL)}</g>
-</svg>`
+</svg>`)
 }

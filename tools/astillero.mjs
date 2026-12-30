@@ -1,9 +1,7 @@
 // node tools/astillero.mjs  Rebuilds hooks/astillero-relieve.ts: masonry, quay, clouds and far shore of the Shipyard.
 // Everything is ray cast with the camera of hooks/astillero.ts: 2 m above the slip, X and Y in metres, z towards the sea.
-import { writeFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { aTrazo, contornos, tres } from './contornos.mjs'
-import { ROOT } from './lib.mjs'
+import { escribeRelieve } from './lib.mjs'
 import { desenfoque, fbm, mulberry, ruido } from './terreno.mjs'
 
 const [FX, FY, OJO, MAR] = [1020, 690, 2, 48]
@@ -214,5 +212,5 @@ const SAL = { MURO_I: muro(LADOS.I), MURO_D: muro(LADOS.D), MUELLE: muelle(), NU
 
 const ts = v => (typeof v === 'string' ? `'${v}'` : Array.isArray(v) ? `[${v.map(ts).join(', ')}]` : typeof v === 'object' ? `{\n${Object.entries(v).map(([k, q]) => `  ${k}: ${ts(q)},\n`).join('')}}` : String(v))
 const peso = v => (typeof v === 'string' ? v.length : typeof v === 'object' ? Object.values(v).reduce((a, q) => a + peso(q), 0) : 0)
-writeFileSync(join(ROOT, 'hooks', 'astillero-relieve.ts'), `// Generado por tools/astillero.mjs; no editar a mano.\n${Object.entries(SAL).map(([k, v]) => `export const ${k} = ${ts(v)}\n`).join('')}`)
+await escribeRelieve('astillero-relieve.ts', `// Generado por tools/astillero.mjs; no editar a mano.\n${Object.entries(SAL).map(([k, v]) => `export const ${k} = ${ts(v)}\n`).join('')}`)
 for (const [k, v] of Object.entries(SAL)) console.log(k.padEnd(10), peso(v), typeof v === 'object' ? Object.entries(v).map(([q, d]) => `${q} ${peso(d)}`).join('  ') : '')

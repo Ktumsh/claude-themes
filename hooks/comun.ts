@@ -378,4 +378,18 @@ function relativo(d: string, dec: number) {
   return out.replace(/^m/, 'M')
 }
 export const compacto = (d: string) => relativo(d, 1)
+// El mismo dibujo con menos texto: alfa dentro del color, sin valores por defecto ni ceros de más y paradas iguales juntas.
+export function acortar(svg: string) {
+  const alfa = (a: string) => Math.round(Math.min(1, Number(a)) * 255).toString(16).padStart(2, '0')
+  let corto = svg
+    .replace(/(stop-color|fill|stroke)="(#[0-9a-f]{6})" (?:stop|fill|stroke)-opacity="([\d.]+)"/g, (_, k, c, a) => `${k}="${c}${alfa(a)}"`)
+    .replace(/ (?:opacity="1"|(?:offset|x1|y1|y2)="0")(?=[ />])/g, '')
+    .replace(/(animation-(?:duration|delay):-?\d*\.\d\d)\d+s/g, '$1s')
+    .replace(/ 1 both/g, ' both')
+    .replace(/>\n</g, '><')
+    .replace(/(\.\d*?[1-9])0+(?!\d)|(?<=\d)\.0+(?![\d.])/g, '$1')
+    .replace(/(translate[XY]?\()([^()]*)/g, (_, f, v: string) => f + v.replace(/(^|[,\s])-?0px/g, '$10'))
+  for (let antes = ''; antes !== corto; ) corto = (antes = corto).replace(/([\d.%,]+%)\{([^{}]*)\}([\d.%,]+%)\{\2\}/g, '$1,$3{$2}')
+  return corto
+}
 export const apretar = (html: string, dec = 1) => html.replace(/ d="([^"]+)"/g, (_, d: string) => ` d="${relativo(d, dec)}"`).replace(/(?<=[("\s])0\.(?=\d)/g, '.')

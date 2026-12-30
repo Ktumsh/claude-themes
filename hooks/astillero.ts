@@ -1,4 +1,4 @@
-import { AMBAR, apretar, azar, enCurso, enTarea, esquina, etiquetas, eventoVigente, fundidoFijo, luzEspera, mezcla, muestreada, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, TRANS_MS, transcurrido, unidad, type Estado } from './comun.ts'
+import { acortar, AMBAR, apretar, azar, enCurso, enTarea, esquina, etiquetas, eventoVigente, fundidoFijo, luzEspera, mezcla, muestreada, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, TRANS_MS, transcurrido, unidad, type Estado } from './comun.ts'
 import { CHISPAS_K, CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, CSS_TROPIEZO, DEFS_FIESTA, DEFS_SUENO, enFase, escala, faseAlParar, figura, GLOBO, type P, paseo, recorrido, retrasoTarea, sombra, sprite, VELOCIDAD, zetas } from './clawd.ts'
 import { COSTA, MUELLE, MURO_D, MURO_I, NUBES, POLVO, SALPICA } from './astillero-relieve.ts'
 
@@ -1169,7 +1169,7 @@ export function astillero(s: Estado, ahoraMs: number): string {
     (senal ? radial('senal', [[0, senal[0], 0.7], [0.1, senal[0], 0.4], [0.36, senal[0], 0.13], [0.7, senal[0], 0.03], [1, senal[0], 0]]) : '')
   const cuerpo = `${FIJO_CIELO}${COSTA_D}${banderas}${colgado}${polvareda}${FIJO_MURO_I}${MAR_D}${espejado}${bucle('rz', 9, 1.7, 0, RIZOS_D)}${ESTELAS}${oros}${olas}${FIJO_MURO_D}${FIJO_MUELLE}${pb}${sale}${FIJO_PIE}${APOYOS}${delante}${nuevo}${pe}${ESTACA_D}${botella}${champan}${halo}${LUCES_D}${motas}${luzSenal}${clawd}<g transform="translate(${f1(GATO_P[0])} ${f1(GATO_P[1])})">${gato}</g>${farol}${pila}${llamada}${ayuda}<rect x="-20" y="800" width="1640" height="220" fill="url(#pie)"/>${noche}${indicador}`
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice"><defs>${defs}${piezasDe(cuerpo)}</defs><style>
+  return acortar(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice"><defs>${defs}${piezasDe(cuerpo)}</defs><style>
 .vc{animation:vc ease-in-out infinite alternate}@keyframes vc{from{transform:rotate(-1.6deg)}to{transform:rotate(1.6deg)}}
 .fl{animation:fl ease-in-out infinite alternate}@keyframes fl{from{transform:skewY(-3deg)}to{transform:skewY(4deg) scaleX(.94)}}
 
@@ -1182,5 +1182,5 @@ export function astillero(s: Estado, ahoraMs: number): string {
 ${[...new Set(reglas)].join('')}
 ${ESQUINA}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
-</style>${cuerpo}</svg>`
+</style>${cuerpo}</svg>`)
 }

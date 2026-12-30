@@ -448,7 +448,8 @@ function bancos({ sem, caja: [X0, Y0, w, h], tiras, paso = 2 }) {
     for (let u = -0.96; u < 0.96; u += al(0.5, 1.1) * (g / a) * 0.8) lob.push([cx + u * a, g * env(u) * al(0.62, 1.08), g * al(0.42, 0.8)])
     const cima = Array.from({ length: W }, (_, i) => { const x = X0 + i * paso; let t = 0, izq = 0; for (const [lx, lh, R] of lob) { const d = (x - lx) / R; if (Math.abs(d) < 1) { const v = lh * (0.35 + 0.65 * Math.sqrt(1 - d * d)); if (v > t) { t = v; izq = d } } } return [t * (1 + 0.16 * fbm(n, x / 9, cx, 2)), izq] })
     for (let q = 0; q < H; q++) for (let i = 0; i < W; i++) {
-      const x = X0 + i * paso, y = Y0 + q * paso, u = (x - cx) / a, [t, izq] = cima[i]
+      // The field is read through a small warp, which breaks the smooth outline into billows; the scene only blurs it.
+      const xr = X0 + i * paso, yr = Y0 + q * paso, x = xr + 18 * fbm(n, xr / 46, yr / 26 + 9, 3), y = yr + 11 * fbm(n2, xr / 40 + 5, yr / 26, 3), u = (x - cx) / a, [t, izq] = cima[Math.max(0, Math.min(W - 1, Math.round((x - X0) / paso)))]
       if (Math.abs(u) > 1.04 || t <= 0) continue
       const bajo = base + g * 0.16 * fbm(n2, x / 60, base, 3) * env(u)
       if (y < base - t || y > bajo + 1) continue
@@ -462,9 +463,9 @@ function bancos({ sem, caja: [X0, Y0, w, h], tiras, paso = 2 }) {
 // Thin high clouds around the Moon.
 function cirros() {
   const [X0, Y0, paso, W, H] = [-40, 40, 4, 420, 80], a = ruido(301), b = ruido(302), o = new Float32Array(W * H)
-  for (let q = 0; q < H; q++) for (let i = 0; i < W; i++) { const x = X0 + i * paso, y = Y0 + q * paso, u = x / 190 + 0.9 * fbm(b, x / 260, y / 90, 2); o[q * W + i] = fbm(a, u, (y + 0.16 * x) / 34 + 0.5 * fbm(b, x / 120, y / 40, 2), 4, 0.5) - 0.0011 * Math.abs(y - 190) - 0.00022 * Math.max(0, x - 300) }
+  for (let q = 0; q < H; q++) for (let i = 0; i < W; i++) { const x = X0 + i * paso, y = Y0 + q * paso, u = x / 150 + 0.9 * fbm(b, x / 260, y / 90, 2); o[q * W + i] = fbm(a, u, (y + 0.16 * x) / 30 + 0.7 * fbm(b, x / 110, y / 40, 3), 4, 0.55) - 0.0011 * Math.abs(y - 190) - 0.00022 * Math.max(0, x - 300) }
   const z = (n, area, tol) => aTrazo(contornos(tres(o, W, H), W, H, n, -1), { X0, Y0, paso, esc: 1, curva: true, tol: () => tol, areaMin: () => area })
-  return { velo: z(0.08, 1300, 4.2), claro: z(0.24, 600, 3) }
+  return { velo: z(0.02, 900, 3), claro: z(0.13, 500, 2.6), denso: z(0.25, 300, 2.4) }
 }
 
 // A painted object cut by material: `x` outline, `xs` shade and `xl` light.

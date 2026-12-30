@@ -1,9 +1,7 @@
 // node tools/volcan.mjs  Rebuilds hooks/volcan-relieve.ts: both volcanoes, the lava, the ash column, the forests, the lake and
 // the near shore of the Volcano, simulated and traced as flat outlines. Takes about 20 s.
-import { writeFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { aTrazo, contornos, tres } from './contornos.mjs'
-import { ROOT } from './lib.mjs'
+import { escribeRelieve } from './lib.mjs'
 import { desenfoque, extiende, fbm, muestra, mulberry, proyecta, relieve, roca, ruido, suave } from './terreno.mjs'
 
 const n3 = v => { const m = Math.hypot(...v); return v.map(q => q / m) }
@@ -430,4 +428,4 @@ M.BOLA = trozo({ s0: 0.2, s1: 0.29, n: 7, sem: 21 })
 console.log(Object.entries(M).map(([n, o]) => n + ' ' + Object.values(o).reduce((s, d) => s + d.length, 0)).join(' | '))
 const texto = Object.entries(M).map(([n, o]) => `export const ${n} = {\n${Object.entries(o).map(([k, v]) => `  ${k}: '${v}',\n`).join('')}}\n`).join('')
 const cursos = vol.rios.map(r => r.filter((_, i) => i % 2 === 0).map(p => p.map(v => +v.toFixed(1))))
-writeFileSync(join(ROOT, 'hooks', 'volcan-relieve.ts'), `// Generado por tools/volcan.mjs; no editar a mano.\n${texto}export const PERFIL: [number, number][] = ${JSON.stringify(PERFIL)}\nexport const CURSOS: [number, number][][] = ${JSON.stringify(cursos)}\n`.replaceAll('\n', '\r\n'))
+await escribeRelieve('volcan-relieve.ts', `// Generado por tools/volcan.mjs; no editar a mano.\n${texto}export const PERFIL: [number, number][] = ${JSON.stringify(PERFIL)}\nexport const CURSOS: [number, number][][] = ${JSON.stringify(cursos)}\n`.replaceAll('\n', '\r\n'))

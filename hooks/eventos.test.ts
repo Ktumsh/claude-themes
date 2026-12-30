@@ -1,5 +1,5 @@
 import { expect, mock, test } from 'claude-code/testing'
-import { ESTADO_INICIAL, esquina, siguiente, unCompas } from './comun.ts'
+import { acortar, ESTADO_INICIAL, esquina, siguiente, unCompas } from './comun.ts'
 import { nevada } from './nevada.ts'
 import { TEMAS } from './temas.ts'
 
@@ -152,8 +152,8 @@ test('en toda escena una luz ámbar late mientras Claude te espera, y se apaga a
   const base = siguiente(ESTADO_INICIAL, 0, { contexto: 45, limite: 50, trabajando: true })
   const espera = siguiente(base, t, { espera: true })
   const responde = siguiente(espera, t + 60_000, { espera: false })
-  const luz = /class="leb" opacity="(\d)"/g
-  const luces = (id: string, s: typeof base, ms: number) => [...TEMAS[id]!.escena({ ...s, idioma: 'es', clawd: ms % 2 === 0 }, ms).matchAll(luz)].map(m => m[1]).join()
+  const luz = /class="leb"(?: opacity="(\d)")?><radial/g
+  const luces = (id: string, s: typeof base, ms: number) => [...TEMAS[id]!.escena({ ...s, idioma: 'es', clawd: ms % 2 === 0 }, ms).matchAll(luz)].map(m => m[1] ?? '1').join()
   for (const id of Object.keys(TEMAS)) {
     expect([id, luces(id, base, t)]).toEqual([id, ''])
     for (const ms of [t + 5_000, t + 5_001]) expect([id, luces(id, espera, ms)]).toEqual([id, '1'])
@@ -179,6 +179,12 @@ test('el letrero queda entero y cerca del borde en toda proporción de ventana',
     const visible = a > 160 ? 500 + 80_000 / a : 1000
     expect(pie <= visible + 1 && pie > visible - 50).toBe(true)
   }
+})
+
+test('acortar conserva los valores', () => {
+  expect(acortar('<path d="M7.0.5h10" fill="#102030" fill-opacity=".5"/>')).toBe('<path d="M7.0.5h10" fill="#10203080"/>')
+  expect(acortar('<g class="a" opacity="1" style="animation-delay:-.00s;transform:translate(0px,10px)">')).toBe('<g class="a" style="animation-delay:-.00s;transform:translate(0,10px)">')
+  expect(acortar('@keyframes a{0%{opacity:0}5.50%{opacity:0}100%{opacity:1}}')).toBe('@keyframes a{0%,5.5%{opacity:0}100%{opacity:1}}')
 })
 
 test('unCompas mete el desfase en los keyframes y da a todo el mismo inicio y fin', () => {

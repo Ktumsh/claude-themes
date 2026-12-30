@@ -65,11 +65,11 @@ const PATIO = [[1096, 12, 236], [1142, 18, 158], [1058, 20, 112], [98, 36, 440],
 const DELANTE = [[1562, 34, 476], [1496, 18, 316], [1612, 8, 380], [1466, 34, 132]].map(([x, d, h]) => [x, gd(x) + d, h])
 
 // Drifts seen from eye height: the height only shades the ground, and its edge stays the one the scene draws.
-function nevado({ borde, hasta, arboles, largo, sem, sastrugi = 1, x0 = -20, x1 = 1620, q = [0.24, 0.72, 0.9], areas = [900, 700, 260], hoyos = [], dir = 0.34 }) {
+function nevado({ borde, hasta, arboles, largo, sem, sastrugi = 1, x0 = -20, x1 = 1620, q = [0.24, 0.72, 0.9], areas = [900, 700, 260], hoyos = [], dir = 0.34, paso = 58, onda = 1.1 }) {
   const e = 0.5, y0 = 690, W = Math.round((x1 - x0) * e), H = Math.round((hasta - y0) * e), tono = new Float32Array(W * H).fill(-9), som = new Float32Array(W * H), [n1, n2, n3_] = [ruido(sem), ruido(sem + 1), ruido(sem + 2)], vis = []
   // Long low drifts lying across the view, each with a gentle back and a short steep face, broken up by the wind.
   const alt = (a, b) => {
-    const v = b / 58 + 1.1 * fbm(n1, a / 260, b / 150, 2) + a * dir / 400, f = v - Math.floor(v), lomo = f < 0.7 ? suave(f / 0.7) : suave((1 - f) / 0.3)
+    const v = b / paso + onda * fbm(n1, a / 260, b / 150, 2) + a * dir / 400, f = v - Math.floor(v), lomo = f < 0.7 ? suave(f / 0.7) : suave((1 - f) / 0.3)
     return 20 * fbm(n1, a / 330, b / 170, 2, 0.4) + sastrugi * (6.5 * lomo * lim(0.45 + 1.5 * fbm(n2, a / 150 + 7 * Math.floor(v), Math.floor(v) * 3.7, 2), 0, 1.2) + 2.2 * fbm(n3_, a / 90, b / 17, 2))
   }
   for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
@@ -91,11 +91,11 @@ function nevado({ borde, hasta, arboles, largo, sem, sastrugi = 1, x0 = -20, x1 
   // Everything stays a little inside the crest.
   const dentro = (f, s) => f.map((v, i) => (Math.floor(i / W) / e + y0 < borde((i % W) / e + x0) + 1 ? -9 * s : v))
   const T = (f, n, s, a, t) => aTrazo(contornos(dentro(f, s), W, H, n, -1 * s), { X0: x0, Y0: y0, paso: 1 / e, esc: 1, curva: true, tol: ([x, y]) => t * (0.45 + (y - 700) / 200) * (1 + 0.5 * trasChat(x)), areaMin: ([x, y]) => a * (0.3 + (y - 700) / 160) * (1 + 0.6 * trasChat(x)) })
-  return { sombra: T(k, cu(q[0]), -1, areas[0], 3.4), luz: T(k, cu(q[1]), 1, areas[1], 3.4), brillo: T(k, cu(q[2]), 1, areas[2], 2.8), arboles: T(desenfoque(som, W, H, 1), 0.5, 1, 160, 2.2) }
+  return { sombra: T(k, cu(q[0]), -1, areas[0], 3.4), luz: [].concat(q[1]).map((c, i) => T(k, cu(c), 1, areas[1] * (1 - 0.4 * i), 3.4 + 0.8 * i)), brillo: T(k, cu(q[2]), 1, areas[2], 2.8), arboles: T(desenfoque(som, W, H, 1), 0.5, 1, 160, 2.2) }
 }
 const medio = () => nevado({ borde: gm, hasta: 800, arboles: MEDIOS, largo: 0.26, sem: 731, sastrugi: 0.8, q: [0.2, 0.74, 0.995], areas: [900, 1100, 9999] })
-const patio = () => nevado({ borde: gy, hasta: 936, arboles: PATIO, largo: 0.3, sem: 745, hoyos: [[1292, 800, 120, 14, -0.12]] })
-const frente = () => nevado({ borde: gd, hasta: 1060, arboles: DELANTE, largo: 0.2, sem: 757, q: [0.2, 0.78, 0.995], areas: [1500, 1300, 9999] })
+const patio = () => nevado({ borde: gy, hasta: 936, arboles: PATIO, largo: 0.3, sem: 745, paso: 96, onda: 2.4, dir: 0.7, q: [0.24, [0.6, 0.82], 0.995], areas: [900, 900, 9999], hoyos: [[1292, 800, 120, 14, -0.12]] })
+const frente = () => nevado({ borde: gd, hasta: 1060, arboles: DELANTE, largo: 0.2, sem: 757, paso: 120, onda: 1.5, dir: 0.5, q: [0.2, [0.66, 0.85], 0.995], areas: [1500, 1600, 9999] })
 
 // Frozen lake between the far bank and the yard: clear ice, windblown snow on it and pressure cracks.
 const RIBERA = x => 731 + 4 * fbm(nB, x / 46, 5, 3) - 3 * g(x, 760, 160)
@@ -189,9 +189,22 @@ function dCabana(x, y, z) {
   return r
 }
 const smax = (a, b, k) => -smin(-a, -b, k)
-const cabana = () => porMaterial(solido(dCabana, { x0: -128, y0: -138, w: 256, h: 166, e: 3, inc: 0.13, giro: -0.4 }), {
-  piedra: [0.3, 0.44], alero: [], tabla: [0.24], tronco: [0.24, 0.35], testa: [0.34], vidrio: [], marco: [0.34], puerta: [0.24], herraje: [], escalon: [0.5], nieve: [0.42, 0.62, 0.8],
-}, { esc: 2, tol: 0.75, tolT: 1.15, area: 14, curva: ['nieve'] })
+// Log ends are too small to trace: only their centres are kept, and the scene draws them as round dots.
+function testas(l, inc, giro) {
+  const { L, D, muro } = CAB, N = 7, h = muro / N, [ci, si, cg, sg] = [Math.cos(inc), Math.sin(inc), Math.cos(giro), Math.sin(giro)], r = []
+  for (const s of [-1, 1]) for (let i = 0; i < N; i++) {
+    const x = s * (L / 2 - 1), y = (i + 1) * h, z = D / 2 + 6 + 3 * az(i, 2), px = x * cg + z * sg, py = -(y * ci - (z * cg - x * sg) * si), q = Math.floor((py - l.y0) * l.e) * l.W + Math.floor((px - l.x0) * l.e)
+    if (l.mat[q] === 'testa') r.push(`M${Math.round(2 * px)} ${Math.round(2 * py)}h0`)
+  }
+  return r.join('')
+}
+function cabana() {
+  const l = solido(dCabana, { x0: -128, y0: -138, w: 256, h: 166, e: 3, inc: 0.13, giro: -0.4 }), t = testas(l, 0.13, -0.4)
+  l.mat = l.mat.map(m => (m === 'testa' ? 'tronco' : m))
+  return { ...porMaterial(l, {
+  piedra: [0.3, 0.44], alero: [], tabla: [0.24], tronco: [0.24, 0.35], vidrio: [], marco: [0.34], puerta: [0.24], herraje: [], escalon: [0.5], nieve: [0.42, 0.62, 0.8],
+  }, { esc: 2, tol: 0.75, tolT: 1.15, area: 14, curva: ['nieve'] }), testas: [t] }
+}
 
 // ---------- Snowman ----------
 

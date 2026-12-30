@@ -1,5 +1,5 @@
 import { cuadrilla, CLAWD_CSS, CLAWD_DEFS, CSS_ESPERA, CSS_FIESTA, CSS_RESPIRA, CSS_SUENO, CSS_TROPIEZO, DEFS_FIESTA, DEFS_SUENO, escala, faseAlParar, figura, paseo, recorrido, retrasoTarea, sombra, sprite, zetas, type Tarea } from './clawd.ts'
-import { apretar, azar, defsLuna, discoLunar, enCurso, enTarea, esquina, etiquetas, eventoVigente, faseLunar, fundidoFijo, luzEspera, mezcla, muestreada, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, transcurrido, unionItems, type Estado, type Compas, unCompas } from './comun.ts'
+import { acortar, apretar, azar, defsLuna, discoLunar, enCurso, enTarea, esquina, etiquetas, eventoVigente, faseLunar, fundidoFijo, luzEspera, mezcla, muestreada, pasada, pct, relojFase, retrasoEvento, TEXTO_MS, transcurrido, unionItems, type Estado, type Compas, unCompas } from './comun.ts'
 import { ADULTA, JOVEN, LEJANA, MACIZO, ROCA1, ROCA2, ROCA3, ROCA4, SUELO, VIEJA } from './cordillera-relieve.ts'
 
 const { n, r } = azar(19)
@@ -460,7 +460,7 @@ export function cordillera(s: Estado, ahoraMs: number): string {
   const luzA = luzDe(antesL)
 
   // Mantos encajados: cada nivel contiene al anterior, así basta con encender el siguiente encima.
-  const manto = (id: string, { nieve, niveles, tosca }: { nieve: string[]; niveles: number[]; tosca?: string[] }, color: string, labio = '') => {
+  const manto = (id: string, { nieve, niveles, tosca }: { nieve: string[]; niveles: number[]; tosca?: string[] }, color: string, gruesa = false) => {
     const base = (v: number) => niveles.reduce((m, q, i) => (Math.abs(q - v) < Math.abs(niveles[m]! - v) ? i : m), 0)
     const [b0, b1] = [Math.min(base(c), base(cA)), Math.max(base(c), base(cA))]
     // Al pasar, los niveles intermedios usan el trazo tosco, que son los impares.
@@ -473,9 +473,10 @@ export function cordillera(s: Estado, ahoraMs: number): string {
       if (w !== wA) reglas.push(muestra(`x${id}${k}`, p => `opacity:${redondo(peso(k, mezcla(cA, c, p)))}`, 8))
       const de = `class="x${id}${k}" opacity="${redondo(w)}"`
       const d = medios.includes(nivel) ? tosca![nivel >> 1] : nieve[nivel]
-      return [[labio && `<use href="#lb${k}" ${de} x="-1" y="2.4" fill="${labio}"/>`, `<g ${de} fill="${color}"><path${labio && ` id="lb${k}"`} d="${d}"/></g>`] as const]
+      const nieva = `<g ${de} fill="${color}"><path${gruesa ? ` id="lb${k}" filter="url(#ng)"` : ''} d="${d}"/></g>`
+      return [[gruesa ? `<g ${de}><use href="#lb${k}" filter="url(#ns)"/></g>` : '', nieva] as const]
     }).reverse()
-    // Los labios van todos debajo: el de un manto chico no debe marcarse sobre el grande.
+    // Las sombras van todas debajo: la de un manto chico no debe marcarse sobre el grande.
     return capas.map(q => q[0]).join('') + capas.map(q => q[1]).join('')
   }
   const conLuna = (w: number) => (0.25 + 0.75 * w).toFixed(4)
@@ -493,7 +494,7 @@ export function cordillera(s: Estado, ahoraMs: number): string {
   const enNieve = (atributos: string, html: string) => atributos && `<g ${atributos}>${html}</g>`
   const nMedia = cubre('xa2', rampa(0.3, 1))
   const nArbol = cubre('xa1', rampa(0.12, 0.6))
-  const loma = `<use href="#s2" fill="url(#gc)"/><g clip-path="url(#m2)"><path d="${SUELO.sombra}" fill="#0c0b22" fill-opacity=".42"/><path d="${SUELO.luz}" fill="#8f8cc0" fill-opacity=".13"/>${enNieve(cubre('xr4', rampa(0.5, 1)), '<use href="#s2" fill="#8286b8" fill-opacity=".5"/>')}${manto('s', SUELO, '#a9afd6', '#4d4f86')}<path d="${CAMINOS}" fill="#6a6492" fill-opacity=".5"/>${enNieve(cubre('xr3', rampa(0.25, 0.6)), `<g stroke="#2b2a5c" stroke-opacity=".5" stroke-linecap="round">${HUELLAS}</g>`)}<rect y="860" width="1600" height="150" fill="url(#hondo)"/></g>${menguante(2)}`
+  const loma = `<use href="#s2" fill="url(#gc)"/><g clip-path="url(#m2)"><path d="${SUELO.sombra}" fill="#0c0b22" fill-opacity=".42"/><path d="${SUELO.luz}" fill="#8f8cc0" fill-opacity=".13"/>${enNieve(cubre('xr4', rampa(0.5, 1)), '<use href="#s2" fill="#8286b8" fill-opacity=".5"/>')}${manto('s', SUELO, '#a9afd6', true)}<path d="${CAMINOS}" fill="#6a6492" fill-opacity=".5"/>${enNieve(cubre('xr3', rampa(0.25, 0.6)), `<g stroke="#2b2a5c" stroke-opacity=".5" stroke-linecap="round">${HUELLAS}</g>`)}<rect y="860" width="1600" height="150" fill="url(#hondo)"/></g>${menguante(2)}`
   const matorral = (cerca: boolean) => COIRON.filter(q => (q.y > 846) === cerca).map(q => `<use href="#${q.id}" x="${q.x}" y="${q.y}"/>`).join('')
   const rocas = `<path d="${SOMBRAS_ROCA}" fill="#0b0a1e" fill-opacity=".5"/>${ROCAS.map(roca).join('')}${enNieve(cubre('xr1', rampa(0.1, 0.45)), `<g fill="#dfe3f4">${ROCAS.map(q => `<use href="#rn${q.m}" transform="translate(${q.x} ${q.y})scale(${redondea(q.e * 50) / 100})"/>`).join('')}</g>`)}`
   const montones = enNieve(cubre('xr2', rampa(0.5, 0.95)), `<path d="${MONTONES}" fill="#a4a9d2"/>`)
@@ -587,7 +588,7 @@ ${nieveLetrero}<path d="${MONTICULO}" fill="url(#gmo)"/>${enNieve(cubre('xt4', r
   const opAurora = (w: number) => (0.16 + 0.14 * w) / 0.3
   if (hayTrabajo) reglas.push(pasoT('xa', `opacity:${opAurora(w0).toFixed(4)}`))
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice"><defs>${s.clawd ? CLAWD_DEFS + (s.inactivo ? DEFS_SUENO : '') + (fiesta ? DEFS_FIESTA : '') : ''}
+  return acortar(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice"><defs>${s.clawd ? CLAWD_DEFS + (s.inactivo ? DEFS_SUENO : '') + (fiesta ? DEFS_FIESTA : '') : ''}
 <linearGradient id="cielo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#070a16"/><stop offset=".5" stop-color="#121834"/><stop offset=".72" stop-color="#2b2550"/><stop offset=".9" stop-color="#4a3058"/><stop offset="1" stop-color="#5a3552"/></linearGradient>
 <linearGradient id="gl" x1="0" y1="500" x2="0" y2="700" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#4b477a"/><stop offset="1" stop-color="#403b6c"/></linearGradient>
 <linearGradient id="gm" x1="0" y1="300" x2="0" y2="800" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#4a4678"/><stop offset="1" stop-color="#322f5c"/></linearGradient>
@@ -614,7 +615,7 @@ ${ev === 'rayo' ? '<filter id="polvo" x="-.4" y="-.3" width="1.8" height="1.6"><
 <radialGradient id="hm" cx="0" cy="0" r="125" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffd2dc" stop-opacity=".8"/><stop offset=".3" stop-color="#d6a9bd" stop-opacity=".5"/><stop offset="1" stop-color="#8d86a6" stop-opacity="0"/></radialGradient>
 <radialGradient id="bgl"><stop offset="0" stop-color="#ff6b86" stop-opacity=".55"/><stop offset=".08" stop-color="#ff4d6d" stop-opacity=".3"/><stop offset=".3" stop-color="#e8406a" stop-opacity=".1"/><stop offset="1" stop-color="#e8406a" stop-opacity="0"/></radialGradient>
 <radialGradient id="bgn"><stop offset="0" stop-color="#ff9ab0" stop-opacity=".45"/><stop offset=".45" stop-color="#ff8fa6" stop-opacity=".15"/><stop offset="1" stop-color="#ff8fa6" stop-opacity="0"/></radialGradient>
-<radialGradient id="bgc"><stop offset="0" stop-color="#fff"/><stop offset=".25" stop-color="#ffd0da" stop-opacity=".95"/><stop offset=".6" stop-color="#ff5c7a" stop-opacity=".5"/><stop offset="1" stop-color="#ff3d63" stop-opacity="0"/></radialGradient>
+<filter id="ng" filterUnits="userSpaceOnUse" x="-20" y="750" width="1640" height="270" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".018 .05" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="17" xChannelSelector="R" yChannelSelector="G"/><feGaussianBlur stdDeviation=".8 .5" result="n"/><feGaussianBlur stdDeviation="9 3.5"/><feOffset dx="5" dy="-3.5"/><feComposite in="n" operator="out"/><feColorMatrix values="0 0 0 0 .3 0 0 0 0 .32 0 0 0 0 .56 0 0 0 .9 0"/><feComposite in2="n" operator="atop"/></filter><filter id="ns" filterUnits="userSpaceOnUse" x="-20" y="750" width="1640" height="270"><feOffset dx="-3" dy="5"/><feGaussianBlur stdDeviation="6 3"/><feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 .01 0 0 0 .7 0"/></filter><radialGradient id="bgc"><stop offset="0" stop-color="#fff"/><stop offset=".25" stop-color="#ffd0da" stop-opacity=".95"/><stop offset=".6" stop-color="#ff5c7a" stop-opacity=".5"/><stop offset="1" stop-color="#ff3d63" stop-opacity="0"/></radialGradient>
 ${[LEJANA, MACIZO, SUELO].map((k, i) => `<path id="s${i}" d="${k.silueta}"/><clipPath id="m${i}"><use href="#s${i}"/></clipPath>`).join('')}${DEFS_MATAS}${DEFS_ROCAS}${DEFS_ARAUCARIAS}${COPITAS.map((d, i) => `<path id="b${i}" d="${d}"/>`).join('')}
 </defs><style>
 .e{animation-name:tw;animation-timing-function:ease-in-out;animation-iteration-count:infinite}@keyframes tw{0%,100%{opacity:.2}50%{opacity:1}}
@@ -637,5 +638,5 @@ ${macizo}${andinistas}${alud}${penachos}${bengala}<rect y="560" width="1600" hei
 <g class="jr" style="${fase(120, 1, 0, 2)}" opacity=".8"><ellipse cx="500" cy="742" rx="260" ry="20" fill="url(#jiron)"/><ellipse cx="850" cy="744" rx="230" ry="18" fill="url(#jiron)"/><ellipse cx="1150" cy="728" rx="230" ry="17" fill="url(#jiron)"/></g>
 <g fill="url(#gb)"><path id="md" d="${LOMA_MEDIA}"/></g>${enNieve(nMedia, `<use href="#md" fill="url(#gbn)" fill-opacity=".72"/>`)}<g fill="#1d1b3a">${BOSQUE}</g>
 ${loma}${SOMBRAS_ATRAS}${ATRAS.map(a => arbol(a, nArbol && `${nArbol} fill="#dfe3f4"`)).join('')}${matorral(false)}${refugio}${baliza}${llamada}${rocas}${SOMBRAS_DELANTE}${DELANTE.map(a => arbol(a, nArbol && `${nArbol} fill="#dfe3f4"`)).join('')}${APACHETA}${CARPA}${matorral(true)}${montones}${clawd}${conVelo(1, coposHtml)}${letrero}
-</svg>`
+</svg>`)
 }

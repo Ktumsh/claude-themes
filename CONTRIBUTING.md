@@ -89,6 +89,7 @@ Helpers from `hooks/comun.ts` you are expected to use:
 | `esquina` | Pins the indicator to the bottom-left corner of what the app actually shows |
 | `discoLunar`, `defsLuna`, `faseLunar` | The Moon every scene shares, its gradient and blur for `<defs>`, and the lit side of a phase for a `<mask>` |
 | `luzEspera`, `AMBAR` | The amber light that breathes while Claude waits for the user, with its fade in and out |
+| `acortar` | Wrap the returned string in it when a scene is close to the length limit: the same drawing in fewer characters |
 | `etiquetas`, `TEXTO_MS` | Localized indicator labels and the cross-fade duration of its numbers |
 
 `hooks/oceano.ts` is the reference theme. Copy its finish, its way of handling transitions, phases and events, and its indicator. `hooks/cordillera.ts` is the other approved reference.
