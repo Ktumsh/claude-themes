@@ -34,6 +34,20 @@ const estados = [
   ['old shape, null context', normalizar({ contexto: null, limite: 30, trabajando: true, evento: 'rayo' }), 0],
 ]
 
+// Everything at once: a context jump, a limit jump, work, helpers on the move and an event. Only the length is checked here.
+const cruces = []
+for (const [c0, c1] of [[65, 35], [45, 90], [85, 95], [60, 50], [95, 25]])
+  for (const [l0, l1] of [[15, 85], [85, 5]])
+    for (const evento of [null, 'cometa', 'rayo'])
+      for (const arranca of [false, true])
+        for (const llegan of [true, false]) {
+          const antes = siguiente(f(c0, l0), T0 - 20_000, { trabajando: !arranca, ayudantes: llegan ? 0 : 3 })
+          const s = siguiente(antes, T0, { contexto: c1, limite: l1, trabajando: true, ayudantes: llegan ? 3 : 0, ...(evento ? { evento } : {}) })
+          cruces.push([`${c0}>${c1} ${l0}>${l1} ${evento ?? 'no event'}, ${arranca ? 'work starts' : 'working'}, helpers ${llegan ? 'in' : 'out'}`, s])
+        }
+// Known to go over in those crossings: they warn until each scene is trimmed.
+const AVISAN = ['aurora', 'astillero', 'cordillera', 'nevada']
+
 function keyframes(css) {
   const bloques = []
   const re = /@keyframes\s+([\w-]+)\s*\{/g
@@ -128,6 +142,11 @@ const reescrito = svg =>
     .replace(/ style="([^"]*)"/g, (_, c) => ` style="${cssLargo(c)};"`)
     .replace(/<([\w-]+)([^<>]*)\/>/g, '<$1$2></$1>').length)
 
+const largos = svg => [
+  ...(svg.length >= MAX_CHARS ? [`${svg.length} characters (limit ${MAX_CHARS})`] : []),
+  ...(reescrito(svg) >= MAX_REWRITTEN ? [`${reescrito(svg)} characters once the app rewrites it (limit ${MAX_REWRITTEN})`] : []),
+]
+
 function revisar(svg) {
   const fallos = []
   const raiz = svg.match(/<svg\b[^>]*>/)?.[0] ?? ''
@@ -150,8 +169,7 @@ function revisar(svg) {
   if (/\s(?:class|style)=/.test(raiz)) fallos.push('root <svg> has class or style')
   if (!/viewBox="0 0 1600 1000"/.test(raiz) || !/preserveAspectRatio="xMidYMid slice"/.test(raiz) || !/xmlns="http:\/\/www\.w3\.org\/2000\/svg"/.test(raiz)) fallos.push('root <svg> needs xmlns, viewBox="0 0 1600 1000" and preserveAspectRatio="xMidYMid slice"')
   if (/NaN|undefined|Infinity/.test(svg)) fallos.push('NaN, undefined or Infinity in the output')
-  if (svg.length >= MAX_CHARS) fallos.push(`${svg.length} characters (limit ${MAX_CHARS})`)
-  if (reescrito(svg) >= MAX_REWRITTEN) fallos.push(`${reescrito(svg)} characters once the app rewrites it (limit ${MAX_REWRITTEN})`)
+  fallos.push(...largos(svg))
   if (!/@media\s*\(prefers-reduced-motion:\s*reduce\)/.test(css)) fallos.push('missing prefers-reduced-motion rule')
   const xml = XMLValidator.validate(svg)
   if (xml !== true) fallos.push(`invalid XML: ${xml.err.msg} (line ${xml.err.line})`)
@@ -179,6 +197,21 @@ for (const id of ids) {
       console.log(`FAIL ${id} [${nombre}]: ${fallo}`)
     }
   }
+  let pasado = [0, '', []]
+  for (const [nombre, s] of cruces) {
+    const svg = fn(s, T0 + 500)
+    const largo = reescrito(svg)
+    peor = Math.max(peor, svg.length)
+    peorReescrito = Math.max(peorReescrito, largo)
+    total++
+    const fallos = largos(svg)
+    if (fallos.length > 0 && largo > pasado[0]) pasado = [largo, nombre, fallos]
+  }
+  if (pasado[0] > 0) {
+    const avisa = AVISAN.includes(id)
+    if (!avisa) malos++
+    console.log(`${avisa ? 'WARN' : 'FAIL'} ${id} [${pasado[1]}]: ${pasado[2].join('; ')}`)
+  } else if (AVISAN.includes(id)) console.log(`NOTE ${id} fits in every crossing: take it out of AVISAN`)
   resumen.push(`${id.padEnd(11)} max ${String(peor).padStart(6)} chars, ${String(peorReescrito).padStart(6)} rewritten`)
 }
 

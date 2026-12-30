@@ -127,7 +127,7 @@ Every signal needs its own metaphor inside the scene. Generic layers shared betw
 - Include `@media (prefers-reduced-motion:reduce){*{animation:none!important}}`. Because attributes hold the final values, the scene is still correct with animations off.
 - The SVG is under 122 000 characters in every state, extreme combinations included (the app refuses over 131 072), ideally under 60 000.
 - Random data comes from `azar(<your own seed>)` at module level, never inside the function.
-- `npm run scan` also estimates the length after the app rewrites the markup (`<rect/>` becomes `<rect></rect>`, `#f00` becomes `rgb(255, 0, 0)`) and fails at 131 072: the app leaves out a still scene over that.
+- `npm run scan` also estimates the length after the app rewrites the markup (`<rect/>` becomes `<rect></rect>`, `#f00` becomes `rgb(255, 0, 0)`) and fails at 131 072: the app leaves out a still scene over that. It also crosses a context jump, a limit jump, work, helpers and an event at once; the scenes in `AVISAN` (`tools/scan.mjs`) only warn there until they are trimmed.
 
 ### Loops, transitions, events
 

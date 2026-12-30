@@ -7,7 +7,8 @@ const f1 = (v: number) => +v.toFixed(1)
 const o2 = (v: number) => +v.toFixed(2)
 const o3 = (v: number) => +v.toFixed(3)
 type Parada = [number, string, number?]
-const paradas = (ps: Parada[]) => ps.map(([o, c, a]) => `<stop offset="${o}" stop-color="${c}"${a === undefined ? '' : ` stop-opacity="${a}"`}/>`).join('')
+const conAlfa = (c: string, a = 1) => (a === 1 ? c : c + Math.round(a * 255).toString(16).padStart(2, '0'))
+const paradas = (ps: Parada[]) => ps.map(([o, c, a]) => `<stop offset="${o}" stop-color="${conAlfa(c, a)}"/>`).join('')
 const lin = (id: string, attrs: string, ps: Parada[]) => `<linearGradient id="${id}" ${attrs}>${paradas(ps)}</linearGradient>`
 const radial = (id: string, ps: Parada[], attrs = '') => `<radialGradient id="${id}" ${attrs}>${paradas(ps)}</radialGradient>`
 const VERT = 'x1="0" y1="0" x2="0" y2="1"'
@@ -23,7 +24,7 @@ function relativo(d: string, dec: number) {
   const pon = (c: string, ns: string[]) => {
     const pega = c === previo && c !== 'z' && c !== 'm'
     let t = pega ? '' : c
-    ns.forEach((n, i) => (t += (i === 0 && !pega) || n[0] === '-' ? n : ` ${n}`))
+    ns.forEach((n, i) => (t += (i === 0 && !pega) || n[0] === '-' || (n[0] === '.' && /\.\d+$/.test(t || out)) ? n : ` ${n}`))
     out += t
     previo = c
   }
@@ -64,8 +65,8 @@ const suave = (a: number, b: number, v: number) => {
   return t * t * (3 - 2 * t)
 }
 const tinte = (a: string, b: string, t: number) => `#${[1, 3, 5].map(i => Math.round(mezcla(parseInt(a.slice(i, i + 2), 16), parseInt(b.slice(i, i + 2), 16), t)).toString(16).padStart(2, '0')).join('')}`
-const traza = (d: string, fill: string, o?: number) => `<path d="${d}" fill="${fill}"${o === undefined ? '' : ` fill-opacity="${o}"`}/>`
-const raya = (d: string, color: string, w: number, o?: number, extra = '') => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${f1(w)}"${o === undefined ? '' : ` stroke-opacity="${o}"`}${extra}/>`
+const traza = (d: string, fill: string, o?: number) => `<path d="${d}" fill="${conAlfa(fill, o)}"/>`
+const raya = (d: string, color: string, w: number, o?: number, extra = '') => `<path d="${d}" fill="none" stroke="${conAlfa(color, o)}" stroke-width="${f1(w)}"${extra}/>`
 const poli = (p: P[]) => `M${p.map(([x, y]) => `${f1(x)} ${f1(y)}`).join('L')}z`
 const seg = (a: P, b: P) => `M${f1(a[0])} ${f1(a[1])}L${f1(b[0])} ${f1(b[1])}`
 const fluida = (p: P[], sigue = false) =>
@@ -73,7 +74,7 @@ const fluida = (p: P[], sigue = false) =>
     .map(([x, y], i) => {
       if (!i) return `${sigue ? 'L' : 'M'}${f1(x)} ${f1(y)}`
       const [a, b, d] = [p[Math.max(0, i - 2)]!, p[i - 1]!, p[Math.min(p.length - 1, i + 1)]!]
-      return `C${f1(b[0] + (x - a[0]) / 6)} ${f1(b[1] + (y - a[1]) / 6)} ${f1(x - (d[0] - b[0]) / 6)} ${f1(y - (d[1] - b[1]) / 6)} ${f1(x)} ${f1(y)}`
+      return `${i === 1 ? `C${f1(b[0] + (x - a[0]) / 6)} ${f1(b[1] + (y - a[1]) / 6)} ` : 'S'}${f1(x - (d[0] - b[0]) / 6)} ${f1(y - (d[1] - b[1]) / 6)} ${f1(x)} ${f1(y)}`
     })
     .join('')
 
@@ -791,7 +792,31 @@ const pintar = (n: Nombre, v: number) => {
   }
   return h
 }
-const [TOPE_FOLLAJE, TOPE_PODA] = [33_500, 37_000]
+// Hojas seguidas que nacen en un mismo punto: el traslado se escribe una vez.
+const reunir = (html: string) =>
+  html.replace(/<use href="#\w+" transform="translate\((-?\d+ -?\d+)\)[^>]*>(?:<use href="#\w+" transform="translate\(\1\)[^>]*>){2,}/g, (t, p) => `<g transform="translate(${p})">${t.replaceAll(`translate(${p})`, '')}</g>`)
+// Las hojas ya crecidas son iguales en las copias de un fundido: se definen una vez y cada copia las cita.
+function compartir(copias: string[], defs: string[]) {
+  const piezas = (h: string): string[] => h.match(/<[^>]+>/g) ?? []
+  const hoja = (t?: string) => t?.startsWith('<use')
+  for (let j = 1; j < copias.length; j++) {
+    const [a, b] = [piezas(copias[j - 1]!), piezas(copias[j]!)]
+    for (let i = 0; i < a.length; i++) {
+      const k = hoja(a[i]) ? b.indexOf(a[i]!) : -1
+      if (k < 0) continue
+      let n = 1
+      while (hoja(a[i + n]) && a[i + n] === b[k + n]) n++
+      const tramo = a.slice(i, i + n).join('')
+      i += n - 1
+      if (tramo.length < 90) continue
+      const id = `x${defs.length}`
+      defs.push(`<g id="${id}">${tramo}</g>`)
+      copias = copias.map(h => h.replace(tramo, `<use href="#${id}"/>`))
+    }
+  }
+  return copias
+}
+const [TOPE_FOLLAJE, TOPE_PODA] = [32_375, 35_800]
 const follaje = (v: number) => NOMBRES.reduce((a, n) => a + pintar(n, v).length, 0)
 
 // Guion de una sola pasada: [segundo, declaración].
@@ -902,9 +927,9 @@ function ayudar(s: Estado, ahoraMs: number, ev: string | null, reglas: string[])
       const pasos: [number, string][] = []
       camino.forEach((q, k) => {
         const seg = d / PASO_A
-        pasos.push([seg, `opacity:${k ? 1 : 0};${lugarA(q)}`])
+        pasos.push([seg, `${k === 0 ? 'opacity:0;' : k === camino.length - 1 ? 'opacity:1;' : ''}${lugarA(q)}`])
         if (k === 0) pasos.push([0.18, `opacity:1;${lugarA([mezcla(q[0], camino[1]![0], (0.18 * PASO_A) / tramos[0]!), 0, mezcla(q[2], camino[1]![2], (0.18 * PASO_A) / tramos[0]!)])}`])
-        if (k === 2) pasos.push([seg + (tramos[2]! * 0.6) / PASO_A, `opacity:1;${lugarA([i === 2 ? -1.6 : 1.6, MESA, 7], 0.12)}`])
+        if (k === 2) pasos.push([seg + (tramos[2]! * 0.6) / PASO_A, `${lugarA([i === 2 ? -1.6 : 1.6, MESA, 7], 0.12)}`])
         d += tramos[k] ?? 0
       })
       const ks = sale ? pasos.map(([seg, x]): [number, string] => [dur - seg, x]).reverse() : pasos
@@ -975,17 +1000,18 @@ export function invernadero(s: Estado, ahoraMs: number): string {
   const nC = directo ? 0 : cambia ? (ev === null && Math.abs(c - cA) > 0.3 && Math.max(c, cA) < 0.7 ? 2 : 1) : 0
   if (nC) reglas.push(fundidoFijo('cp', nC, transcurrido(s.contextoMs, ahoraMs)))
   const pasoC = pasada(s.contextoMs, ahoraMs)
-  const copia = (n: Nombre, v: number, clase: string) => {
+  const compartidas: string[] = []
+  const copia = (n: Nombre, v: number, clase: string, html = pintar(n, v)) => {
     const m = MATAS[n] as Mata
-    if (!m.alto) return pintar(n, v)
+    if (!m.alto) return html
     reglas.push(pasoC(clase, `transform:scale(${o3(m.alto(cA) / m.alto(v))})`))
-    return `<g class="${clase}" style="transform-origin:${m.pie.join('px ')}px;transform:scale(${o3(m.alto(c) / m.alto(v))})">${pintar(n, v)}</g>`
+    return `<g class="${clase}" style="transform-origin:${m.pie.join('px ')}px;transform:scale(${o3(m.alto(c) / m.alto(v))})">${html}</g>`
   }
   // Un macizo es un solo grupo animado por copia: cada capa aparte cuesta hilo principal.
   const brota = (...ns: Nombre[]): string => {
     const de = (v: number) => ns.map(n => pintar(n, v)).join('')
     const nueva = de(c)
-    if (!cambia || nueva === de(cA)) return nueva
+    if (!cambia || nueva === de(cA)) return reunir(nueva)
     if (recorta && !(MATAS[ns[0]!] as Mata).dura) {
       const partes = { tallos: '', bajas: '', altas: '' }
       for (const n of ns) {
@@ -1002,13 +1028,14 @@ export function invernadero(s: Estado, ahoraMs: number): string {
         partes.bajas += deMesa ? lote(false) + lote(true) : lote(false)
         partes.altas += deMesa ? '' : lote(true)
       }
-      return evento('pn', nueva) + evento('pt', partes.tallos) + evento('pb', partes.bajas) + (partes.altas ? evento('pa', partes.altas) : '')
+      return evento('pn', reunir(nueva)) + evento('pt', partes.tallos) + evento('pb', partes.bajas) + (partes.altas ? evento('pa', partes.altas) : '')
     }
-    if (directo) return ns.map(n => copia(n, c, `${n}0`)).join('')
-    return `<g class="cp" style="isolation:isolate">${Array.from({ length: nC + 1 }, (_, j) => {
-      const v = mezcla(cA, c, j / nC)
-      const dentro = ns.map(n => copia(n, v, `${n}${j}`))
-      return `<g class="cp${j}"${j < nC ? ' opacity="0"' : ''}>${dentro.join('')}</g>`
+    if (directo) return reunir(ns.map(n => copia(n, c, `${n}0`)).join(''))
+    const vs = Array.from({ length: nC + 1 }, (_, j) => mezcla(cA, c, j / nC))
+    const htmls = ns.map(n => compartir(vs.map(v => pintar(n, v)), compartidas))
+    return `<g class="cp" style="isolation:isolate">${vs.map((v, j) => {
+      const dentro = ns.map((n, i) => copia(n, v, `${n}${j}`, htmls[i]![j]))
+      return `<g class="cp${j}"${j < nC ? ' opacity="0"' : ''}>${reunir(dentro.join(''))}</g>`
     }).join('')}</g>`
   }
   const mece = (clase: string, D: number, extra: number, [x, y]: P, html: string) => bucle(clase, D, 1.3, extra, html, `;transform-origin:${x}px ${y}px`)
@@ -1201,5 +1228,5 @@ ${TANQUE_ATRAS}${agua}${TANQUE_DELANTE}${gota}${macetero}${ayuda}${FLOR_ATRAS}${
 ${[...new Set(reglas)].join('')}
 ${ESQUINA}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
-</style>${cuerpo}</svg>`
+</style>${compartidas.length ? `<defs>${reunir(compartidas.join(''))}</defs>` : ''}${cuerpo}</svg>`
 }
