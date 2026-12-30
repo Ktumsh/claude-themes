@@ -46,7 +46,7 @@ for (const [c0, c1] of [[65, 35], [45, 90], [85, 95], [60, 50], [95, 25]])
           cruces.push([`${c0}>${c1} ${l0}>${l1} ${evento ?? 'no event'}, ${arranca ? 'work starts' : 'working'}, helpers ${llegan ? 'in' : 'out'}`, s])
         }
 // Known to go over in those crossings: they warn until each scene is trimmed.
-const AVISAN = ['aurora', 'astillero', 'cordillera', 'nevada']
+const AVISAN = ['astillero', 'cordillera', 'nevada']
 
 function keyframes(css) {
   const bloques = []

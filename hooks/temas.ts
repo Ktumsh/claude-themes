@@ -169,7 +169,7 @@ export const TEMAS: Record<string, Tema> = Object.fromEntries([
     },
   }),
   tema('aurora', aurora, {
-    horizonte: 0.58,
+    horizonte: 0.58, refuerzo: 0.25,
     superficies: ['#07141c', '#0c1c26', '#112430', '#162c3a'], textos: ['#eaf7f4', '#bfdcd6', '#8fb3ac'], acento: '#5fe0b0', tinte: '#07141c',
     sonido: {
       escala: ['A5', 'C#6', 'E6', 'B6'],
