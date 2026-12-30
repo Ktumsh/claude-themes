@@ -194,12 +194,12 @@ function alambique() {
 
 const pico = (x, c, a, b) => { const d = x < c ? (c - x) / a : (x - c) / b; return 0.5 * Math.exp(-d * d) + 0.5 * Math.exp(-(d ** 1.25) * 1.3) }
 // Eroded range whose skyline is `cresta`, with a spur towards the viewer every `cada` px.
-function sierra({ cresta, pie, corte, sem, cada, foco, capas, pend, amp, rug, fino, largo = 250, tolB = 0.9 }) {
+function sierra({ cresta, pie, corte, sem, cada, foco, capas, pend, amp, rug, fino, largo = 250, tolB = 0.9, recorta = 0 }) {
   const r = mulberry(sem), al = (a, b) => a + r() * (b - a), alto = x => (pie - cresta(x)) * 1.045, linea = [], espolones = []
   for (let x = -60; x <= 1660; x += 20) linea.push([x, 58 + 10 * Math.sin(x / 37), alto(x)])
   for (let x = -20; x < 1640; x += cada * al(0.6, 1.4)) { const lado = al(-0.6, 0.6) * cada, z = largo * al(0.82, 1.18), h = alto(x); espolones.push({ p: [[x, 58, h], [x + lado * 0.4 + al(-8, 8), 58 + z * 0.35, h * al(0.55, 0.7)], [x + lado, 58 + z, 4]], s: pend }) }
   const T = relieve({ X0: -60, X1: 1660, D: 360, cel: 2, pend: 1, sem, amp, esc: 80, pasos: 34, K: 0.13, talud: 1.8, m: 0.5, dif: 0.1, muro: 0, A0: 1.2, aristas: [{ p: linea, s: pend }, ...espolones] })
-  return macizo(T, { vista: { Y0: Math.floor(Math.min(...linea.map(p => pie - p[2])) / 10) * 10 - 20, Y1: corte + 40, Yb: pie, inc: 0.34, zc: 58, paso: 2 }, foco, corte, capas, rug, sem: sem + 70, fino, fondo: corte + 30, borde: () => tolB })
+  return macizo(T, { vista: { Y0: Math.floor(Math.min(...linea.map(p => pie - p[2])) / 10) * 10 - 20, Y1: corte + 40, Yb: pie, inc: 0.34, zc: 58, paso: 2 }, foco, corte, capas, rug, sem: sem + 70, fino, fondo: corte + 30, recorta, borde: () => tolB })
 }
 // Behind the chat the detail is coarser.
 const trasChat = x => { const k = sm(430, 540, x) * sm(1110, 1000, x); return { tol: 1 + 0.7 * k, area: 1 + 2 * k } }
@@ -294,9 +294,9 @@ const BANCOS = [
   { x: -40, y: 318, w: 660, alto: 56, bajo: 30, sem: 14, esc: 0.62, L: [0.1, 0.62, 0.78], cumbres: [[40, 90, 14], [150, 60, 22], [215, 50, 15], [345, 70, 19], [430, 60, 13], [530, 50, 9]] },
   { x: 790, y: 414, w: 400, alto: 60, bajo: 24, sem: 23, esc: 0.62, L: [-0.72, 0.62, 0.32], cumbres: [[860, 46, 11], [940, 50, 27], [1000, 44, 20], [1080, 56, 13]] },
 ]
-function nubes() {
+function nubes(bancos = BANCOS) {
   const paso = 2
-  return BANCOS.map(({ x: x0, y: yb, w, alto, bajo, sem, esc, L, cumbres }) => {
+  return bancos.map(({ x: x0, y: yb, w, alto, bajo, sem, esc, L, cumbres }) => {
     const y0 = yb - alto, W = Math.round(w / paso), H = Math.round((alto + bajo) / paso), A = new Float32Array(W * H), B = new Float32Array(W * H), l = n3(L), E = 44 * esc
     const den = (x, h, z) => {
       let e = -9
@@ -377,10 +377,15 @@ function pule(d) {
 }
 const limpia = v => (typeof v === 'string' && /^M/.test(v) && !/[A-LN-Z]/.test(v) ? pule(v) : Array.isArray(v) ? v.map(limpia) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, q]) => [k, limpia(q)])) : v)
 
+const ts = v => (typeof v === 'string' ? `'${v}'` : Array.isArray(v) ? `[${v.map(ts).join(', ')}]` : typeof v === 'object' ? `{\n${Object.entries(v).map(([k, q]) => `  ${k}: ${ts(q)},\n`).join('')}}` : String(v))
+const peso = v => (typeof v === 'string' ? v.length : typeof v === 'object' ? Object.values(v).reduce((a, q) => a + peso(q), 0) : 0)
+
+export { limpia, nubes, pico, sierra, sm, ts, peso }
+
+if (import.meta.main) {
 const ruta = join(ROOT, 'hooks', 'lavanda-relieve.ts'), pide = process.argv.slice(2)
 const M = pide.length && existsSync(ruta) ? { ...(await import(pathToFileURL(ruta))) } : {}
 for (const [k, f] of Object.entries(PIEZAS)) if (!pide.length || pide.includes(k)) M[k] = limpia(f())
-const ts = v => (typeof v === 'string' ? `'${v}'` : Array.isArray(v) ? `[${v.map(ts).join(', ')}]` : typeof v === 'object' ? `{\n${Object.entries(v).map(([k, q]) => `  ${k}: ${ts(q)},\n`).join('')}}` : String(v))
-const peso = v => (typeof v === 'string' ? v.length : typeof v === 'object' ? Object.values(v).reduce((a, q) => a + peso(q), 0) : 0)
 writeFileSync(ruta, `// Generado por tools/lavanda.mjs; no editar a mano.\n${Object.keys(PIEZAS).filter(k => M[k]).map(k => `export const ${k} = ${ts(M[k])}\n`).join('')}`.replaceAll('\n', '\r\n'))
 for (const [k, v] of Object.entries(M)) console.log(k.padEnd(10), peso(v), typeof v === 'object' ? Object.entries(v).map(([q, d]) => `${q} ${Array.isArray(d) ? d.map(peso).join('+') : peso(d)}`).join('  ') : '')
+}

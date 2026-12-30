@@ -350,7 +350,7 @@ export const TEMAS: Record<string, Tema> = Object.fromEntries([
     },
   }),
   tema('cerezos', cerezos, {
-    horizonte: 0.47,
+    horizonte: 0.47, refuerzo: 0.1,
     superficies: ['#140c14', '#1c121c', '#241824', '#2c1e2d'], textos: ['#fbeef3', '#e0c6d2', '#b497a6'], acento: '#ff8fb8', tinte: '#140c14',
     letra: 'serif',
     sonido: {

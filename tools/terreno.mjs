@@ -139,7 +139,7 @@ function lienzo(x0, y0, w, h, e) {
 const traza = (l, f, n, area, tol) => aTrazo(contornos(tres(f, l.W, l.H), l.W, l.H, n, -1), { X0: l.x0, Y0: l.y0, paso: 1 / l.e, esc: 2, tol: () => tol, areaMin: () => area })
 
 // A rock is a few irregular convex blocks resting on y = 0.
-function roca({ w, h, sem, planos = 11, techo = 0.24, bloques = [[0, 1, 1]], luz = LUZ, liso = false }) {
+function roca({ w, h, sem, planos = 11, techo = 0.24, bloques = [[0, 1, 1]], luz = LUZ, liso = false, hundida = 0 }) {
   const r = mulberry(sem), al = (a, b) => a + r() * (b - a), e = 3, l = lienzo(-w * 0.62, -h * 1.15, w * 1.24, h * 1.2, e), nn = ruido(sem + 9)
   const B = bloques.map(([dx, kw, kh, dz = 0]) => {
     const P = [[al(-0.28, 0.28), -1, techo * al(0.8, 1.5), h * kh * 0.96]]
@@ -150,7 +150,7 @@ function roca({ w, h, sem, planos = 11, techo = 0.24, bloques = [[0, 1, 1]], luz
     const x = X / e + l.x0, y = Y / e + l.y0, gx = x + 1.6 * fbm(nn, x / 9, y / 9, 3), gy = y + 1.6 * fbm(nn, x / 9 + 40, y / 9, 3)
     let zmax = -1e9, cual = -1, n = null, bq = null
     for (const q of B) { let z = 1e9, k = -1; for (const [i, [a, b, c, d]] of q.N.entries()) { const v = (d - a * (gx - q.dx) - b * gy) / c; if (c > 0 && v < z) { z = v; k = i } } if (z > -w * 0.04 && z + q.dz > zmax) { zmax = z + q.dz; cual = k; n = q.N[k]; bq = q } }
-    if (!n || y > 1.5 + 1.2 * fbm(nn, x / 7, 3, 2)) continue
+    if (!n || y > 1.5 + 1.2 * fbm(nn, x / 7, 3, 2) - hundida * (x / w) ** 2) continue
     const c = Y * l.W + X
     l.masa[c] = 1; l.tono[c] = 0.5 + 0.5 * (n[0] * luz[0] - n[1] * luz[1] + n[2] * luz[2]) + (liso ? 0 : 0.07 * fbm(nn, x / 9 + 9, y / 5, 3))
     l.nieve[c] = cual === 0 || (n[1] < -0.8 && y < -h * bq.kh * 0.5) || y < -h * bq.kh * 0.9 + 2 * fbm(nn, x / 8, 7, 2) ? 1 : 0
@@ -164,7 +164,7 @@ function roca({ w, h, sem, planos = 11, techo = 0.24, bloques = [[0, 1, 1]], luz
 
 // Tone outlines of an eroded range: `foco` is the light [x, reach in px], `corte` the y under which nothing shows, and each
 // layer is [field, share of the visible ground, side, smallest area, tolerance]. `fino` coarsens the detail by zone.
-function macizo(t, { vista, foco, corte, capas, fino = () => ({ tol: 1, area: 1 }), rug = 4, sem = 88, borde = () => 0.9, fondo = 660 }) {
+function macizo(t, { vista, foco, corte, capas, fino = () => ({ tol: 1, area: 1 }), rug = 4, sem = 88, borde = () => 0.9, fondo = 660, recorta = 0 }) {
   const { W, N, h, flujo, cel, X0 } = t, nr = ruido(sem), nr2 = ruido(sem + 1), nT = ruido(sem + 2)
   for (let j = 0; j < N; j++) for (let i = 0; i < W; i++) { const x = X0 + i * cel, z = j * cel; h[j * W + i] += rug * (fbm(nr, x / 17, z / 24, 3, 0.55) + 0.8 * (0.5 - Math.abs(fbm(nr2, x / 34, z / 60, 2)) * 2)) }
   const p = proyecta(t, vista), H = p.H, { Y0, paso } = vista
@@ -189,8 +189,10 @@ function macizo(t, { vista, foco, corte, capas, fino = () => ({ tol: 1, area: 1 
   for (const v of Object.values(vis)) v.sort((a, b) => a - b)
   // The last visible row is extended straight down, which costs almost no points.
   for (const k in f) { const o = extiende(f[k], W, H), q1 = Math.round((corte - Y0) / paso); for (let q = q1 + 1; q < H; q++) for (let i = 0; i < W; i++) o[q * W + i] = o[q1 * W + i]; f[k] = tres(tres(o, W, H), W, H) }
+  // `recorta`: ends every tone that many px inside the skyline (negative: just over it), so the scene needs no clip path.
+  const dentro = (k, lado) => (recorta ? f[k].map((v, c) => (Y0 + ((c / W) | 0) * paso < p.perfil[c % W] + recorta ? 1e3 * lado : v)) : f[k])
   const lejos = (y, a, b) => 1 + Math.max(0, (y - corte + a) / b)
-  const traza = ([k, parte, lado, area, tol]) => aTrazo(contornos(f[k], W, H, vis[k][Math.floor(vis[k].length * parte)], lado), { X0, Y0, paso, esc: 1, tol: ([x, y]) => tol * (fino(x).tol + lejos(y, 56, 60) - 1), areaMin: ([x, y]) => area * fino(x).area * lejos(y, 76, 40) })
+  const traza = ([k, parte, lado, area, tol]) => aTrazo(contornos(dentro(k, lado), W, H, vis[k][Math.floor(vis[k].length * parte)], lado), { X0, Y0, paso, esc: 1, tol: ([x, y]) => tol * (fino(x).tol + lejos(y, 56, 60) - 1), areaMin: ([x, y]) => area * fino(x).area * lejos(y, 76, 40) })
   const per = [...p.perfil].map((y, i) => [X0 + i * paso, Math.max(Y0, y)]), fin = per.at(-1)[0]
   return { masa: aTrazo([[...per, [fin, fondo], [X0, fondo]]], { X0: 0, Y0: 0, paso: 1, esc: 1, tol: ([x]) => borde(x), areaMin: () => 0 }), ...Object.fromEntries(Object.entries(capas).map(([k, c]) => [k, traza(c)])) }
 }
