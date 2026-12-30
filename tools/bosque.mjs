@@ -262,8 +262,11 @@ const tonosPenasco = ({ l, umbral }, { osc = 0.3, cla = 0.74, area = [10, 20, 16
   return { masa: trazo(l, l.masa, 0.5, area[0], tol[0]), oscuro: trazo(l, tres(inv, l.W, l.H), -(liso ? LISO - 0.05 : cuantil(l, l.tono, l.masa, osc)), area[1], tol[1]), claro: trazo(l, t, liso ? LISO + 0.05 : cuantil(l, l.tono, l.masa, cla), area[2], tol[2]), musgo: trazo(l, mu, umbral, area[3], tol[3], { crudo: true }), mluz: trazo(l, t.map((v, i) => (mu[i] > umbral ? v : 0)), qm, area[2], tol[2], { crudo: true }) }
 }
 
+export { cuantil, dilata, enTonos, frondoso, lienzo, mata, trazo }
+
 // ---------- Pieces ----------
 
+if (import.meta.main) {
 const F2 = frondoso({ h: 400, w: 250, copa: 0.44, sem: 11, inclina: 0.1, horca: 0.8, rmata: 0.085, junta: 0.86, hoja: 6.2, lobulos: [[-0.24, 0.62, 0.2, 0.07], [0.3, 0.7, 0.2, 0.08], [0.1, 0.88, 0.26, 0.09]], matas: 20 })
 const F3 = frondoso({ h: 470, w: 260, copa: 0.5, sem: 23, inclina: -0.05, horca: 0.85, rmata: 0.08, junta: 0.84, hoja: 6.2, lobulos: [[-0.22, 0.76, 0.24, 0.07], [0.22, 0.64, 0.2, 0.06], [0.1, 0.9, 0.28, 0.08]], matas: 22 })
 const C1 = conifera({ h: 470, w: 200, sem: 3, filas: 25, forma: v => (1 - v) ** 0.9, aguja: 1.15 })
@@ -310,3 +313,4 @@ const enCurva = (pts, x) => { const i = Math.max(1, pts.findIndex(p => p[0] >= x
 for (const [n, o] of Object.entries(M)) console.log(n, Object.entries(o).filter(([, v]) => typeof v === 'string').map(([k, v]) => `${k}: ${v.length}`).join(' | '))
 const texto = Object.entries(M).map(([n, o]) => `export const ${n} = {\n${Object.entries(o).filter(([, v]) => typeof v === 'string').map(([k, v]) => `  ${k}: '${v}',\n`).join('')}}\n`).join('')
 writeFileSync(join(ROOT, 'hooks', 'bosque-relieve.ts'), `// Generado por tools/bosque.mjs; no editar a mano.\n${texto}`.replaceAll('\n', '\r\n'))
+}
