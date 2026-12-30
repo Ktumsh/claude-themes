@@ -365,7 +365,7 @@ export const TEMAS: Record<string, Tema> = Object.fromEntries([
     },
   }),
   tema('acuarela', acuarela, {
-    horizonte: 0.47,
+    horizonte: 0.47, refuerzo: 0.2,
     superficies: ['#0c0f26', '#131838', '#1a2046', '#222856'], textos: ['#eef0fa', '#cdcbe2', '#a09bbc'], acento: '#f6ae8a', tinte: '#0c0f26',
     letra: 'serif',
     sonido: {

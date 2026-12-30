@@ -1,11 +1,10 @@
-// node tools/lago.mjs  Rebuilds hooks/lago-relieve.ts, the clouds, range and far shore of the Moon theme, and hooks/acuarela-relieve.ts,
-// the hills, far shore and stones of Watercolor. Clouds are heaps of puffs lit from the right; hills are eroded and lit by the moon
-// or the sunset; shores are forests of spruces and broad crowns. Takes about 10 s.
+// node tools/lago.mjs  Rebuilds hooks/lago-relieve.ts, the clouds, range and far shore of the Moon theme.
+// Clouds are heaps of puffs lit from the right; hills are eroded and lit by the moon; shores are forests of spruces and broad crowns. Takes about 10 s.
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { aTrazo, contornos, tres } from './contornos.mjs'
 import { ROOT } from './lib.mjs'
-import { desenfoque, fbm, macizo, mulberry, relieve, roca, ruido, suave } from './terreno.mjs'
+import { desenfoque, fbm, macizo, mulberry, relieve, ruido, suave } from './terreno.mjs'
 
 const n3 = v => { const m = Math.hypot(...v); return v.map(c => c / m) }
 const LUZ = n3([0.62, 0.66, 0.34])
@@ -103,25 +102,9 @@ function cerros({ cresta, pie, sem, cada, foco, corte, capas, pend = 0.6, amp = 
   const Y0 = Math.floor(Math.min(...linea.map(p => pie - p[2])) / 10) * 10 - 20
   return macizo(T, { vista: { Y0, Y1: corte + 40, Yb: pie, inc: 0.34, zc: 58, paso: 2 }, foco, corte, capas, rug, sem: sem + 70, fino, fondo })
 }
-const pico = (x, a, b) => 0.55 * g(x, a, b) + 0.45 * Math.exp(-Math.abs(x - a) / (b * 0.55))
-const SOL = 1360
 
 const M = Object.entries(NUBES).map(([k, c]) => [k, nube(c)])
 M.push(['CERROS', (({ sombra, luz }) => ({ sombra, luz }))(cerros({ cresta: x => 606 - (22 + 16 * Math.sin(x / 190 + 0.4) + 10 * Math.sin(x / 71 + 2.2) + 4 * Math.sin(x / 29) + 52 * g(x, 380, 240) + 30 * g(x, 980, 180) - 26 * g(x, 1300, 170)), pie: 650, sem: 12, cada: 90, foco: [1310, 300], corte: 604, pend: 0.42, amp: 10, rug: 2, capas: { sombra: ['tono', 0.36, 1, 120, 1.3], luz: ['tono', 0.76, -1, 120, 1.3] } }))])
 M.push(['ORILLA', { bosque: bosque({ sem: 5, monte: FRENTE, alto: 25, paso: 4.6, pino: 0.2, tol: 0.42 }), fondo: bosque({ sem: 9, monte: FONDO, alza: 11, alto: 20, paso: 4.2, pino: 0.3, tol: 0.55 }) }])
-const AGUA = 535
-const sueloAcuarela = x => AGUA - 4 - 72 * g(x, 120, 240) - 22 * g(x, 600, 150) - 30 * g(x, 930, 160) - 14 * g(x, 1330, 200) - 52 * g(x, 1650, 120) - 3 * Math.sin(x / 37)
-const piedra = o => { const { masa, medio, claro } = roca({ luz: [0.5, 0.75, 0.3], liso: true, ...o }); return { masa, medio, claro } }
-// The easel hides this part.
-const detras = x => (x > 200 && x < 392 ? { tol: 3, area: 8 } : { tol: 1, area: 1 })
-const AC = [
-  ['LEJOS', cerros({ cresta: x => 434 - 8 * Math.sin(x / 150 + 0.6) - 5 * Math.sin(x / 57 + 2) - 2 * Math.sin(x / 19) - 124 * pico(x, 230, 170) - 50 * pico(x, 590, 120) - 34 * pico(x, 900, 140) - 70 * pico(x, 1600, 150) + 38 * g(x, SOL, 190), pie: 560, sem: 21, cada: 130, foco: [SOL, 260], corte: 484, fondo: 1010, pend: 0.44, amp: 13, fino: detras, capas: { sombra: ['tono', 0.36, 1, 330, 2.3], luz: ['tono', 0.78, -1, 330, 2.3] } })],
-  ['CERCA', cerros({ cresta: x => 482 - 6 * Math.sin(x / 120 + 1) - 4 * Math.sin(x / 47) - 60 * pico(x, 90, 140) - 36 * pico(x, 460, 110) - 24 * pico(x, 1000, 130) - 40 * pico(x, 1580, 110) + 26 * g(x, SOL, 160), pie: 560, sem: 33, cada: 110, foco: [SOL, 260], corte: 530, pend: 0.4, amp: 10, fino: detras, capas: { sombra: ['tono', 0.34, 1, 290, 2.3], luz: ['tono', 0.8, -1, 290, 2.3] } })],
-  ['ORILLA', { bosque: bosque({ sem: 14, suelo: sueloAcuarela, hor: AGUA, Y0: 420, monte: x => 0.62 + 0.38 * fbm(ruido(61), x / 110, 2, 2), alto: 27, paso: 6.4, pino: 0.12, tol: 0.95, esc: 1, libre: x => (x > 1186 && x < 1472 ? 0 : 1) }) }],
-  ['PIEDRA1', piedra({ w: 50, h: 22, sem: 3, techo: 0.4, bloques: [[-0.06, 0.8, 1], [0.27, 0.5, 0.6, 0.1]] })],
-  ['PIEDRA2', piedra({ w: 62, h: 24, sem: 6, planos: 10, techo: 0.42, bloques: [[-0.03, 0.96, 1], [0.36, 0.36, 0.5, 0.12], [-0.41, 0.3, 0.62, 0.08]] })],
-]
-for (const [archivo, lista] of [['lago', M], ['acuarela', AC]]) {
-  console.log(archivo, lista.map(([k, o]) => `${k} ${Object.values(o).map(v => String(v).length).join('+')}`).join(' | '))
-  writeFileSync(join(ROOT, 'hooks', `${archivo}-relieve.ts`), `// Generado por tools/lago.mjs; no editar a mano.\n${lista.map(([k, o]) => `export const ${k} = {\n${Object.entries(o).map(([n, v]) => `  ${n}: ${typeof v === 'number' ? v : `'${v}'`},\n`).join('')}}\n`).join('')}`.replaceAll('\n', '\r\n'))
-}
+console.log(M.map(([k, o]) => `${k} ${Object.values(o).map(v => String(v).length).join('+')}`).join(' | '))
+writeFileSync(join(ROOT, 'hooks', 'lago-relieve.ts'), `// Generado por tools/lago.mjs; no editar a mano.\n${M.map(([k, o]) => `export const ${k} = {\n${Object.entries(o).map(([n, v]) => `  ${n}: ${typeof v === 'number' ? v : `'${v}'`},\n`).join('')}}\n`).join('')}`.replaceAll('\n', '\r\n'))

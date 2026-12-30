@@ -152,8 +152,12 @@ const piedras = () => [
 
 const PIEZAS = { VOLCAN: volcan, CERROS: cerros, ORILLA: orilla, SETOS: setos, PIEDRAS: piedras, BOSQUETES: bosquetes, NUBES: () => nubes(BANCOS), AGUA: agua, PRADO: prado, RIBERA_I: () => RIBERA_I, RIBERA_D: () => RIBERA_D }
 
+export { vivero }
+
+if (import.meta.main) {
 const ruta = join(ROOT, 'hooks', 'cerezos-relieve.ts'), pide = process.argv.slice(2)
 const M = pide.length && existsSync(ruta) ? { ...(await import(pathToFileURL(ruta))) } : {}
 for (const [k, f] of Object.entries(PIEZAS)) if (!pide.length || pide.includes(k)) M[k] = limpia(f())
 writeFileSync(ruta, `// Generado por tools/cerezos.mjs; no editar a mano.\n${Object.keys(PIEZAS).filter(k => M[k]).map(k => `export const ${k}${k.startsWith('RIBERA') ? ': [number, number][]' : ''} = ${ts(M[k])}\n`).join('')}`.replaceAll('\n', '\r\n'))
 for (const [k, v] of Object.entries(M)) console.log(k.padEnd(10), peso(v), typeof v === 'object' ? Object.entries(v).map(([q, d]) => `${q} ${Array.isArray(d) ? d.map(peso).join('+') : peso(d)}`).join('  ').slice(0, 200) : '')
+}

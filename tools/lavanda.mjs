@@ -22,7 +22,7 @@ const LUNA = n3([-0.62, 0.62, -0.48])
 // The rows of the field meet at (XV, YV), so every wall along them does too.
 const CAMPO = { F: 2200, ojo: 4.3, xv: 1262, yv: 548 }
 // sup: { o, u, v, a, b, tex(s, t, p) -> null | { m, k, e } }: a rectangle of a x b metres from o along u and v.
-// k scales the light and e adds to it; `sorda` takes no part in the shadows.
+// k scales the light and e adds to it; `luz` may be a function of the point; `sorda` takes no part in the shadows.
 const caja = (o, [w, h, d], tex, A = [1, 0, 0], B = [0, 0, 1], cosa = {}) => {
   const p = (i, j, k) => [0, 1, 2].map(q => o[q] + A[q] * i + (q === 1 ? j : 0) + B[q] * k), Y = [0, 1, 0], t = c => (s, q, P) => tex(s, q, P, c)
   return [
@@ -40,8 +40,9 @@ function rayos(sups, { x0, y0, w, h, e, cam = CAMPO, luz = LUNA, amb = 0.26, dif
     for (const s of S) { const t = toca(C, d, s); if (!t || t[0] >= z) continue; const x = s.tex(t[1], t[2], t[3]); if (x) { z = t[0]; r = x; sup = s; r.p = t[3] } }
     if (!r) continue
     const n = dot(d, sup.n) > 0 ? sup.n.map(v => -v) : sup.n, c = q * W + i
-    let lz = Math.max(0, dot(n, luz))
-    if (lz > 0 && !r.fija) for (const s of S) { if (s === sup || s.sorda) continue; const t = toca(r.p, luz, s); if (t && s.tex(t[1], t[2], t[3])) { lz *= sombra; break } }
+    const L = typeof luz === 'function' ? luz(r.p) : luz
+    let lz = Math.max(0, dot(n, L))
+    if (lz > 0 && !r.fija) for (const s of S) { if (s === sup || s.sorda) continue; const t = toca(r.p, L, s); if (t && s.tex(t[1], t[2], t[3])) { lz *= sombra; break } }
     l.mat[c] = r.m; l.tono[c] = r.fija ?? (amb + dif * lz) * (r.k ?? 1) + (r.e ?? 0)
   }
   return l
@@ -380,7 +381,7 @@ const limpia = v => (typeof v === 'string' && /^M/.test(v) && !/[A-LN-Z]/.test(v
 const ts = v => (typeof v === 'string' ? `'${v}'` : Array.isArray(v) ? `[${v.map(ts).join(', ')}]` : typeof v === 'object' ? `{\n${Object.entries(v).map(([k, q]) => `  ${k}: ${ts(q)},\n`).join('')}}` : String(v))
 const peso = v => (typeof v === 'string' ? v.length : typeof v === 'object' ? Object.values(v).reduce((a, q) => a + peso(q), 0) : 0)
 
-export { limpia, nubes, pico, sierra, sm, ts, peso }
+export { caja, hojas, limpia, n3, nave, nubes, peso, pico, piedra, porMaterial, rayos, sierra, sm, tabla, ts }
 
 if (import.meta.main) {
 const ruta = join(ROOT, 'hooks', 'lavanda-relieve.ts'), pide = process.argv.slice(2)
