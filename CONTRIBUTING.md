@@ -163,7 +163,7 @@ The app does not play that iframe: it draws the scene as an `<img>` on a canvas 
 
 `hooks/quietas.ts` lowers that cost without changing the drawing. `register.ts` passes every desktop scene through it, and each long run of siblings that never animates becomes a `<pattern>`, which Chrome rasterizes once. To get the most out of it:
 
-- Keep what is still together. An animated element in the middle of a background splits it into two runs, and a run under 60 drawn elements is left alone (a filter or a mask counts as 12).
+- Keep what is still together. An animated element in the middle of a background splits it into two runs, and a run under 60 drawn elements is left alone unless something in it has a filter: a cached blur always pays off.
 - Nothing is cached inside a group that animates scale or rotation, because its texture would be redrawn on every frame.
 - It reads the scene as text. If a scene uses a selector or a tag it does not know, `scan` fails and the app gets the scene uncached.
 

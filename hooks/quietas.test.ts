@@ -32,3 +32,15 @@ test('ante algo que no sabe leer devuelve la escena tal cual', () => {
   const rara = escena(quietas, '.a:hover{animation:a 2s}')
   expect(guardarQuietas(rara)).toBe(rara)
 })
+
+test('un transform fijo escrito en style no cuenta como movimiento y ubica el tramo', () => {
+  const q = envolver(escena(`<g class="b" style="transform-origin:0px 0px;transform:translateY(200px)">${quietas}${movil}</g>`))
+  expect(q.match(/<pattern id="qt/g)?.length).toBe(1)
+  expect(q).toContain('viewBox="0 200 99.99 99.99"')
+})
+
+test('un desenfoque basta para guardar un tramo chico', () => {
+  const nube = '<g filter="url(#f)"><path d="M10 10h80v80z"/></g>'
+  const q = envolver(escena(`<filter id="f"><feGaussianBlur stdDeviation="3"/></filter>${movil}${nube}${movil}`))
+  expect(guardado(q)).toContain('filter="url(#f)"')
+})

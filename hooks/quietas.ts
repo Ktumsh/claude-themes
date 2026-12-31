@@ -7,7 +7,7 @@ type Simple = { tag?: string; id?: string; clases: string[]; contiene: string[];
 type Regla = { partes: Simple[]; gira: boolean }
 type Tramo = { nodos: Nodo[]; caja: Caja; m: Matriz; costo: number }
 
-// Medido: cada patrón tiene un costo fijo en la GPU que solo se paga con tramos así de cargados, y muchos desbordan la caché.
+// Medido: cada patrón tiene un costo fijo en la GPU que solo se paga con tramos así de cargados o con un desenfoque.
 const MIN_DIBUJOS = 60
 const COSTO_FILTRO = 12
 const AREA_TOTAL = 2.8e6
@@ -18,6 +18,9 @@ const CABE_ENTERA = '@media (min-width:1800px) and (max-width:2100px)'
 // A 1600, 1920 y 2560 px de ancho, 20 unidades son píxeles enteros: la textura no se remuestrea.
 const GRILLA = 20
 const LARGO_MAX = 122_000
+// Lo que suma cada patrón, entero o partido; pasado LARGO_COMODO entran solo los mejores tramos que quepan.
+const LARGO_COMODO = 118_500
+const LARGO_PATRON = [270, 830] as const
 
 const I: Matriz = [1, 0, 0, 1, 0, 0]
 const DIBUJA = new Set(['path', 'circle', 'ellipse', 'rect', 'line'])
@@ -45,10 +48,15 @@ const lleva = (m: Matriz, [x0, y0, x1, y1]: Caja): Caja => {
 
 function matriz(t: string | undefined): Matriz {
   let m = I
+  if (/%|rad|turn|calc|var/.test(t ?? '')) throw new Error(`transform ${t}`)
   for (const [, f, args] of (t ?? '').matchAll(/(\w+)\(([^)]*)\)/g)) {
     const [a = 0, b, c, d = 0, e = 0, g = 0] = numeros(args!)
     const r = (a * Math.PI) / 180
     if (f === 'translate') m = por(m, [1, 0, 0, 1, a, b ?? 0])
+    else if (f === 'translateX') m = por(m, [1, 0, 0, 1, a, 0])
+    else if (f === 'translateY') m = por(m, [1, 0, 0, 1, 0, a])
+    else if (f === 'scaleX') m = por(m, [a, 0, 0, 1, 0, 0])
+    else if (f === 'scaleY') m = por(m, [1, 0, 0, a, 0, 0])
     else if (f === 'scale') m = por(m, [a, 0, 0, b ?? a, 0, 0])
     else if (f === 'skewX') m = por(m, [1, 0, Math.tan(r), 1, 0, 0])
     else if (f === 'skewY') m = por(m, [1, Math.tan(r), 0, 1, 0, 0])
@@ -57,6 +65,17 @@ function matriz(t: string | undefined): Matriz {
     else throw new Error(`transform ${f}`)
   }
   return m
+}
+
+const estilo = (n: Nodo, prop: string) => new RegExp(`(?:^|;)\\s*${prop}\\s*:\\s*([^;]+)`).exec(atributo(n, 'style') ?? '')?.[1]
+// El transform de `style` reemplaza al del atributo, y el origen vale para los dos.
+function propia(n: Nodo): Matriz {
+  const m = matriz(estilo(n, 'transform') ?? atributo(n, 'transform'))
+  const origen = estilo(n, 'transform-origin') ?? atributo(n, 'transform-origin')
+  if (origen === undefined) return m
+  if (!/^(?:-?[\d.]+(?:px)?\s*){2}$/.test(origen)) throw new Error(`transform-origin ${origen}`)
+  const [x = 0, y = 0] = numeros(origen)
+  return por(por([1, 0, 0, 1, x, y], m), [1, 0, 0, 1, -x, -y])
 }
 
 const LARGO: Record<string, number> = { m: 2, l: 2, h: 1, v: 1, c: 6, q: 4, t: 2, s: 4, a: 7 }
@@ -216,12 +235,12 @@ export function envolver(svg: string): string {
   const vida = (n: Nodo): 0 | 1 | 2 => {
     const previa = vivas.get(n)
     if (previa !== undefined) return previa
-    let v: 0 | 1 | 2 = n.tag === 'text' || n.attrs.includes(' transform-origin=') ? 1 : 0
+    let v: 0 | 1 | 2 = n.tag === 'text' ? 1 : 0
     for (const r of porUltima) if (v < 2 && (v === 0 || r.gira) && cumple(n, r.ultima) && cubre(n, r.partes)) v = r.gira ? 2 : 1
     for (const d of atributo(n, 'style')?.split(';') ?? []) {
       const p = d.split(':')[0]!.trim()
-      if (p === '' || PINTURA.test(p)) continue
-      v = p === 'transform' || d.split(/[\s,:]+/).some(k => giran.has(k)) ? 2 : v === 0 ? 1 : v
+      if (p === '' || p === 'transform' || p === 'transform-origin' || PINTURA.test(p)) continue
+      v = d.split(/[\s,:]+/).some(k => giran.has(k)) ? 2 : v === 0 ? 1 : v
     }
     vivas.set(n, v)
     return v
@@ -253,6 +272,12 @@ export function envolver(svg: string): string {
     for (const h of n.hijos) if (!APARTE.has(h.tag)) c += costo(h)
     costos.set(n, c)
     return c
+  }
+
+  const desenfoca = (n: Nodo): boolean => {
+    if (n.attrs.includes(' filter="')) return true
+    const destino = n.tag === 'use' ? citado(n) : undefined
+    return (destino !== undefined && desenfoca(destino)) || n.hijos.some(h => !APARTE.has(h.tag) && desenfoca(h))
   }
 
   // En el sistema del padre. `grueso` es el stroke-width heredado; el margen cubre las puntas en inglete.
@@ -289,7 +314,7 @@ export function envolver(svg: string): string {
       const [cw, ch] = [c[2] - c[0], c[3] - c[1]]
       c = atributo(filtro, 'filterUnits') === 'userSpaceOnUse' ? [x, y, x + w, y + h] : [c[0] + Math.min(x, 0) * cw, c[1] + Math.min(y, 0) * ch, c[0] + Math.max(x + w, 1) * cw, c[1] + Math.max(y + h, 1) * ch]
     }
-    return lleva(matriz(atributo(n, 'transform')), c)
+    return lleva(propia(n), c)
   }
 
   const heredado = (n: Nodo | null, a: string): string | undefined => (n === null ? undefined : (atributo(n, a) ?? heredado(n.padre, a)))
@@ -298,7 +323,7 @@ export function envolver(svg: string): string {
     let nodos: Nodo[] = []
     const cierra = () => {
       const total = nodos.reduce((a, h) => a + (APARTE.has(h.tag) ? 0 : costo(h)), 0)
-      if (total >= MIN_DIBUJOS && inversa(m) !== null) {
+      if ((total >= MIN_DIBUJOS || nodos.some(h => !APARTE.has(h.tag) && desenfoca(h))) && inversa(m) !== null) {
         const grueso = Number(heredado(n, 'stroke-width') ?? 1)
         const trazado = (heredado(n, 'stroke') ?? 'none') !== 'none'
         const local = nodos.reduce<Caja | null>((a, h) => une(a, caja(h, grueso, trazado)), null)
@@ -316,8 +341,7 @@ export function envolver(svg: string): string {
       }
       cierra()
       if (h.tag !== 'g' || vida(h) === 2 || (atributo(h, 'class') ?? '').split(' ').includes('ind')) continue
-      const propia = vida(h) === 0 ? por(m, matriz(atributo(h, 'transform'))) : m
-      recorre(h, propia, fijo && vida(h) === 0)
+      recorre(h, vida(h) === 0 ? por(m, propia(h)) : m, fijo && vida(h) === 0)
     }
     cierra()
   }
@@ -325,9 +349,11 @@ export function envolver(svg: string): string {
 
   const area = ({ caja: c }: Tramo) => (c[2] - c[0]) * (c[3] - c[1])
   let libre = AREA_TOTAL
+  let caben = LARGO_COMODO - svg.length
+  const suma = (t: Tramo) => LARGO_PATRON[area(t) > AREA_TESELA ? 1 : 0]
   const elegidos = tramos
     .sort((a, b) => b.costo / (area(b) + 2e4) - a.costo / (area(a) + 2e4))
-    .filter(t => area(t) <= AREA_MAX && area(t) <= libre && (libre -= area(t)) >= 0)
+    .filter(t => area(t) <= AREA_MAX && area(t) <= libre && suma(t) <= caben && (libre -= area(t)) >= 0 && (caben -= suma(t)) >= 0)
     .sort((a, b) => a.nodos[0]!.ini - b.nodos[0]!.ini)
 
   let salida = ''
