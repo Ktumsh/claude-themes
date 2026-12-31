@@ -18,6 +18,7 @@
     "phases": "node tools/phases.mjs",
     "visual": "node tools/visual.mjs",
     "perf": "node tools/perf.mjs",
+    "calco": "node tools/calco.mjs",
     "icon": "node tools/icon.mjs",
     "miniaturas": "node tools/miniaturas.mjs"
   },

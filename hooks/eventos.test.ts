@@ -10,8 +10,8 @@ type On = Parameters<Cuerpo>[1]
 const LLEGA = (i: number) => `class="yzw${i}" opacity="0"`
 const SE_VA = (i: number) => `class="yzo${i}" opacity="0"`
 
-async function fondo($: Motor, scene = 'nevada') {
-  const ui = await $.ui.mount({ plugin: 'themes', component: 'Backdrop', requestId: 'f', surface: 'desktop', props: { scene, plugin: 'themes', glass: false } } as never)
+async function fondo($: Motor, scene = 'nevada', surface = 'desktop') {
+  const ui = await $.ui.mount({ plugin: 'themes', component: 'Backdrop', requestId: 'f', surface, props: { scene, plugin: 'themes', glass: false } } as never)
   const svg = await ui.find({ type: 'Svg' })
   await ui.unmount()
   return String((svg as { props?: { source?: string } } | undefined)?.props?.source ?? '')
@@ -203,4 +203,14 @@ test('los eventos no usan clases de unCompas sin sus keyframes', () => {
       const svg = tema.escena(siguiente(ESTADO_INICIAL, 1_000, { evento }), 1_000)
       for (const [, clase] of svg.matchAll(/ class="[a-z]+ ([a-z]+\d?_\d+(?:_\d+)?)"/gi)) expect(`${id} ${svg.includes(`@keyframes ${clase}{`)}`).toBe(`${id} true`)
     }
+})
+
+test('el fondo de escritorio llega con lo quieto guardado y el del móvil no', { timeoutMs: 15_000 }, async ($, on) => {
+  await iniciar($, on, () => {}, 'cordillera')
+  const escritorio = await fondo($, 'cordillera')
+  expect(escritorio).toContain('<pattern id="qt0"')
+  expect(escritorio).toContain('</svg>')
+  const movil = await fondo($, 'cordillera', 'mobile')
+  expect(movil).toContain('</svg>')
+  expect(movil).not.toContain('<pattern id="qt0"')
 })

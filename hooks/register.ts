@@ -5,6 +5,7 @@ import type { Ajustes, Banda, Vidrio } from '../types/index.d.ts'
 import { fasesClawd } from './clawd.ts'
 import { banda, conTinte, ESTADO_INICIAL, luzDelDia, EVENTO_MS, normalizar, siguiente, type Cambios, type Evento, type Idioma } from './comun.ts'
 import { MINIATURAS, TARJETAS } from './miniaturas.ts'
+import { guardarQuietas } from './quietas.ts'
 import { TEMAS } from './temas.ts'
 import { ALIAS, TEXTOS, textoTema } from './textos.ts'
 
@@ -667,6 +668,7 @@ export const register: Register = (on, options) => {
     const dibujo = tema.escena({ ...(await leer($)), idioma: i, clawd: aj.clawd }, ahora).replace('</style>', `${reglas}</style>`)
     const svg = aj.hora && tema.horizonte !== undefined ? conTinte(dibujo, minutoLocal(ahora), tema.horizonte) : dibujo
     const source = capa === '' ? svg : svg.replace(/<\/svg>\s*$/, `${capa}</svg>`)
-    return Svg({ source, alt: textoTema(i, e.props.scene)?.descripcion ?? '', isInteractive: true })
+    // En el móvil el patrón puede salir borroso: solo se usa en el Chromium de la app de escritorio.
+    return Svg({ source: e.surface === 'desktop' ? guardarQuietas(source) : source, alt: textoTema(i, e.props.scene)?.descripcion ?? '', isInteractive: true })
   })
 }

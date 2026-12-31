@@ -1,5 +1,6 @@
 // node tools/scan.mjs [theme...]  Static checks on every theme in several states. No browser. Exit 1 on any failure.
 import { XMLValidator } from 'fast-xml-parser'
+import { envolver } from '../hooks/quietas.ts'
 import { escena, kit, resolverTemas, registro, T0, textos } from './lib.mjs'
 
 // The app refuses a backdrop over 131 072 characters; this keeps a margin under it.
@@ -147,6 +148,32 @@ const largos = svg => [
   ...(reescrito(svg) >= MAX_REWRITTEN ? [`${reescrito(svg)} characters once the app rewrites it (limit ${MAX_REWRITTEN})`] : []),
 ]
 
+// Desktop gets the scene with its still runs inside <pattern>s. Over these limits the app leaves it out or holds it still.
+function envuelta(svg) {
+  let q
+  try {
+    q = envolver(svg)
+  } catch (e) {
+    return [`hooks/quietas.ts cannot read this scene, so nothing in it is cached: ${e.message}`]
+  }
+  if (q === svg || q.length > MAX_CHARS) return []
+  let [prof, nivel] = [0, 0]
+  for (const [, cierra, sola] of q.matchAll(/<(\/?)[a-zA-Z][^<>]*?(\/?)>/g)) {
+    if (cierra) nivel--
+    else prof = Math.max(prof, nivel + 1)
+    if (!cierra && !sola) nivel++
+  }
+  const cuenta = re => (q.match(re) ?? []).length
+  const pinturas = cuenta(/[<:](?:pattern|mask|clipPath|marker)\b/g)
+  const lazos = prof * Math.min(cuenta(/\bid\s*=/g), cuenta(/[<:](?:use|feImage)\b/g) + pinturas)
+  return [
+    ...(XMLValidator.validate(q) === true ? [] : ['invalid XML once its still runs are cached']),
+    ...(reescrito(q) >= MAX_REWRITTEN ? [`${reescrito(q)} characters once cached and rewritten (limit ${MAX_REWRITTEN})`] : []),
+    ...(pinturas > 256 ? [`${pinturas} patterns, masks and clip paths (limit 256)`] : []),
+    ...(lazos > 4096 ? [`tag depth times links is ${lazos} (limit 4096)`] : []),
+  ]
+}
+
 function revisar(svg) {
   const fallos = []
   const raiz = svg.match(/<svg\b[^>]*>/)?.[0] ?? ''
@@ -189,7 +216,7 @@ for (const id of ids) {
     peor = Math.max(peor, svg.length)
     peorReescrito = Math.max(peorReescrito, reescrito(svg))
     total++
-    for (const fallo of revisar(svg)) {
+    for (const fallo of [...revisar(svg), ...envuelta(svg)]) {
       const clave = `${id}|${fallo}`
       if (vistos.has(clave)) continue
       vistos.add(clave)
@@ -204,7 +231,7 @@ for (const id of ids) {
     peor = Math.max(peor, svg.length)
     peorReescrito = Math.max(peorReescrito, largo)
     total++
-    const fallos = largos(svg)
+    const fallos = [...largos(svg), ...envuelta(svg)]
     if (fallos.length > 0 && largo > pasado[0]) pasado = [largo, nombre, fallos]
   }
   if (pasado[0] > 0) {
